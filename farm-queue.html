@@ -68,6 +68,7 @@ h1{margin:0;font-size:19px;font-weight:800}.top p{margin:0;font-size:12px;color:
 .today{flex:none;text-align:right;font-size:11px;color:var(--muted);line-height:1.2}
 .today .n{display:block;font-family:var(--num);font-weight:700;font-size:18px;color:var(--ink)}
 .today .n.z{color:var(--faint)}
+.row.idle{opacity:.55}
 .sep{padding:7px 14px;font-size:11.5px;font-weight:700;color:var(--muted);background:var(--sunken);border-bottom:1px solid var(--line-soft)}
 .empty{padding:26px 14px;text-align:center;color:var(--faint);font-size:13px}
 .foot{margin-top:14px;font-size:12px;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px 14px}
@@ -109,14 +110,19 @@ function stateOf(r){
   if(a.every(x=>x.status==='รับงานแล้ว')) return {k:'wait',t:'รับงานแล้ว'+(a.length>1?' '+a.length+' งาน':'')};
   return {k:'run',t:'กำลังวิ่ง'+(a.length>1?' · '+a.length+' งาน':'')};
 }
-// เรียงตามโหมด · คืน [{r, sep?}]
+// ไม่ได้รับงานนาน = ไม่มีงานค้าง + รับงานครั้งล่าสุดเกิน IDLE_DAYS วัน (ไม่เคยรับเลย = ยังอยู่ในคิว เผื่อเป็นคนขับใหม่)
+const IDLE_DAYS=30;
+function isIdle(r){ const d=tsOf(r); return !!d && !(r.active||[]).length && (NOW-d)>IDLE_DAYS*864e5; }
+// เรียงตามโหมด · คืน [{r, sep?}] · คนที่ไม่ได้รับงานนานแยกไว้ท้ายคอลัมน์ทั้งสองโหมด (ไม่ได้ลำดับ)
 function ordered(list){
   const t=r=>{const d=tsOf(r);return d?d.getTime():0;};
-  if(MODE==='recent') return list.slice().sort((a,b)=>t(b)-t(a)).map(r=>({r}));
+  const idle=list.filter(isIdle).sort((a,b)=>t(b)-t(a)), act=list.filter(r=>!isIdle(r));
+  const tail=idle.length?[{sep:'ไม่ได้รับงานเกิน '+IDLE_DAYS+' วัน ('+idle.length+') — ไม่นับในคิว'}].concat(idle.map(r=>({r,busy:1,idle:1}))):[];
+  if(MODE==='recent') return act.sort((a,b)=>t(b)-t(a)).map(r=>({r})).concat(tail);
   // คิวถัดไป: คนว่าง — รับงานครั้งล่าสุดนานสุดอยู่บน (ไม่เคยรับ = บนสุด) · คนที่มีงานค้างแยกไว้ล่าง
-  const free=list.filter(r=>!(r.active||[]).length).sort((a,b)=>t(a)-t(b));
-  const busy=list.filter(r=>(r.active||[]).length).sort((a,b)=>t(a)-t(b));
-  return free.map(r=>({r})).concat(busy.length?[{sep:'มีงานอยู่ ('+busy.length+') — ยังไม่เข้าคิว'}]:[], busy.map(r=>({r,busy:1})));
+  const free=act.filter(r=>!(r.active||[]).length).sort((a,b)=>t(a)-t(b));
+  const busy=act.filter(r=>(r.active||[]).length).sort((a,b)=>t(a)-t(b));
+  return free.map(r=>({r})).concat(busy.length?[{sep:'มีงานอยู่ ('+busy.length+') — ยังไม่เข้าคิว'}]:[], busy.map(r=>({r,busy:1})), tail);
 }
 function rowHtml(x,i){
   const r=x.r, d=tsOf(r), st=stateOf(r), L=r.last;
@@ -128,14 +134,14 @@ function rowHtml(x,i){
   const act=(r.active||[]).filter(a=>!L||a.order_id!==L.order_id);
   const actTxt=act.length ? '<div class="ra">งานค้างอื่น: '+act.map(a=>esc(a.garden||a.order_id)+' ('+esc(a.status)+')').join(' · ')+'</div>' : '';
   const n=Number(r.today)||0;
-  return '<div class="row'+(rank==='1'?' top1':'')+'"><div class="rk">'+rank+'</div>'
+  return '<div class="row'+(rank==='1'?' top1':'')+(x.idle?' idle':'')+'"><div class="rk">'+rank+'</div>'
     +'<div class="rb"><div class="rn"><b>'+esc(r.name)+'</b><span class="pl">'+esc(r.plate)+'</span><span class="pill '+st.k+'">'+st.t+'</span></div>'
     +'<div class="rl">'+last+'</div>'+actTxt+'</div>'
     +'<div class="today"><span class="n'+(n?'':' z')+'">'+n+'</span>วันนี้</div></div>';
 }
 function colHtml(cls,title){
   const list=(DATA||[]).filter(r=>r.cls===cls);
-  const free=list.filter(r=>!(r.active||[]).length).length;
+  const free=list.filter(r=>!(r.active||[]).length&&!isIdle(r)).length;
   let i=0;
   const body=list.length?ordered(list).map(x=>x.sep?'<div class="sep">'+esc(x.sep)+'</div>':rowHtml(x,x.busy?0:++i)).join(''):'<div class="empty">ไม่มีคนขับในกลุ่มนี้</div>';
   return '<section class="col"><div class="ch"><h2>'+title+'</h2><span class="cnt">'+list.length+' คัน</span><span class="tag">ว่าง '+free+'</span></div>'+body+'</section>';
@@ -151,7 +157,7 @@ function render(){
     +'<div class="seg" role="group" aria-label="แบบการเรียง"><button class="'+(MODE==='recent'?'on':'')+'" onclick="setMode(\'recent\')">รับงานล่าสุด</button>'
     +'<button class="'+(MODE==='next'?'on':'')+'" onclick="setMode(\'next\')">คิวถัดไป</button></div>'
     +'<button class="tb" id="rf" onclick="load()">↻ รีเฟรช</button><button class="tb" data-ssb-theme-btn></button></div>'
-    +'<p class="hint">'+hint+' · ตัวเลขขวา = จำนวนเที่ยวที่รับวันนี้</p>'
+    +'<p class="hint">'+hint+' · ไม่ได้รับงานเกิน '+IDLE_DAYS+' วันแยกไว้ท้ายคอลัมน์ · ตัวเลขขวา = จำนวนเที่ยวที่รับวันนี้</p>'
     +'<div class="cols">'+colHtml('240','พ่วง 240')+colHtml('360','พ่วง 360')+'</div>'
     +(others.length?'<div class="foot">ไม่อยู่ในคิว 240/360: '+others.map(r=>esc(r.name)+' <span class="num">'+esc(r.plate)+'</span> ('+esc(r.vtype||'ไม่พบทะเบียนในหน้ายานพาหนะ')+')').join(' · ')+'</div>':'');
   try{ if(window.ssbTheme) ssbTheme.set(localStorage.getItem('ssb_theme_v1')||''); }catch(e){}   // ตั้งค่าเดิมซ้ำ = แค่เติมไอคอนปุ่มธีมที่เพิ่งวาด (ไม่เปลี่ยนธีม)
