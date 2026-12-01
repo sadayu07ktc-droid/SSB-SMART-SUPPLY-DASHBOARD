@@ -3262,7 +3262,7 @@ renderAll();route();
    LINE OA อยู่ในกลุ่มเงียบๆ (ไม่ตอบ) → line-webhook เก็บข้อความ → pk-yp แยกร้าน/สินค้า/ลัง/วันส่ง
    ลังรวม = จำนวน + แถมจริง (+N / "แถม N ลัง") · /N = แถมเฉลี่ยลงราคาแล้ว ไม่นับลัง
    ลงแพลน = เพิ่มจุดส่งยี่ปั๊วเข้ารถที่เลือก (ลังตามออเดอร์) + บันทึกสถานะว่าลงแล้ว (ไม่ขึ้น Pending ซ้ำ) */
-const YP={msgs:[],dests:new Map(),pinsOut:[],spins:new Map(),src:'',groups:[],canEdit:false,tab:'p',err:'',busy:0,loaded:0,sel:{},day:'',flt:'',q:'',seen:null,fresh:new Set(),po:0};
+const YP={msgs:[],dests:new Map(),pinsOut:[],spins:new Map(),src:'',groups:[],canEdit:false,tab:'p',err:'',busy:0,loaded:0,sel:{},day:'',flt:'',q:'',seen:null,fresh:new Set(),po:0,old:0,oldN:0};   /* old/oldN = pk-yp v36 ออเดอร์ค้างเกิน 14 วัน (โหลดเมื่อกดชิป) */
 /* 🧾 PO รอส่ง (คุณน้อง 12 พ.ย.): เซลส์ส่งรูป/PDF PO ในกลุ่ม → Edge pk-po อ่าน → pk-yp v13 ผูกข้อความนัดส่ง/รับที่อ้าง PO → m.p.po
    ปุ่ม FAB #bPo = ลิ้นชักเดียวกัน แต่เฉพาะ PO · รายชื่อลูกค้าเรียงตามคิว (เลยกำหนด → ใกล้สุด → รอนัด) · PO ที่มีวันแล้วขึ้นในชิปวันของ Pending ยี่ปั๊วด้วย */
 const ypIsPo=m=>!!(m.p&&m.p.po);
@@ -3390,12 +3390,13 @@ function ypBadge(){const b=$('ypN');if(!b)return;if(!YP.loaded){b.textContent='�
   const q=$('poN');if(!q)return;const P=YP.msgs.filter(m=>ypIsPo(m)&&poSt(m)==='wait'),pn=P.filter(ypIsNew).length;
   q.textContent=P.length+(pn?' · ใหม่ '+pn:'');q.className=P.length&&YP.src==='db'?'on':'';q.title='PO รอเซลส์นัด '+P.length+' รายการ'+(pn?' · ใหม่ '+pn:'');}
 const ypTime=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'});};
-async function ypLoad(){if(!ypLive()||YP.busy)return;YP.busy=1;const sig0=YP.loaded?ypSig():'';
-  try{const x=await fetch(ypUrl()+'?action=list&userId='+encodeURIComponent(MY_UID)+'&t='+Date.now()).then(z=>z.json());
+async function ypLoad(){if(!ypLive()||YP.busy)return;YP.busy=1;if(YP.old&&!$('ypDr')){YP.old=0;if(YP.flt==='old')YP.flt='';}   /* ปิดลิ้นชัก = เลิกโหลดการ์ดค้างนาน (ประหยัด egress) */
+  const sig0=YP.loaded?ypSig():'';
+  try{const x=await fetch(ypUrl()+'?action=list&userId='+encodeURIComponent(MY_UID)+(YP.old?'&old=1':'')+'&t='+Date.now()).then(z=>z.json());
     if(x.denied){YP.denied=1;['bYp','bPo'].forEach(i=>{const b=$(i);if(b)b.hidden=true;});return;}
     if(!x.ok)throw new Error(x.error||'โหลดไม่ได้');
     const keep={};YP.msgs.forEach(m=>{if(m.sample&&m.st)keep[m.mid]=m.st;});   /* ตัวอย่าง = จำสถานะในหน้าเท่านั้น */
-    YP.msgs=(x.msgs||[]).map(m=>m.sample&&keep[m.mid]?Object.assign(m,{st:keep[m.mid]}):m);YP.src=x.src;YP.groups=x.groups||[];YP.canEdit=!!x.canEdit;ypDestsSet(x.dests);YP.pinsOut=(x.pinsOut||[]).map(([id,n,ll,k])=>({id,n,ll,k}));ypSpinsSet(x.shopPins);YP.err='';YP.loaded=1;YP.at=Date.now();ypSeenInit();}
+    YP.msgs=(x.msgs||[]).map(m=>m.sample&&keep[m.mid]?Object.assign(m,{st:keep[m.mid]}):m);YP.src=x.src;YP.oldN=+x.oldN||0;YP.groups=x.groups||[];YP.canEdit=!!x.canEdit;ypDestsSet(x.dests);YP.pinsOut=(x.pinsOut||[]).map(([id,n,ll,k])=>({id,n,ll,k}));ypSpinsSet(x.shopPins);YP.err='';YP.loaded=1;YP.at=Date.now();ypSeenInit();}
   catch(e){YP.err=String(e.message||e);}
   finally{YP.busy=0;}
   ypBadge();if(!$('ypDr'))return;
@@ -3576,7 +3577,7 @@ function ypDraw(){const H=$('drawerHost');if(!H)return;const PO=!!YP.po,MS0=PO?Y
   const P0=MS.filter(m=>!ypSt(m)),days=[...new Set(P0.map(ypDayOf))].sort((a,b)=>a==='none'?1:b==='none'?-1:a.localeCompare(b));
   if(YP.day&&YP.day!==YP_RECENT&&!days.includes(YP.day))YP.day='';
   const rec=YP.day===YP_RECENT;
-  const FL={unk:ypUnk,nost:m=>ypStState(m)==='shop',nocd:m=>ypStState(m)==='cd'};if(YP.flt&&!FL[YP.flt])YP.flt='';
+  const FL={unk:ypUnk,nost:m=>ypStState(m)==='shop',nocd:m=>ypStState(m)==='cd',old:m=>!!m.old};if(YP.flt&&!FL[YP.flt])YP.flt='';
   const pc={all:0,wait:0,q:0,planned:0,ignored:0};if(PO)MS.forEach(m=>{const s=poSt(m);pc[s]++;if(s!=='ignored')pc.all++;});
   if(PO&&!(YP.tab in pc))YP.tab='all';
   const L=MS.filter(m=>PO?(YP.tab==='all'?poSt(m)!=='ignored':poSt(m)===YP.tab):(ypSt(m)||'p')===YP.tab&&(YP.tab!=='p'||!YP.day||rec||ypDayOf(m)===YP.day)&&(YP.tab!=='p'||!YP.flt||FL[YP.flt](m))).sort((a,b)=>{if(PO)return poKey(a).localeCompare(poKey(b));
@@ -3596,12 +3597,13 @@ function ypDraw(){const H=$('drawerHost');if(!H)return;const PO=!!YP.po,MS0=PO?Y
       h+='<div class="ypdc ypdays" role="group" aria-label="วันรับ/วันส่ง">'+[['','ทั้งหมด',P0.length],[YP_RECENT,'ส่งมาล่าสุด',P0.length]].concat(days.map(d=>[d,ypDayLab(d),P0.filter(m=>ypDayOf(m)===d).length]))
         .map(([d,l,c])=>'<button type="button" data-ypday="'+esc(d)+'" class="'+(YP.day===d?'on':'')+'" aria-pressed="'+(YP.day===d)+'"'+(d===YP_RECENT?' title="ทุกวันรวมกัน เรียงตามเวลาที่เซลส์ส่งข้อความ ใหม่สุดอยู่บน"':'')+'>'+(d===YP_RECENT?'🕘 ':d?'📅 ':'')+esc(l)+(d===YP_RECENT?'':' · '+c)+nwI(nwOf(d===YP_RECENT?'':d))+'</button>').join('')+'</div>';
       {const nU=P0.filter(ypUnk).length,SS=P0.map(ypStState),nS=SS.filter(x=>x==='shop').length,nC=SS.filter(x=>x==='cd').length;
-       h+='<div class="ypdc ypfl" role="group" aria-label="กรองออเดอร์ที่ต้องแก้">'+(!(nU||nS||nC||YP.flt)?'':[['unk','⚠️ สินค้าไม่ตรงฐาน',nU,'สินค้าบางบรรทัดยังไม่ตรงกับฐานข้อมูลสินค้า'],['nost','📍 ส่งเอง · ไม่พบร้าน',nS,'เราส่งเอง (ไม่ใช่ลูกค้ารับเอง) แต่ไม่พบร้านทั้งในค่ากลางและหมุด DTC หรือชื่อคล้ายหลายจุดต้องเลือกเอง'],['nocd','🟠 มีหมุด · ยังไม่มีค่ากลาง',nC,'เจอหมุด DTC ของร้านแล้ว (ผูกจากไฟล์จุดส่งร้าน หรือชื่อตรงหมุด) แต่ยังไม่อยู่ในค่ากลาง · ลงแพลนได้แต่ไม่มีระยะ/ค่าแรง จนกว่า DEV ใส่ กม.']]
+       h+='<div class="ypdc ypfl" role="group" aria-label="กรองออเดอร์ที่ต้องแก้">'+(!(nU||nS||nC||YP.flt||YP.oldN)?'':[['unk','⚠️ สินค้าไม่ตรงฐาน',nU,'สินค้าบางบรรทัดยังไม่ตรงกับฐานข้อมูลสินค้า'],['nost','📍 ส่งเอง · ไม่พบร้าน',nS,'เราส่งเอง (ไม่ใช่ลูกค้ารับเอง) แต่ไม่พบร้านทั้งในค่ากลางและหมุด DTC หรือชื่อคล้ายหลายจุดต้องเลือกเอง'],['nocd','🟠 มีหมุด · ยังไม่มีค่ากลาง',nC,'เจอหมุด DTC ของร้านแล้ว (ผูกจากไฟล์จุดส่งร้าน หรือชื่อตรงหมุด) แต่ยังไม่อยู่ในค่ากลาง · ลงแพลนได้แต่ไม่มีระยะ/ค่าแรง จนกว่า DEV ใส่ กม.']].concat(YP.oldN||YP.flt==='old'?[['old','⏰ ค้างเกิน 14 วัน',YP.oldN,'ออเดอร์ส่งมาเกิน 14 วัน (ไม่เกิน 30 วัน) ที่ยังไม่ลงแพลน / ไม่ข้าม / ไม่คีย์ SAP / ไม่ส่งเมล และไม่มีแจ้งตามมา · กดเพื่อโหลดมาดู']]:[])
          .map(([k,l,c,t])=>'<button type="button" data-ypflt="'+k+'" class="'+(YP.flt===k?'on':'')+'" aria-pressed="'+(YP.flt===k)+'" title="'+t+'">'+l+' · '+c+'</button>').join(''))+YP_REPBTN+'</div>';}
       if(rec)h+='<div class="note" style="margin-top:8px">🕘 เรียงตามเวลาที่เซลส์ส่งข้อความ · ใหม่สุดอยู่บน (ทุกวันส่งรวมกัน)</div>';}
     else if(!PO&&YP.loaded&&MS.length)h+='<div class="ypdc ypfl">'+YP_REPBTN+'</div>';
     if(PO&&L.length){const t0=new Date(Date.now()+7*3600e3).toISOString().slice(0,10),late=L.filter(m=>poSt(m)==='q'&&m.p.dlv<t0).length;
       h+='<div class="note" style="margin-top:8px">ลูกค้า '+L.length+' ราย · เรียงตามคิวส่ง (ใกล้สุดอยู่บน)'+(late?' · <b style="color:var(--bad)">เลยวันนัด '+late+'</b>':'')+' · กดชื่อเพื่อดูรายการสินค้า</div>';}
+    if(!PO&&YP.tab==='p'&&YP.flt==='old')h+='<div class="note" style="margin-top:8px">⏰ ออเดอร์เกิน 14 วันที่ยังไม่มีใครทำอะไร · ตามเซลส์ว่าลูกค้ายังเอาอยู่ไหม (ไม่เอาแล้ว = กด ข้าม)'+(YP.msgs.some(m=>m.old)?'':' · <b>กำลังโหลด…</b>')+'</div>';
     h+=L.length?L.map(m=>PO?poRow(m):ypCard(m)).join(''):(YP.loaded?'<div class="note" style="text-align:center;padding:24px 0">'+(PO?(YP.tab==='all'||YP.tab==='wait'||YP.tab==='q'?'ไม่มี PO รอส่ง 🎉':'ไม่มีรายการ'):YP.q.trim()?'ไม่พบออเดอร์ที่ตรงกับ “'+esc(YP.q.trim())+'”':YP.tab==='p'?'ไม่มีออเดอร์ค้าง 🎉':'ไม่มีรายการ')+'</div>':'');
     if(PO)h+='<div class="note">ระบบอ่านรูป/PDF PO ที่เซลส์ส่งในกลุ่มอัตโนมัติ (ทุก 5 นาที · ย้อน 60 วัน) · ⏳ รอนัด = ยังอยู่หน้านี้ · เซลส์แจ้งวัน เช่น “ร้าน… PO… นัดส่ง 14/11” → 📤 รอจัดส่ง ย้ายไป Pending ยี่ปั๊วเอง · ลงแพลนแล้ว = ✅</div>';
     else h+='<div class="note">อ่านจากข้อความ 14 วันล่าสุด · ลังรวม = จำนวน + แถมจริง (+N / แถม N ลัง) · /N = แถมเฉลี่ยลงราคาแล้ว ไม่นับลัง · ถัง นับแยก + ต้องมี COA · ข้อความคุยทั่วไปไม่แสดง</div>';}
@@ -3621,7 +3623,11 @@ function ypDraw(){const H=$('drawerHost');if(!H)return;const PO=!!YP.po,MS0=PO?Y
     const c=[...document.querySelectorAll('#ypDr .ypc')].find(x=>x.dataset.ypm===mid),db=document.querySelector('#ypDr .db');
     if(c&&db){setTimeout(()=>{db.scrollTop+=c.getBoundingClientRect().top-db.getBoundingClientRect().top-10;},30);c.classList.add('ypflash');setTimeout(()=>c.classList.remove('ypflash'),2200);}});
   H.querySelectorAll('[data-ypday]').forEach(b=>b.onclick=()=>{YP.fresh.clear();ypSeeDay(b.dataset.ypday);});
-  H.querySelectorAll('[data-ypflt]').forEach(b=>b.onclick=()=>{YP.flt=YP.flt===b.dataset.ypflt?'':b.dataset.ypflt;ypDraw();});
+  H.querySelectorAll('[data-ypflt]').forEach(b=>b.onclick=()=>{const k=b.dataset.ypflt,was=YP.flt==='old';YP.flt=YP.flt===k?'':k;
+    /* pk-yp v36: ชิปค้างนาน = โหลดการ์ดเกิน 14 วันมาด้วย · ออกจากชิป = ทิ้ง (โพล 60 วิไม่ลากมาตลอด) */
+    if(YP.flt==='old'&&!YP.old){YP.old=1;ypDraw();(async()=>{for(let i=0;YP.busy&&i<60;i++)await new Promise(r=>setTimeout(r,250));YP.pend=1;await ypLoad();})();return;}
+    if(was&&YP.flt!=='old'){YP.old=0;YP.msgs=YP.msgs.filter(m=>!m.old);}
+    ypDraw();});
   const rpb=H.querySelector('[data-yprep]');if(rpb)rpb.onclick=()=>yrOpen();
   const dsb=H.querySelector('[data-ypdest]');if(dsb)dsb.onclick=()=>ypDestOpen(dsb);
   const qi=$('ypQ');if(qi){qi.oninput=()=>ypQIn(qi);qi.onkeydown=e=>{if(e.key==='Escape'&&qi.value){e.stopPropagation();qi.value='';ypQIn(qi);}};}
