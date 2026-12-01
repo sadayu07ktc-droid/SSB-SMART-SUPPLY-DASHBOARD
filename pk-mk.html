@@ -911,5 +911,46 @@ async function navLogout(){   // เหมือนแดชบอร์ด/Bulk
   }catch(e){$('body').innerHTML='<div class="msg">LIFF error: '+esc(e)+'</div>';}
 })();
 </script>
+<script>
+/* ===== กันหน้าต่างปิดเมื่อกด/ลากเมาส์ไปโดนพื้นหลัง (static backdrop) — 2026-12-01 =====
+   ปิดได้ด้วยปุ่ม ✕ / ปิด / ยกเลิก เท่านั้น. ทำงานแบบ capture ที่ document → ไม่ต้องแก้หน้าต่างทีละอัน
+   และครอบคลุมหน้าต่างที่จะเพิ่มในอนาคตด้วย
+   - "พื้นหลัง" = element ที่ position:fixed คลุมเต็มจอ แล้วถูกกดตรงตัวมันเอง (ไม่ใช่ลูกข้างใน)
+   - ถ้าในหน้าต่างหาปุ่มปิดไม่เจอ จะยอมให้กดนอกกรอบปิดได้เหมือนเดิม (กันคนติดอยู่ในหน้าต่าง)
+   - ยกเว้นได้ด้วย data-bd-free (เช่น จอฉลองที่ออกแบบให้แตะตรงไหนก็ปิด) */
+(function(){
+  if (window.__bdGuard) return; window.__bdGuard = 1;
+  var TXT = /^(✕|×|✖|╳|x|ปิด|ยกเลิก|close|cancel)$/i;
+  var LAB = /ปิด|close|dismiss/i;
+  var ACT = /close|dismiss|hide\w*\(|display\s*=\s*\\?['"]none/i;
+  function closeCtl(o){
+    var els = o.querySelectorAll('button,a,span,b,i,div,svg,[role=button]');
+    for (var i = 0; i < els.length && i < 600; i++) {
+      var e = els[i];
+      if (LAB.test((e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('title') || ''))) return true;
+      var t = (e.textContent || '').trim();
+      if (t.length <= 12) {
+        if (e.children.length <= 1 && TXT.test(t)) return true;
+        var oc = (e.getAttribute('onclick') || '') + (e.getAttribute('onmousedown') || '');
+        if (oc && ACT.test(oc)) return true;
+      }
+    }
+    return false;
+  }
+  function isBackdrop(t){
+    if (!t || t.nodeType !== 1 || t === document.body || t === document.documentElement) return false;
+    if (t.hasAttribute('data-bd-free') || t.id === 'hbd') return false;
+    if (getComputedStyle(t).position !== 'fixed') return false;
+    var r = t.getBoundingClientRect();
+    if (!(r.left <= 2 && r.top <= 2 && r.right >= innerWidth - 2 && r.bottom >= innerHeight - 2)) return false;
+    return closeCtl(t);
+  }
+  function guard(e){ if (isBackdrop(e.target)) e.stopPropagation(); }
+  // เฉพาะ mousedown + click (ไม่บล็อก mouseup/touchend — ลายเซ็น/ลากที่ปล่อยนอกกรอบต้องจบได้)
+  ['mousedown', 'click'].forEach(function(ev){
+    document.addEventListener(ev, guard, true);
+  });
+})();
+</script>
 </body>
 </html>
