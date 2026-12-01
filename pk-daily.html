@@ -3307,7 +3307,9 @@ function ypInfoBox(m){const p=m.p||{},k=p.pick||{},pick=!!p.pickup,can=YP.canEdi
     +'<div class="ypinb"><button class="btn sm" data-ypplsave>บันทึก</button>'+(saved?'<button class="btn sm ghost" data-ypplclr>ล้าง</button>':'')+'</div></div>';
   return h+'</div>';}
 function ypPlateBox(m,k){const hist=m.plateHist||[],can=YP.canEdit||!ypLive(),cur=k.plateBy?k.plate:'',sv=YP.sel[m.mid]||{};
-  if(k.plate&&!k.plateBy)return '<div class="yppl ok"><div>🚗 ทะเบียน <b>'+esc(k.plate)+'</b> · เซลส์แจ้งในข้อความ'+(k.driver?' · คนขับ <b>'+esc(k.driver)+'</b>'+(k.driverBy?' ('+esc(k.driverBy)+')':''):'')+'</div>';
+  /* 1 ธ.ค. pk-yp v33: ทะเบียน/คนขับ/เบอร์ จากข้อความแจ้งทะเบียนที่เซลส์ส่งตามมา (p.plateFrom) */
+  const pf=(m.p||{}).plateFrom;
+  if(k.plate&&!k.plateBy)return '<div class="yppl ok"><div>🚗 ทะเบียน <b>'+esc(k.plate)+'</b> · '+(pf?'เซลส์แจ้งตามมา'+(pf.by?' ('+esc(pf.by)+')':'')+' · '+esc(ypTime(pf.at)):'เซลส์แจ้งในข้อความ')+(k.driver?' · คนขับ <b>'+esc(k.driver)+'</b>'+(k.driverBy?' ('+esc(k.driverBy)+')':''):'')+(k.phone?' · 📞 '+telA(String(k.phone).replace(/^(\d{3})(\d{3})(\d+)$/,'$1-$2-$3')):'')+'</div>'+(pf?'<div class="note">“'+esc(String(pf.text||'').replace(/\s+/g,' ').slice(0,120))+'”</div>':'');
   /* pk-yp v11: เซลส์แจ้ง "ทะเบียนเดิม" → มีประวัติ = ระบบใส่ทะเบียนล่าสุดให้ (plateAuto) · ไม่มีประวัติ = พิมพ์ครั้งนี้ ครั้งหน้าระบบดึงให้ */
   const same=!!k.samePlate,msg=cur?(k.plateAuto?'ทะเบียน <b>'+esc(cur)+'</b> · เซลส์แจ้ง “ทะเบียนเดิม” → ใช้ทะเบียนล่าสุดที่ร้านนี้เคยมารับ'+(k.plateAt?' ('+esc(ypDShort(k.plateAt))+')':'')+' · ไม่ใช่คันนี้ เลือก/พิมพ์ใหม่ได้'
       :'ทะเบียน <b>'+esc(cur)+'</b> · แอดมินใส่เอง ('+esc(k.plateBy)+')'+(same?' · เซลส์แจ้ง “ทะเบียนเดิม”':' · เซลส์ยังไม่แจ้ง'))
@@ -3479,7 +3481,7 @@ async function ypSap(m,on,el){el.disabled=true;const shop=(m.p||{}).shop||'';
   catch(e){el.checked=!on;el.disabled=false;toast('❌ '+e.message);}}
 function ypQn(v){return v%1?v.toLocaleString('en-US',{maximumFractionDigits:2}):comma(v);}
 function ypCard(m,ro){const p=m.p||{},st=ypSt(m),its=p.items||[],pd=$('pdate').value,hit=(p.po&&ypMatchPo(p))||ypMatch(p.shop),inP=ypInPlan(m.mid);
-  const sumQ=its.reduce((a,i)=>a+(i.u==='ถัง'?0:(+i.q||0)),0),qT=ypQty(p),chips=[(p.dlv?'<span class="'+(p.dlv===pd?'g':'w')+'">'+(p.pickup?'📅 ลูกค้ารับ ':'🚚 ส่ง ')+esc(dateTH(p.dlv))+(p.dlv===pd?'':' · ไม่ตรงวันแพลน')+(p.dlvFrom?' · แจ้งตามมา':'')+'</span>':p.waitDate?'<span class="w">⏳ '+(p.po?'รอเซลส์นัดส่ง/รับ':'รอแจ้งวันเข้ารับ')+'</span>':'<span class="w">ไม่พบวันส่ง</span>'),
+  const sumQ=its.reduce((a,i)=>a+(i.u==='ถัง'?0:(+i.q||0)),0),qT=ypQty(p),chips=[(p.dlv?'<span class="'+(p.dlvBad?'r':p.dlv===pd?'g':'w')+'">'+(p.pickup?'📅 ลูกค้ารับ ':'🚚 ส่ง ')+esc(dateTH(p.dlv))+(p.dlvBad?' · ⚠️ วันที่น่าจะผิด':p.dlv===pd?'':' · ไม่ตรงวันแพลน')+(p.dlvFrom?' · แจ้งตามมา':'')+'</span>':p.waitDate?'<span class="w">⏳ '+(p.po?'รอเซลส์นัดส่ง/รับ':'รอแจ้งวันเข้ารับ')+'</span>':'<span class="w">ไม่พบวันส่ง</span>'),
     ((p.cs||0)-(+p.pb||0)||(!p.tk&&!p.pb)?'<span class="i">📦 '+comma((p.cs||0)-(+p.pb||0))+' ลัง'+((p.free||0)-(+p.pbFree||0)?' (แถมจริง '+comma((p.free||0)-(+p.pbFree||0))+')':'')+'</span>':''),(p.pb?'<span class="i">🥫 '+comma(p.pb)+' ปี๊บ'+(p.pbFree?' (แถมจริง '+comma(p.pbFree)+')':'')+'</span>':''),(p.tk?'<span class="i">🛢️ '+comma(p.tk)+' ถัง'+(p.tkFree?' (แถมจริง '+comma(p.tkFree)+')':'')+'</span>':''),p.coa?'<span class="r">📄 ต้องมี COA</span>':'',p.receipt?'<span class="w"'+(p.receiptAuto?' title="เซลส์ไม่ได้พิมพ์ ใบเสร็จ แต่แจ้ง '+esc(p.receiptAuto)+' → บัญชีต้องออกใบเสร็จ (ก่อนรับเงิน/ตัวจริง ตามยอดเข้า)"':'')+'>📃 ใบเสร็จ'+(p.receiptAuto?' <small>(จาก '+esc(p.receiptAuto)+')</small>':'')+'</span>':'',p.cheque?'<span class="w">🧾 รับเช็ค</span>':'',p.cash?'<span class="w">💵 เงินสด</span>':'',p.prepay?'<span class="w">💳 โอนเงินก่อน</span>':'',
     p.pickAt?'<span class="i">'+(p.pickAt==='บางนา'?'🏬 ขึ้นของ คลังบางนา':'🏭 ขึ้นของ โรงงานหนองใหญ่')+'</span>':'',
     p.statedCs?'<span class="'+(p.statedCs===sumQ?'g':'w')+'" title="'+esc(p.statedTxt||'')+'">เซลส์สรุป '+comma(p.statedCs)+(p.statedCs===sumQ?' ✓ ตรง':' ≠ นับได้ '+comma(sumQ))+'</span>':''].join('');
@@ -3514,6 +3516,10 @@ function ypCard(m,ro){const p=m.p||{},st=ypSt(m),its=p.items||[],pd=$('pdate').v
   else if(p.pickup)h+='<div class="warn">⚠ ไม่ระบุว่ารับที่ไหน (คลังบางนา / โรงงานหนองใหญ่) · ถามเซลส์ก่อนแจ้งคลัง</div>';
   if((p.notes||[]).length)h+='<div class="note">📝 '+p.notes.map(esc).join(' · ')+'</div>';
   /* เซลส์ unsend / ส่งข้อความแก้ใหม่ (pk-yp v9): ซ่อนเอง · ถ้าลงแพลนไปแล้ว = เตือนให้เอาออกจากรถ */
+  /* 1 ธ.ค. pk-yp v33 */
+  if(p.dlvBad)h+='<div class="warn">⚠️ <b>วันที่น่าจะพิมพ์ผิด</b> · เซลส์พิมพ์ “'+esc(String(p.dlvTxt||'').slice(0,80))+'” = '+esc(dateTH(p.dlv))+(p.dlvBad==='past'?' (ย้อนหลัง)':' (ไกลเกิน 4 เดือน)')+' → ถามเซลส์วันจริงก่อนลงแพลน</div>';
+  if(m.stale)h+='<div class="warn">⏰ <b>ค้าง '+m.stale+' วัน</b> · ยังไม่ลงแพลน / คีย์ SAP / ส่งเมล · ตามเซลส์ว่าลูกค้ายังจะรับอยู่ไหม (ไม่เอาแล้ว = กด ข้าม)</div>';
+  if(p.edit)h+='<div class="note">✏️ ข้อความแก้ไข (“'+esc(String(p.edit).slice(0,40))+'”) · ใช้แทนออเดอร์ร้านนี้ที่ส่งมาก่อนหน้า</div>';
   if(m.autoNote)h+='<div class="warn">'+(m.auto==='unsent'?'🗑️ ':'✏️ ')+esc(m.autoNote)+(st==='planned'?' · <b>ลงแพลนไปแล้ว ตรวจแล้วกด “คืนเป็น Pending” เพื่อเอาออกจากรถ</b>':m.auto==='replaced'?' · ใช้ข้อความใหม่แทน (อันนี้ซ่อนให้อัตโนมัติ)':'')+'</div>';
   if(ro)return h+'</div>';   /* หน้า PO: PO ที่ไป Pending ยี่ปั๊วแล้ว = ดูอย่างเดียว (กรอก SO/ลงแพลน/ส่งเมลที่หน้ายี่ปั๊ว · คุณน้อง 12 พ.ย.) */
   h+='<details data-ypdt="raw"'+(ypOpenD.has(m.mid+':raw')?' open':'')+'><summary>ข้อความเดิมในกลุ่ม</summary><pre>'+esc(m.text||'')+'</pre></details>';
