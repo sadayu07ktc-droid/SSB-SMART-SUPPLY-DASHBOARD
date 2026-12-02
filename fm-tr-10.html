@@ -156,7 +156,7 @@ table.rp img{width:46px;height:46px;object-fit:cover;border-radius:6px;cursor:po
 @page{size:A4 landscape;margin:0}
 @media print{
   html,body{background:#fff}
-  .top,.side,.stats,.no-print,.btn,.toast,.drw,.dim{display:none !important}
+  .top,.side,.stats,.no-print,.btn,.toast,.drw,.dim,.rpm{display:none !important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 body.printing{background:#fff}
@@ -179,6 +179,31 @@ body.printing table.rp{font-size:10px} body.printing table.rp th,body.printing t
 body.printing .foot{margin-top:5px;font-size:10px}
 .aft{margin-top:6px;padding:6px 8px;border-radius:8px;background:var(--oktint);border:1px solid #86EFAC;font-size:12px;line-height:1.45}.aft .al{font-weight:700;color:#166534}
 .aft-g{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.fl .aft-g img{width:calc(50% - 3px);max-height:170px;margin-top:0;object-fit:cover}.aft-r+.aft-r{margin-top:6px}
+/* 📊 รายงานเช็คก่อนออกงาน (popup 3 ขั้น · แบบเดียวกับหน้าอุปกรณ์ติดรถ) */
+.top button.rbtn{display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.35);background:rgba(201,162,39,.18);color:#fff;font-weight:700}
+.top button.rbtn:hover{background:rgba(201,162,39,.32)} .top button.rbtn svg{color:var(--gold)}
+.rpm{position:fixed;inset:0;background:rgba(10,20,14,.45);z-index:55;display:none;align-items:center;justify-content:center;padding:16px}
+.rpm.open{display:flex}
+.rpb{background:#fff;width:100%;max-width:540px;max-height:calc(100vh - 32px);overflow:auto;border-radius:18px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.rph{display:flex;gap:12px;align-items:center}.rph b{font-size:16px}.rph>div{flex:1;min-width:0}.rph .note{font-size:12px;color:var(--muted)}
+.rpi{flex:none;width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--green),var(--green2));color:var(--gold);display:flex;align-items:center;justify-content:center}
+.rpx{border:0;background:none;font-size:18px;color:var(--muted);cursor:pointer;padding:4px 8px}
+.rpl{font-size:11px;font-weight:700;color:var(--faint);margin:14px 0 6px;letter-spacing:.3px}
+.rpk{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px;margin-bottom:6px;cursor:pointer;font:inherit;color:inherit}
+.rpk.on{border:1.5px solid var(--c);background:color-mix(in srgb,var(--c) 8%,#fff)}
+.rki{flex:none;width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c);display:flex;align-items:center;justify-content:center}
+.rkt{flex:1;min-width:0}.rkt b{display:block;font-size:14px}.rkt span{font-size:12px;color:var(--muted)}
+.rpk i{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--line)}.rpk.on i{border:5px solid var(--c)}
+.rpr{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px}.rpr>span{flex:none;width:44px;font-size:12px;font-weight:700;color:var(--muted);padding-top:4px}.rpr>div{display:flex;gap:5px;flex-wrap:wrap;flex:1;min-width:0}
+.rpc{border:1px solid var(--line);background:var(--sunken);border-radius:999px;padding:3px 11px;cursor:pointer;font:inherit;font-size:13px;color:inherit}
+.rpc.on{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;border-color:var(--green)}
+.rpr select{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;font-size:13px;background:#fff}
+.rpf{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rpf button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 6px;cursor:pointer;font:inherit;color:inherit}
+.rpf button:hover{border-color:var(--green2)} .rpf button:disabled{opacity:.6;cursor:wait}
+.rpf span{width:40px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px}
+.rpf b{font-size:14px}.rpf small{font-size:11px;color:var(--muted);text-align:center}
+.rpn{margin-top:10px;font-size:12px;color:var(--muted);background:var(--goldtint);border-radius:10px;padding:7px 10px;line-height:1.5}
 .ctag{display:inline-block;margin-left:4px;padding:0 8px;border-radius:99px;font-size:11.5px;font-weight:700;text-decoration:none;background:#FEF3C7;color:#92400E}.ctag.c-assigned{background:#FEE2E2;color:#B91C1C}.ctag.c-fixed{background:#DBEAFE;color:#1D4ED8}.ctag.c-closed{background:#DCFCE7;color:#166534}
 </style>
 </head>
@@ -190,6 +215,7 @@ body.printing .foot{margin-top:5px;font-size:10px}
   <select id="month" aria-label="เดือน"></select>
   <button id="bPrint" class="gold">🖨️ ปริ้นคันนี้</button>
   <button id="bPrintAll">🖨️ ปริ้นทั้งกลุ่ม</button>
+  <button id="bRep" class="rbtn" title="รายงานเช็คก่อนออกงาน (Excel / PDF / JPEG)">📊 รายงาน</button>
 </div>
 <div class="wrap">
   <aside class="side">
@@ -201,6 +227,7 @@ body.printing .foot{margin-top:5px;font-size:10px}
 </div>
 <div class="dim" id="dim"></div>
 <div class="drw" id="drw"><div class="hd"><h4 id="dT">ทวนสอบ</h4><button id="dX" aria-label="ปิด">×</button></div><div class="bd" id="dB"></div></div>
+<div class="rpm" id="rpm" role="dialog" aria-modal="true" aria-label="ออกรายงานเช็ครถก่อนออกงาน"><div class="rpb" id="rpb"></div></div>
 
 <script>
 const EDGE = 'https://abihhdjcrbvwlkzwvjio.supabase.co/functions/v1/vehicle-equipment';
@@ -499,6 +526,239 @@ document.addEventListener('input', (e) => { const n = e.target.closest && e.targ
 $('month').onchange = () => { loadList(); if (CUR) openVeh(CUR); };
 $('bPrint').onclick = () => { if (!SHEET || !CUR) { toast('เลือกรถก่อน'); return; } doPrint(); };
 $('bPrintAll').onclick = printAll;
+
+// ── 📊 รายงานเช็ครถก่อนออกงาน (2 ธ.ค. 2569) · popup 3 ขั้น: ชนิดรายงาน → ขอบเขต → รูปแบบไฟล์ ──
+//   กติกา: วันที่รถวิ่ง ต้องเช็ค 1 ครั้ง "ก่อนออกงาน" · เวลาออกงาน = GPS ออกจาก SSB → ไม่มี = กดเริ่มงาน → ไม่มี = ลงเวลาเข้างาน
+//   ข้อมูล = Edge vehicle-equipment action fmReport (ดึงตอนกดสร้างไฟล์ · จำผลไว้ต่อเดือน/กลุ่ม/คัน)
+//   ธีม: เขียว SSB + ทอง (สีหน้านี้) · ไอคอนคลิปบอร์ดติ๊กถูก · ลายหัว = ถนนเส้นประ + รายการติ๊ก
+const RT = { ink: '#0F2A1E', mid: '#1B4332', main: '#2D6A4F', acc: '#C9A227', accTint: '#FBF1DC', label: 'PRE-TRIP INSPECTION REPORT', org: 'SSB Smart Supply', app: 'FM-TR-10 ใบตรวจเช็ครถก่อนออกงาน' };
+const RLIB = { xlsx: 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js', h2c: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', pdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js' };
+const RLOADED = {};
+const rLoad = (k) => RLOADED[k] || (RLOADED[k] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = RLIB[k]; s.onload = ok;
+  s.onerror = () => { delete RLOADED[k]; s.remove(); no(new Error('โหลดตัวสร้างไฟล์ไม่ได้ ลองใหม่อีกครั้ง')); }; document.head.appendChild(s); }));
+let rSave = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('ออกไฟล์แล้ว: ' + name); };
+const RIC = {
+  clip: '<path d="M9 4h6v3H9z"/><path d="M15 5h3a1 1 0 011 1v14a1 1 0 01-1 1H6a1 1 0 01-1-1V6a1 1 0 011-1h3"/><path d="M8.5 13l2.2 2.2 4.8-5"/>',
+  truck: '<path d="M2 6h11v10H2zM13 9h4l3 3v4h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8.5 15l2 2 4-4"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  report: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 17v-3M12 17v-6M15 17v-4"/>',
+};
+const rIco = (k, sz, sw) => '<svg width="' + (sz || 18) + '" height="' + (sz || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.9) + '" stroke-linecap="round" stroke-linejoin="round">' + RIC[k] + '</svg>';
+const RKINDS = [
+  { k: 'veh', ic: 'truck', clr: '#2D6A4F', t: 'สรุปรายคัน ทั้งกลุ่ม', d: 'วันวิ่ง · เที่ยว · เช็คกี่ครั้ง · ก่อน/หลังออกงาน · วิ่งแต่ไม่เช็ค · %' },
+  { k: 'day', ic: 'cal', clr: '#1d4ed8', t: 'รายวัน รถ 1 คัน', d: 'ทุกวันในเดือน · เวลาออกงาน · เวลาส่งใบตรวจ · ทันไหม', veh: true },
+  { k: 'drv', ic: 'user', clr: '#B45309', t: 'สรุปรายคนขับ', d: 'นับตามคนที่ขับ/ส่งใบตรวจวันนั้น · รถที่ขับ · %' },
+];
+const ST_TH = { before: 'ก่อนออกงาน', after: 'หลังออกงาน', untimed: 'ส่งแล้ว ไม่ทราบเวลาออก', missing: 'วิ่งแต่ไม่เช็ค', extra: 'เช็ค (ไม่วิ่ง)', idle: 'ไม่วิ่ง', wait: 'วันนี้ ยังไม่ส่ง', pre: 'ก่อนเริ่มนับ' };
+const ST_C = { 'ก่อนออกงาน': ['#127a2e', '#e7f5ee'], 'หลังออกงาน': ['#8a5a0b', '#fef0d9'], 'ส่งแล้ว ไม่ทราบเวลาออก': ['#185fa5', '#e6f1fb'], 'วิ่งแต่ไม่เช็ค': ['#a32d2d', '#fceded'],
+  'เช็ค (ไม่วิ่ง)': ['#5f5e5a', '#efefef'], 'ไม่วิ่ง': ['#8A968D', '#f4f6f5'], 'วันนี้ ยังไม่ส่ง': ['#5f5e5a', '#efefef'], 'ก่อนเริ่มนับ': ['#8A968D', '#f4f6f5'] };
+const GRADE_C = { 'ดี': ['#127a2e', '#e7f5ee'], 'พอใช้': ['#8a5a0b', '#fef0d9'], 'ต้องปรับ': ['#a32d2d', '#fceded'], 'ไม่มีวันวิ่ง': ['#5f5e5a', '#efefef'] };
+const DEP_TH = { gps: 'GPS', start: 'กดเริ่มงาน', attendance: 'ลงเวลา' };
+const grade = (x) => x.pct_before == null ? 'ไม่มีวันวิ่ง' : x.pct_before >= 90 ? 'ดี' : x.pct_before >= 60 ? 'พอใช้' : 'ต้องปรับ';
+const nf = (n) => Number(n || 0).toLocaleString('th-TH');
+const hm = (iso) => iso ? iso.slice(11, 16) : '';
+const rMade = () => { const d = new Date(Date.now() + 7 * 3600000).toISOString(); return dTxt(d.slice(0, 10)) + ' ' + d.slice(11, 16) + ' น.'; };
+const rName = (spec, ext) => spec.file.replace(/[\\/:*?"<>|\s]+/g, '_') + '_' + bkk().replace(/-/g, '') + '.' + ext;
+let RS = { kind: 'veh', grp: '', month: '', vid: 0 };
+const RCACHE = {};
+async function rData(withVeh) {
+  // รายวัน: ส่งกลุ่มของรถคันนั้น (สรุปที่แถมมาแค่กลุ่มเดียว ประหยัด egress)
+  const v = withVeh ? ((LIST && LIST.vehicles) || []).find((x) => x.id === RS.vid) : null, grp = withVeh ? (v ? v.job_group : '') : RS.grp;
+  const key = RS.month + '|' + grp + '|' + (withVeh ? RS.vid : 0);
+  if (!RCACHE[key]) {
+    const d = await api(Object.assign({ action: 'fmReport', month: RS.month, group: grp }, withVeh ? { vehicleId: RS.vid } : {}));
+    if (!d.ok) throw new Error(d.error || 'โหลดข้อมูลรายงานไม่ได้');
+    RCACHE[key] = d;
+  }
+  return RCACHE[key];
+}
+function openReport() {
+  RS = { kind: RS.kind || 'veh', grp: GRP, month: $('month').value, vid: CUR || RS.vid || 0 };
+  drawReport(); $('rpm').classList.add('open');
+}
+function drawReport() {
+  const chip = (on, attr, txt) => '<button class="rpc' + (on ? ' on' : '') + '" ' + attr + '>' + txt + '</button>';
+  const months = [...$('month').options].slice(0, 6).map((o) => o.value);
+  const vs = (LIST && LIST.vehicles) || [], K = RKINDS.find((x) => x.k === RS.kind);
+  if (K.veh && !vs.some((v) => v.id === RS.vid)) RS.vid = vs.length ? vs[0].id : 0;
+  const scope = (ME && ME.groups.length > 1 && !K.veh ? '<div class="rpr"><span>กลุ่ม</span><div>' + ['', ...ME.groups].map((g) => chip(RS.grp === g, 'data-rg="' + esc(g) + '"', g || 'ทุกกลุ่ม')).join('') + '</div></div>' : '') +
+    (K.veh ? '<div class="rpr"><span>รถ</span><div><select id="rpV" aria-label="เลือกรถ">' + vs.map((v) => '<option value="' + v.id + '"' + (v.id === RS.vid ? ' selected' : '') + '>' + esc(v.plate_head + (v.plate_tail ? ' / ' + v.plate_tail : '') + ' · ' + (v.drivers.map((x) => x.name).join(', ') || 'รถสแปร์')) + '</option>').join('') + '</select></div></div>' : '') +
+    '<div class="rpr"><span>เดือน</span><div>' + months.map((m) => chip(RS.month === m, 'data-rm="' + m + '"', TH_MS[+m.slice(5, 7) - 1] + ' ' + String(+m.slice(0, 4) + 543).slice(2))).join('') + '</div></div>';
+  const same = RS.grp === GRP && RS.month === $('month').value && (!K.veh || RS.vid === CUR);
+  $('rpb').innerHTML = '<div class="rph"><span class="rpi">' + rIco('clip', 22) + '</span><div><b>รายงานเช็ครถก่อนออกงาน</b><div class="note">' + esc(rScopeTxt()) + (same ? ' · ตรงกับหน้าจอ' : '') + '</div></div><button class="rpx" id="rpX" aria-label="ปิด">✕</button></div>' +
+    '<div class="rpl">1 · เลือกรายงาน</div>' + RKINDS.map((x) => '<button class="rpk' + (x.k === RS.kind ? ' on' : '') + '" data-rk="' + x.k + '" style="--c:' + x.clr + '"><span class="rki">' + rIco(x.ic, 20) + '</span><span class="rkt"><b>' + x.t + '</b><span>' + x.d + '</span></span><i></i></button>').join('') +
+    '<div class="rpl">2 · เลือกขอบเขต</div>' + scope +
+    '<div class="rpl">3 · เลือกรูปแบบไฟล์</div><div class="rpf">' +
+    [['xlsx', 'XLS', '#1d6f42', '#e3f1e8', 'Excel', 'กรอง/เรียงต่อได้'], ['pdf', 'PDF', '#b91c1c', '#fdeaea', 'PDF', 'A4 พร้อมพิมพ์'], ['jpg', 'JPG', '#0f766e', '#e6f4f1', 'JPEG', 'ภาพเดียว ส่งไลน์']]
+      .map(([k, ic, c, bg, t, d]) => '<button data-rf="' + k + '"><span style="background:' + bg + ';color:' + c + '">' + ic + '</span><b>' + t + '</b><small>' + d + '</small></button>').join('') + '</div>' +
+    '<div class="rpn">วันที่รถวิ่ง ต้องเช็ค <b>1 ครั้ง ก่อนออกงาน</b> · เวลาออกงาน = GPS ออกจาก SSB (ไม่มี GPS ใช้เวลากดเริ่มงาน → ลงเวลาเข้างาน) · วันวิ่ง = มีออเดอร์ / ลงเวลา / GPS ≥ 20 กม.</div>';
+}
+function rScopeTxt() {
+  const K = RKINDS.find((x) => x.k === RS.kind), m = monTxt(RS.month);
+  if (K.veh) { const v = ((LIST && LIST.vehicles) || []).find((x) => x.id === RS.vid); return (v ? 'รถ ' + v.plate_head + (v.plate_tail ? ' / ' + v.plate_tail : '') : 'ยังไม่มีรถ') + ' · ' + m; }
+  return (RS.grp || 'ทุกกลุ่ม') + ' · ' + m;
+}
+// ── spec ของแต่ละรายงาน ──
+const sumCols = (first) => first.concat([{ h: 'วันวิ่ง', w: 58, a: 'right', x: 8 }, { h: 'เที่ยว', w: 52, a: 'right', x: 8 }, { h: 'เช็ค (ครั้ง)', w: 66, a: 'right', x: 10 },
+  { h: 'ก่อนออกงาน', w: 76, a: 'right', x: 11 }, { h: 'หลังออกงาน', w: 74, a: 'right', x: 11 }, { h: 'ไม่ทราบเวลาออก', w: 90, a: 'right', x: 13 }, { h: 'วิ่งแต่ไม่เช็ค', w: 80, a: 'right', x: 12 },
+  { h: 'เช็ค (ไม่วิ่ง)', w: 72, a: 'right', x: 11 }, { h: '% ก่อนออกงาน', w: 82, a: 'right', x: 12 }, { h: 'ผล', w: 76, a: 'center', x: 11 }]);
+const sumVals = (x) => [x.run_days, x.trips, x.checks, x.before, x.after, x.untimed, x.missing, x.extra, x.pct_before == null ? '–' : x.pct_before + '%', grade(x)];
+function sumKpis(list) {
+  const t = list.reduce((a, x) => { ['run_days', 'trips', 'checks', 'before', 'after', 'missing'].forEach((k) => (a[k] += x[k] || 0)); return a; }, { run_days: 0, trips: 0, checks: 0, before: 0, after: 0, missing: 0 });
+  const p = t.run_days ? Math.round(t.before / t.run_days * 100) : null;
+  return { t, p, kpis: [['วันวิ่งรวม · เที่ยว', nf(t.run_days) + ' วัน · ' + nf(t.trips) + ' เที่ยว', RT.mid], ['เช็คแล้ว', nf(t.checks) + ' ครั้ง', '#1d4ed8'],
+    ['เช็คก่อนออกงาน', nf(t.before) + ' วัน' + (p == null ? '' : ' (' + p + '%)'), '#15803D'], ['หลังออก / ไม่เช็ค', nf(t.after) + ' / ' + nf(t.missing) + ' วัน', t.missing ? '#B91C1C' : '#B45309']] };
+}
+async function rSpec() {
+  const K = RS.kind, gtxt = RS.grp || 'ทุกกลุ่ม', mt = monTxt(RS.month);
+  const note = 'วันวิ่ง = มีออเดอร์ / ลงเวลา / GPS ≥ 20 กม. (เกณฑ์เดียวกับช่อง "ไม่ส่ง" ใน FM-TR-10) · ต้องเช็ควันละ 1 ครั้ง ก่อนออกงาน · เวลาออกงาน = GPS ออกจาก SSB → กดเริ่มงาน → ลงเวลาเข้างาน · % ก่อนออกงาน = วันที่เช็คก่อนออก ÷ วันวิ่ง · ผล: ดี ≥ 90% · พอใช้ 60–89% · ต้องปรับ < 60%';
+  if (K === 'day') {
+    const d = await rData(true), v = (d.vehicles || []).find((x) => x.id === RS.vid);
+    if (!v) throw new Error('ไม่พบรถคันนี้ในกลุ่มของคุณ');
+    const pl = v.plate_head + (v.plate_tail ? ' / ' + v.plate_tail : ''), days = (d.days || []).filter((x) => x.date <= d.today);
+    const { kpis } = sumKpis([v]);
+    return { title: 'เช็ครถก่อนออกงาน รายวัน ' + pl, file: 'เช็คก่อนออกงาน_' + v.plate_head + '_' + RS.month, sub: pl + ' · ' + v.job_group + ' · ' + (v.drivers.join(', ') || 'รถสแปร์') + ' · เดือน' + mt,
+      kpis, note: note + (d.start_date ? ' · เริ่มนับ ' + dTxt(d.start_date) : ''),
+      cols: [{ h: 'วันที่', w: 92, x: 12 }, { h: 'วิ่ง', w: 46, a: 'center', x: 7 }, { h: 'เที่ยว', w: 50, a: 'right', x: 7 }, { h: 'คนขับ', w: 0, x: 22 },
+        { h: 'ออกงาน', w: 70, a: 'center', x: 9 }, { h: 'เวลาออกจาก', w: 90, x: 12 }, { h: 'ส่งใบตรวจ', w: 100, a: 'center', x: 13 }, { h: 'ผล', w: 150, a: 'center', x: 22 }],
+      rows: days.map((x) => [dTxt(x.date) + (new Date(x.date + 'T00:00:00Z').getUTCDay() === 0 ? ' (อา.)' : ''), x.ran ? 'วิ่ง' : '–', x.trips || '', x.driver || '',
+        hm(x.dep_at), x.dep_at ? DEP_TH[x.dep_src] || '' : (x.ran && x.run_km ? 'GPS ' + x.run_km + ' กม.' : ''),
+        x.check_at ? (x.backdated ? dTxt(x.check_at.slice(0, 10)) + ' ' : '') + hm(x.check_at) : '', ST_TH[x.st] || x.st]),
+      st: { 7: ST_C } };
+  }
+  const d = await rData(false);
+  if (K === 'veh') {
+    const list = (d.vehicles || []).filter((x) => x.run_days || x.checks).sort((a, b) => (a.pct_before == null ? 999 : a.pct_before) - (b.pct_before == null ? 999 : b.pct_before) || b.missing - a.missing || a.plate_head.localeCompare(b.plate_head));
+    const { kpis } = sumKpis(list), idle = (d.vehicles || []).length - list.length;
+    return { title: 'สรุปเช็ครถก่อนออกงาน รายคัน', file: 'เช็คก่อนออกงาน_รายคัน_' + gtxt + '_' + RS.month, sub: gtxt + ' · เดือน' + mt + ' · ' + list.length + ' คัน' + (idle ? ' (ไม่วิ่งทั้งเดือน ' + idle + ' คัน ไม่แสดง)' : ''),
+      kpis, note: note + ' · เรียงจาก % น้อยไปมาก',
+      cols: sumCols([{ h: 'ทะเบียน', w: 112, x: 15 }, { h: 'กลุ่ม', w: 56, x: 8 }, { h: 'คนขับประจำ', w: 0, x: 22 }]),
+      rows: list.map((x) => [x.plate_head + (x.plate_tail ? ' / ' + x.plate_tail : ''), x.job_group, x.drivers.join(', ') || 'รถสแปร์'].concat(sumVals(x))), st: { 12: GRADE_C } };
+  }
+  const list = (d.drivers || []).slice().sort((a, b) => (a.pct_before == null ? 999 : a.pct_before) - (b.pct_before == null ? 999 : b.pct_before) || b.missing - a.missing || a.name.localeCompare(b.name, 'th'));
+  const { kpis } = sumKpis(list);
+  return { title: 'สรุปเช็ครถก่อนออกงาน รายคนขับ', file: 'เช็คก่อนออกงาน_รายคนขับ_' + gtxt + '_' + RS.month, sub: gtxt + ' · เดือน' + mt + ' · ' + list.length + ' คน',
+    kpis, note: note + ' · คนขับของวัน = คนที่ส่งใบตรวจ → ไม่ส่ง = คนขับออเดอร์ → คนขับประจำรถ · เรียงจาก % น้อยไปมาก',
+    cols: sumCols([{ h: 'คนขับ', w: 0, x: 24 }, { h: 'รถที่ขับ', w: 130, x: 20 }]),
+    rows: list.map((x) => [x.name, x.plates.join(', ')].concat(sumVals(x))), st: { 11: GRADE_C } };
+}
+async function reportGo(kind, b) {
+  const h = b.innerHTML; b.disabled = true; b.innerHTML = '<span>…</span><b>กำลังสร้าง</b><small>รอสักครู่</small>';
+  try {
+    const spec = await rSpec();
+    if (!spec.rows.length) { toast('ไม่มีข้อมูลในขอบเขตที่เลือก'); return; }
+    if (kind === 'xlsx') await rXlsx(spec); else await rImage(spec, kind);
+    $('rpm').classList.remove('open');
+  } catch (e) { toast('สร้างไฟล์ไม่สำเร็จ: ' + (e.message || e)); }
+  finally { b.innerHTML = h; b.disabled = false; }
+}
+async function rXlsx(spec) {
+  await rLoad('xlsx');
+  const X = window.XLSX, n = spec.cols.length, LN = 'CFDCD3', hex = (c) => String(c || '').replace('#', '').toUpperCase();
+  const bd = { top: { style: 'thin', color: { rgb: LN } }, bottom: { style: 'thin', color: { rgb: LN } }, left: { style: 'thin', color: { rgb: LN } }, right: { style: 'thin', color: { rgb: LN } } };
+  const F = (o) => Object.assign({ name: 'Tahoma', sz: 10, color: { rgb: '152019' } }, o || {});
+  const S = { title: { font: F({ sz: 16, bold: true, color: { rgb: 'FFFFFF' } }), fill: { fgColor: { rgb: hex(RT.mid) } }, alignment: { vertical: 'center' } },
+    sub: { font: F({ color: { rgb: 'E9D9A6' } }), fill: { fgColor: { rgb: hex(RT.mid) } } },
+    kl: { font: F({ sz: 9, color: { rgb: '5D6B62' } }), fill: { fgColor: { rgb: 'F3F6F3' } }, border: bd, alignment: { horizontal: 'center' } },
+    kv: { font: F({ sz: 13, bold: true }), fill: { fgColor: { rgb: 'F3F6F3' } }, border: bd, alignment: { horizontal: 'center' } },
+    th: { font: F({ bold: true, color: { rgb: 'FFFFFF' } }), fill: { fgColor: { rgb: hex(RT.main) } }, border: bd, alignment: { horizontal: 'center', vertical: 'center', wrapText: true } },
+    note: { font: F({ sz: 9, italic: true, color: { rgb: '5D6B62' } }), alignment: { wrapText: true, vertical: 'top' } } };
+  const c = (v, s) => { const num = typeof v === 'number'; return { v: v == null ? '' : v, t: num ? 'n' : 's', s, z: num ? '#,##0' : undefined }; };
+  const fill = (s) => Array.from({ length: n }, () => c('', s));
+  const r0 = fill(S.title); r0[0] = c('📋 ' + spec.title + ' — ' + RT.org, S.title);
+  const r1 = fill(S.sub); r1[0] = c((spec.sub || '') + ' · สร้างเมื่อ ' + rMade(), S.sub);
+  const aoa = [r0, r1, []], merges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: n - 1 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: n - 1 } }];
+  if (spec.kpis && spec.kpis.length) {
+    const kl = fill(null), kv = fill(null), w = Math.max(1, Math.floor(n / spec.kpis.length));
+    spec.kpis.forEach((k, i) => { const c0 = i * w, c1 = i === spec.kpis.length - 1 ? n - 1 : c0 + w - 1;
+      for (let x = c0; x <= c1; x++) { kl[x] = c(x === c0 ? k[0] : '', S.kl); kv[x] = c(x === c0 ? String(k[1]) : '', S.kv); }
+      if (c1 > c0) merges.push({ s: { r: aoa.length, c: c0 }, e: { r: aoa.length, c: c1 } }, { s: { r: aoa.length + 1, c: c0 }, e: { r: aoa.length + 1, c: c1 } }); });
+    aoa.push(kl, kv, []);
+  }
+  const hr = aoa.length; aoa.push(spec.cols.map((k) => c(k.h, S.th)));
+  spec.rows.forEach((r, i) => {
+    const base = { font: F(), border: bd, alignment: { vertical: 'top', wrapText: true } }; if (i % 2) base.fill = { fgColor: { rgb: 'F6F9F7' } };
+    aoa.push(r.map((v, ci) => { let s = Object.assign({}, base, { alignment: Object.assign({}, base.alignment, { horizontal: spec.cols[ci].a || 'left' }) });
+      const mp = spec.st && spec.st[ci]; if (mp && mp[v]) s = Object.assign({}, s, { font: F({ bold: true, color: { rgb: hex(mp[v][0]) } }), fill: { fgColor: { rgb: hex(mp[v][1]) } } });
+      return c(v, s); }));
+  });
+  if (spec.note) { aoa.push([]); const nr = fill(S.note); nr[0] = c('หมายเหตุ: ' + spec.note, S.note); aoa.push(nr); merges.push({ s: { r: aoa.length - 1, c: 0 }, e: { r: aoa.length - 1, c: n - 1 } }); }
+  const ws = X.utils.aoa_to_sheet([[]]);
+  aoa.forEach((row, r) => row.forEach((cell, ci) => { if (cell) ws[X.utils.encode_cell({ r, c: ci })] = cell; }));
+  ws['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: aoa.length - 1, c: n - 1 } });
+  const rows = [{ hpt: 30 }, { hpt: 18 }]; if (spec.note) rows[aoa.length - 1] = { hpt: 44 };
+  ws['!cols'] = spec.cols.map((k) => ({ wch: k.x || 12 })); ws['!merges'] = merges; ws['!rows'] = rows;
+  ws['!autofilter'] = { ref: X.utils.encode_range({ s: { r: hr, c: 0 }, e: { r: hr + spec.rows.length, c: n - 1 } }) };
+  const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'รายงาน');
+  rSave(new Blob([X.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/octet-stream' }), rName(spec, 'xlsx'));
+}
+function rPages(spec) {
+  const W = 1123, H = 794, e = esc, made = rMade();
+  const cell = 'padding:0 6px;height:26px;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid #E6ECE8';
+  const th = 'padding:0 6px;height:30px;line-height:14px;font-size:10px;font-weight:700;color:#fff;background:' + RT.main + ';white-space:normal;overflow:hidden;vertical-align:middle';
+  // ลายหัว: ถนนเส้นประ + รายการติ๊กถูก (เรื่อง = ตรวจรถก่อนออกงาน)
+  const pat = '<svg style="position:absolute;right:-10px;top:-6px;opacity:.17" width="400" height="130" viewBox="0 0 400 130" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M0 120 C100 92 180 106 260 72 S360 30 400 22" stroke-width="16" opacity=".35"/><path d="M0 120 C100 92 180 106 260 72 S360 30 400 22" stroke="' + RT.ink + '" stroke-dasharray="12 10"/>' +
+    '<g transform="translate(286 8)"><rect x="0" y="0" width="64" height="80" rx="6"/><path d="M22 0v-6h20v6"/><path d="M10 22l5 5 9-10M30 22h22M10 44l5 5 9-10M30 44h22M10 66l5 5 9-10M30 66h22"/></g>' +
+    '<g transform="translate(150 12) scale(2.2)"><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></g></svg>';
+  const logo = '<span style="flex:none;width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#E3C45A,' + RT.acc + ');color:' + RT.ink + ';display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px -6px rgba(201,162,39,.9)">' + rIco('clip', 26, 2.1) + '</span>';
+  const head = '<div style="background:linear-gradient(120deg,' + RT.ink + ',' + RT.main + ');color:#fff;border-radius:14px;padding:14px 20px;position:relative;overflow:hidden;border-left:5px solid ' + RT.acc + '">' + pat +
+    '<div style="display:flex;gap:14px;align-items:center;position:relative">' + logo + '<div><div style="font-size:10.5px;font-weight:700;letter-spacing:2.5px;color:' + RT.acc + '">' + RT.label + '</div>' +
+    '<div style="font-size:22px;font-weight:800;line-height:1.25">' + e(spec.title) + '</div>' +
+    '<div style="display:flex;gap:18px;margin-top:3px;font-size:11.5px;color:#CFE0D5"><span>' + e(spec.sub || '') + '</span><span>สร้างเมื่อ <b style="color:#fff">' + made + '</b></span></div></div></div></div>';
+  const kpis = (spec.kpis || []).length ? '<div style="display:flex;gap:10px;margin-top:10px">' + spec.kpis.map((k) => '<div style="flex:1;background:#F6F9F7;border:1px solid #DCE4DE;border-radius:10px;padding:7px 12px;border-top:3px solid ' + (k[2] || RT.mid) + '">' +
+    '<div style="font-size:10.5px;color:#5D6B62">' + e(k[0]) + '</div><div style="font-size:17px;font-weight:800;color:' + RT.ink + '">' + e(String(k[1])) + '</div></div>').join('') + '</div>' : '';
+  const colg = '<colgroup>' + spec.cols.map((k) => '<col' + (k.w ? ' style="width:' + k.w + 'px"' : '') + '>').join('') + '</colgroup>';
+  const thead = '<tr>' + spec.cols.map((k, i) => '<th style="' + th + ';text-align:' + (k.a || 'left') + (i === 0 ? ';border-radius:8px 0 0 0' : '') + (i === spec.cols.length - 1 ? ';border-radius:0 8px 0 0' : '') + '">' + e(k.h) + '</th>').join('') + '</tr>';
+  const tr = (r, i) => '<tr style="background:' + (i % 2 ? '#F6F9F7' : '#fff') + '">' + r.map((v, ci) => { const mp = spec.st && spec.st[ci];
+    const val = mp && mp[v] ? '<span style="display:inline-block;line-height:16px;vertical-align:middle;padding:1px 8px;border-radius:9px;font-size:10px;font-weight:700;color:' + mp[v][0] + ';background:' + mp[v][1] + '">' + e(String(v)) + '</span>'
+      : e(typeof v === 'number' ? nf(v) : String(v == null ? '' : v));
+    return '<td style="' + cell + ';text-align:' + (spec.cols[ci].a || 'left') + '">' + val + '</td>'; }).join('') + '</tr>';
+  const FIRST = (spec.kpis || []).length ? 15 : 18, NEXT = 21, pages = [spec.rows.slice(0, FIRST)];
+  for (let i = FIRST; i < spec.rows.length; i += NEXT) pages.push(spec.rows.slice(i, i + NEXT));
+  // หมายเหตุยาว 2 บรรทัด: หน้าสุดท้ายแถวเต็ม → ยกหมายเหตุไปหน้าใหม่ไม่ได้ จึงเผื่อ 2 แถว
+  if (spec.note && pages.length && pages[pages.length - 1].length > (pages.length === 1 ? FIRST : NEXT) - 2) pages.push([]);
+  const total = pages.length;
+  return pages.map((pr, pi) => {
+    const small = '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid ' + RT.mid + ';padding-bottom:6px;margin-bottom:10px"><b style="font-size:14px;color:' + RT.mid + ';display:flex;gap:6px;align-items:center"><span style="color:' + RT.acc + '">' + rIco('clip', 16, 2.2) + '</span>' + e(spec.title) + '</b><span style="font-size:11px;color:#5D6B62">' + e(spec.sub || '') + '</span></div>';
+    return '<div class="rp-page" style="width:' + W + 'px;height:' + H + 'px;box-sizing:border-box;padding:26px 34px;background:#fff;position:relative;font-family:\'Noto Sans Thai\',sans-serif;color:#152019;font-size:11.5px">' +
+      (pi === 0 ? head + kpis + '<div style="height:12px"></div>' : small) +
+      (pr.length ? '<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px">' + colg + thead + pr.map((r, i) => tr(r, i)).join('') + '</table>' : '') +
+      (pi === total - 1 && spec.note ? '<div style="margin-top:8px;font-size:10.5px;line-height:1.5;color:#5D6B62;background:' + RT.accTint + ';border-radius:8px;padding:5px 10px">📝 ' + e(spec.note) + '</div>' : '') +
+      '<div style="position:absolute;left:34px;right:34px;bottom:14px;display:flex;justify-content:space-between;font-size:10px;color:#8A968D;border-top:1px solid #DCE4DE;padding-top:6px"><span>📋 ' + RT.org + ' · ' + RT.app + '</span><span>หน้า ' + (pi + 1) + ' / ' + total + '</span></div></div>';
+  });
+}
+async function rImage(spec, kind) {
+  await rLoad('h2c'); if (kind === 'pdf') await rLoad('pdf');
+  const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-12000px;top:0;width:1123px;z-index:-1';
+  host.innerHTML = rPages(spec).join(''); document.body.appendChild(host);
+  try {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const canv = []; for (const p of host.querySelectorAll('.rp-page')) canv.push(await html2canvas(p, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }));
+    if (kind === 'pdf') {
+      const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape', compress: true });
+      canv.forEach((cv, i) => { if (i) pdf.addPage('a4', 'landscape'); pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 841.89, 595.28); });
+      rSave(new Blob([pdf.output('arraybuffer')], { type: 'application/octet-stream' }), rName(spec, 'pdf'));   // octet-stream: LINE in-app ไม่พยายามเปิด PDF เอง
+    } else {
+      const gap = 20, w = canv[0].width, h = canv.reduce((s, c) => s + c.height, 0) + gap * (canv.length - 1);
+      const out = document.createElement('canvas'); out.width = w; out.height = h; const g = out.getContext('2d'); g.fillStyle = '#DCE4DE'; g.fillRect(0, 0, w, h);
+      let y = 0; canv.forEach((c) => { g.drawImage(c, 0, y); y += c.height + gap; });
+      rSave(await new Promise((ok) => out.toBlob(ok, 'image/jpeg', 0.92)), rName(spec, 'jpg'));
+    }
+  } finally { host.remove(); }
+}
+$('bRep').innerHTML = rIco('report', 17, 2) + '<span>รายงาน</span>';
+$('bRep').onclick = () => { if (!LIST) { toast('รอโหลดรายชื่อรถก่อน'); return; } openReport(); };
+$('rpm').addEventListener('click', (e) => {
+  const t = e.target, c = (s) => t.closest(s);
+  if (c('#rpX')) { $('rpm').classList.remove('open'); return; }
+  if (c('[data-rk]')) { RS.kind = c('[data-rk]').dataset.rk; drawReport(); return; }
+  if (c('[data-rg]')) { RS.grp = c('[data-rg]').dataset.rg; drawReport(); return; }
+  if (c('[data-rm]')) { RS.month = c('[data-rm]').dataset.rm; drawReport(); return; }
+  if (c('[data-rf]')) reportGo(c('[data-rf]').dataset.rf, c('[data-rf]'));
+});
+$('rpm').addEventListener('change', (e) => { if (e.target.id === 'rpV') { RS.vid = +e.target.value; drawReport(); } });
 
 (async function init() {
   const now = bkk().slice(0, 7), ms = [];
