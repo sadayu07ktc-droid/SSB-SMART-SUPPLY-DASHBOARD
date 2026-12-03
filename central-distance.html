@@ -1637,7 +1637,7 @@ const DTC_XP={
 };
 /* ── 📍 ดึงพิกัดล่าสุดจาก DTC (คุณน้อง 12 พ.ย.) · เฉพาะ DEV
  * Edge dtc-poi {action:'sync'} → sync แบบเดียวกับรอบทุกคืน 02:00 (save=1) แล้วเทียบตาราง dtc_poi ก่อน/หลัง
- * ชื่อที่เปลี่ยน ระบบเปลี่ยนตามในค่ากลาง/ออเดอร์เองตอน 02:10 (apply_poi_renames) · ย้ายพิกัดด้วย = DEV ตรวจเอง */
+ * ชื่อที่เปลี่ยน ระบบเปลี่ยนตามในค่ากลาง/ออเดอร์ทันทีที่กดปุ่ม (3 ธ.ค. · apply_poi_renames · เดิมรอ 02:10) · ย้ายพิกัดด้วย = DEV ตรวจเอง */
 const POI_EDGE='https://abihhdjcrbvwlkzwvjio.supabase.co/functions/v1/dtc-poi';
 let DTC_POI_BUSY=false;
 const poiDist=m=>m>=1000?nf(m/1000,1)+' กม.':nf(m,0)+' ม.';
@@ -1679,7 +1679,10 @@ function dtcPoiHtml(d){
   if(RO.length)h+='<div class="note" style="margin-top:8px">🧹 ลบหมุดที่หายจาก DTC ไปก่อนหน้านี้ออกจากระบบแล้ว '+RO.length+' จุด: '+RO.map(x=>esc(x.name)).join(' · ')+'</div>';
   if(d.sweepSkip)h+='<div class="errbox" style="margin-top:8px">ยังไม่ได้ลบหมุดที่หายจาก DTC รอบนี้ — '+esc(d.sweepSkip)+'</div>';
   if(d.goneOld&&!d.held&&!d.removed)h+='<div class="note" style="margin-top:8px">อีก '+d.goneOld+' หมุดหายจาก DTC ไปก่อนหน้านี้แล้ว (ไม่นับรอบนี้)</div>';
-  if(R.length||d.renamePending)h+='<div class="note" style="margin-top:10px">🔁 ชื่อที่เปลี่ยน ระบบจะเปลี่ยนตามในค่ากลาง / คู่ปลายทาง / ออเดอร์ / แพลน PK ให้เองตอน <b>02:10 น.</b>'+(d.renamePending?' (รออยู่ '+d.renamePending+' รายการ)':'')+'</div>';
+  /* ⚡ 3 ธ.ค. (คุณน้อง "ทำเลย"): กดปุ่ม = เปลี่ยนชื่อในระบบตามหมุดทันที · d.applied = ผล apply_poi_renames (array ต่อรายการ) · พังหรือข้าม = รอบ 02:10 ลองใหม่ */
+  {const A=d.applied,ae=A&&!Array.isArray(A)&&A.error,an=Array.isArray(A)?A.length:0;
+   if(ae)h+='<div class="errbox" style="margin-top:10px">เปลี่ยนชื่อในระบบตามหมุดไม่สำเร็จ — '+esc(ae)+' · ระบบจะลองเองอีกครั้งตอน 02:10 น.</div>';
+   else if(an||R.length||d.renamePending)h+='<div class="note" style="margin-top:10px">🔁 '+(an?'เปลี่ยนชื่อในค่ากลาง / คู่ปลายทาง / ออเดอร์ / แพลน PK ตามหมุดให้แล้ว <b>'+an+' รายการ</b> (ดูผลรายตัวด้านล่าง)':'ชื่อที่เปลี่ยน ระบบเปลี่ยนตามให้แล้วตอนกดปุ่มนี้')+(d.renamePending?' · ยังค้าง '+d.renamePending+' รายการ ระบบลองใหม่ตอน 02:10 น.':'')+'</div>';}
   return h+dtcPoiRecent(d.recent);
 }
 /* 🗓️ ที่เปลี่ยนช่วง 7 วันล่าสุด (คุณน้อง 12 พ.ย.: รอบตี 2 ดึงไปแล้ว กดปุ่มเลยไม่เจออะไร) · Edge dtc-poi recent
