@@ -134,6 +134,23 @@
   .note{font-size:11.5px;color:var(--ink-faint);margin-top:8px;line-height:1.6}
   .warnbox{display:flex;gap:10px;background:var(--red-bg);border-left:3px solid var(--red);border-radius:10px;padding:10px 13px;font-size:13px;margin-bottom:12px;line-height:1.6}
   .warnbox b{color:var(--red)}
+  /* 🔒 3 ธ.ค. ปิดงานแทนคนขับ */
+  .warnbox.dc-ok{background:var(--surface-2,#F1F4F1);border-left-color:var(--ink-faint,#8A988F)}
+  .warnbox.dc-ok b{color:var(--ink-soft,#5B6B63)}
+  .fcbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--red-bg);border:1px dashed var(--red);border-radius:12px;padding:10px 13px;margin-bottom:12px;font-size:12.5px;line-height:1.5}
+  .fcbar .t{flex:1;min-width:200px}
+  .fcbar .btn{background:var(--red);padding:8px 14px;font-size:12.5px}
+  .fcov{position:fixed;inset:0;z-index:250;background:rgba(9,22,17,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+  .fccard{width:470px;max-width:100%;max-height:88vh;display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.3);overflow:hidden}
+  .fchead{display:flex;gap:10px;align-items:center;padding:14px 18px;background:#7A2620;color:#fff;border-bottom:3px solid #E0A39C;font-size:15px;font-weight:700}
+  .fcbody{padding:14px 18px;font-size:13px;line-height:1.6;overflow-y:auto}
+  .fcbody .lb{font-size:12px;font-weight:700;color:var(--ink-soft);margin:10px 0 5px}
+  .fcbody .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .fcbody textarea,.fcbody input{width:100%;box-sizing:border-box;padding:9px 11px;border:1.5px solid var(--line-strong);border-radius:10px;font:inherit;font-size:13.5px;background:var(--surface-2,#F6F8F5);color:var(--ink)}
+  .fcmiss{margin-top:10px;padding:9px 11px;border-radius:10px;background:#FBEED3;color:#7A5410;font-size:12.5px}
+  .fcfoot{display:flex;gap:9px;padding:12px 18px;border-top:1px solid var(--line)}
+  .fcfoot .btn{flex:1}
+  .fcfoot .btn.go{background:var(--red)}
   .stop{display:flex;gap:8px;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;background:var(--surface-2);font-size:13px}
   .stop .sq{font-family:var(--mono);font-weight:700;width:22px;text-align:center;color:var(--ink-faint)}
   .stop .nm{flex:1;min-width:0}
@@ -758,7 +775,7 @@ function drawJobs(){
 }
 function closeDw(){ $('#dw').classList.remove('on'); $('#scrim').classList.remove('on'); document.body.style.overflow=''; }
 $('#scrim').addEventListener('click',()=>{ if(!BUSY) closeDw(); });
-document.addEventListener('keydown',e=>{ if(e.key!=='Escape'||BUSY||document.querySelector('.sui.on')) return; if($('#jv').classList.contains('on')) closeJob(); else closeDw(); });
+document.addEventListener('keydown',e=>{ if(e.key!=='Escape'||BUSY||document.querySelector('.sui.on')) return; if($('#fcOv')) return fcClose(); if($('#jv').classList.contains('on')) closeJob(); else closeDw(); });
 
 /* ═════════ หน้าดูงาน + แผงแก้ไข ═════════ */
 async function openJob(oid){
@@ -795,6 +812,9 @@ function drawPanel(){
   let h='';
   if(locked) h+=`<div class="warnbox">🔒<div><b>${lw.wage_paid_at?'จ่ายค่าแรงใบนี้แล้ว':'ค่าแรงใบนี้ถูกล็อก'}</b> — ดูได้อย่างเดียว แก้ไม่ได้</div></div>`;
   if(cx) h+=`<div class="warnbox">⛔<div><b>งานนี้ถูกยกเลิกแล้ว</b> — ดูได้อย่างเดียว</div></div>`;
+  h+=dcBanner(lw);
+  if(!locked && ACTIVE.includes(o.status) && o.driver_uid) h+=`<div class="fcbar"><span class="t">🔒 <b>คนขับปิดงานเองไม่ได้?</b> (ลืมถ่ายรูป / แอปค้าง) — DEV ปิดแทนได้ · ค่าแรงคิดปกติ · หน้าค่าแรงขึ้นป้าย "ปิดงานไม่สำเร็จ" ให้แอดมินตรวจ · ไม่ส่ง LINE</span>
+    <button class="btn" onclick="openForceClose()">🔒 ปิดงานแทนคนขับ</button></div>`;
   h+=`<div class="sec"><h3>📋 งาน<span class="r">${esc(o.job_type||'')} · ${esc(o.garden_name||'—')}${o.pickup_point?' · 📍 '+esc(o.pickup_point):''} · 📅 ${esc(o.want_date||'')} ${esc(o.want_time||'')}</span></h3>
     <div class="grid">${fld('order.status','สถานะ',o.status,{sel:FLOW.map(x=>x[0]).filter(s=>s===o.status||!/\(ไม่ใช้กับงาน/.test(stJ(s))).concat(FLOW.some(x=>x[0]===o.status)?[]:[o.status]),selLbl:stJ})}
       ${fld('order.plate','ทะเบียน',o.plate)}
@@ -830,10 +850,84 @@ function drawPanel(){
 }
 function histRow(x){
   const parts=[]; ['order','lw'].forEach(g=>{ const a=(x.after||{})[g]||{}, b=(x.before||{})[g]||{};
-    Object.keys(a).forEach(k=>parts.push(`${lbl(k)}: ${b[k]??'—'} → ${a[k]??'—'}`)); });
+    Object.keys(a).forEach(k=>{
+      if(k==='dev_close'||k==='dev_close_ack'){ const f=v=>v&&typeof v==='object'?(k==='dev_close'?'DEV ปิดแทน ('+(v.by_name||'')+')':'ตรวจแล้ว ('+(v.by_name||'')+')'):'—';
+        parts.push(`${k==='dev_close'?'ป้ายปิดแทน':'ป้ายตรวจแล้ว'}: ${f(b[k])} → ${f(a[k])}`); return; }
+      parts.push(`${lbl(k)}: ${b[k]??'—'} → ${a[k]??'—'}`); }); });
   if((x.after||{}).stops) parts.push(`จุดส่ง: ${((x.before||{}).stops||[]).length} → ${x.after.stops.length} จุด (${x.after.stops.map(s=>s.station_name||s.name).join(' › ')})`);
   return `<div class="hist"><div class="hd"><b>${esc(new Date(x.at).toLocaleString('th-TH'))}</b><span>👤 ${esc(x.by_name||'')}</span><span>📝 ${esc(x.reason||'')}</span>
     ${x.wage_before!=null||x.wage_after!=null?`<span>💰 ${x.wage_before??'—'} → ${x.wage_after??'—'}</span>`:''}</div><div class="ch">${esc(parts.join(' · '))}</div></div>`;
+}
+/* ═════════ 🔒 ปิดงานแทนคนขับ (3 ธ.ค. คุณน้อง) ═════════
+   คนขับปิดงานเองไม่ได้ (ลืมถ่ายรูป ฯลฯ) → DEV ใส่เหตุผล + เวลาเสร็จ → Edge dev-drivers forceClose
+   ค่าแรงคิดปกติ · log_weight.dev_close = ป้าย "ปิดงานไม่สำเร็จ" ในหน้าค่าแรง จนแอดมินกด "ตรวจแล้ว" · ไม่ส่ง LINE · ไม่ลบอะไร */
+const thDT=s=>{ const d=new Date(s); return isNaN(d)?String(s||''):d.toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'}); };
+function dcBanner(lw){
+  const dc=lw&&lw.dev_close; if(!dc||typeof dc!=='object') return '';
+  const ack=lw.dev_close_ack;
+  return `<div class="warnbox${ack?' dc-ok':''}">🔒<div><b>DEV ปิดงานแทนคนขับ</b> — ${esc(dc.by_name||'')} · ${esc(thDT(dc.at))}${dc.from_status?' · จากสถานะ "'+esc(stJ(dc.from_status))+'"':''}<br>
+    📝 ${esc(dc.reason||'')}${dc.done_at?' · เวลาเสร็จงาน '+esc(dc.done_at):''}<br>
+    ${ack?`✓ แอดมินตรวจแล้ว — ${esc(ack.by_name||'')} · ${esc(thDT(ack.at))}`:'⏳ <b>รอแอดมินตรวจในหน้าค่าแรง</b>'}
+    <span style="opacity:.7"> · ถอยสถานะจาก "เสร็จงาน" = ล้างป้ายนี้</span></div></div>`;
+}
+const FC_REASONS=['ลืมถ่ายรูป','มือถือเสีย / แอปค้าง','ไม่มีสัญญาณเน็ต','อื่นๆ'];
+let FC_LAST={reason:'',doneAt:''};
+function fcMissing(){
+  const lw=JOB.lw||{}, L=jobLayout(), m=[];
+  PTS.filter(([c])=>!L.hidePt.has(c)).forEach(([c,t])=>{ const v=lw['mile_'+c]; if(v==null||v===''||Number(v)===0) m.push('เลขไมล์ '+(L.ptLabel[c]||t)); });
+  if(!lw.photo_dest) m.push('รูปปลายทาง');
+  return m;
+}
+function openForceClose(){
+  if(BUSY||!JOB) return;
+  if(changes().length||stopsChanged()) return ssbAlert({icon:'⚠️',title:'มีช่องที่แก้ค้างอยู่',msg:'กด 💾 บันทึก (หรือ ล้างที่แก้) ก่อน แล้วค่อยปิดงานแทน\nเช่น เติมเลขไมล์ปลายทางที่คนขับยังไม่กรอก → บันทึก → ปิดงานแทน'});
+  const o=JOB.order, miss=fcMissing();
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  const now=`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  const ov=document.createElement('div'); ov.className='fcov'; ov.id='fcOv';
+  ov.innerHTML=`<div class="fccard" role="dialog" aria-modal="true" aria-labelledby="fcT">
+    <div class="fchead"><span>🔒</span><span id="fcT" style="flex:1">ปิดงานแทนคนขับ · ${esc(o.order_id)}</span></div>
+    <div class="fcbody">
+      <div>คนขับ <b>${esc(o.driver_name||o.driver_uid||'')}</b> · สถานะตอนนี้ <b>${esc(stJ(o.status))}</b> → <b>เสร็จงาน</b></div>
+      <div class="lb">เหตุผล (จำเป็น)</div>
+      <div class="chips">${FC_REASONS.map(r=>`<button type="button" class="chip" onclick="fcPick(this)">${esc(r)}</button>`).join('')}</div>
+      <textarea id="fcWhy" rows="2" maxlength="300" style="margin-top:7px" placeholder="เช่น ลืมถ่ายรูปปลายทาง โทรยืนยันกับคนขับแล้ว">${esc(FC_LAST.reason)}</textarea>
+      <div class="lb">เวลาเสร็จงาน (วว/ดด/ปปปป ชช:นน:วว)</div>
+      <input id="fcAt" value="${esc(FC_LAST.doneAt||now)}" placeholder="${esc(now)}">
+      ${miss.length?`<div class="fcmiss">⚠️ ข้อมูลที่ยังไม่มี: <b>${esc(miss.join(' · '))}</b><br>ปิดได้เลย (ค่าแรงคิดจากที่มี) หรือกดยกเลิก → เติมในแผงแล้วบันทึกก่อน</div>`:''}
+      <div class="note" style="margin:10px 0 0">ค่าแรงคิดปกติ · หน้าค่าแรงขึ้นป้ายแดง "ปิดงานไม่สำเร็จ" จนแอดมินกด "ตรวจแล้ว" · ไม่ส่ง LINE · ข้อมูล/รูปเดิมอยู่ครบ ดูย้อนหลังได้</div>
+    </div>
+    <div class="fcfoot"><button type="button" class="btn ghost" onclick="fcClose()">ยกเลิก</button><button type="button" class="btn go" id="fcGo" onclick="doForceClose()">🔒 ปิดงานแทน</button></div></div>`;
+  document.body.appendChild(ov);
+  setTimeout(()=>$('#fcWhy').focus(),50);
+}
+function fcPick(b){ const t=$('#fcWhy'), r=b.textContent; if(r==='อื่นๆ'){ t.focus(); return; }
+  t.value=t.value.trim()?(t.value.includes(r)?t.value:r+' · '+t.value.trim()):r; t.focus(); }
+function fcClose(){ const ov=$('#fcOv'); if(ov) ov.remove(); }
+async function doForceClose(){
+  if(BUSY||!JOB) return;
+  const o=JOB.order, why=$('#fcWhy').value.trim(), at=$('#fcAt').value.trim();
+  if(why.length<3){ $('#fcWhy').focus(); return toast('กรุณาใส่เหตุผล (อย่างน้อย 3 ตัวอักษร)',true); }
+  if(at && !/^\d{1,2}\/\d{1,2}\/\d{4} \d{1,2}:\d{2}(:\d{2})?$/.test(at)){ $('#fcAt').focus(); return toast('เวลาต้องเป็น วว/ดด/ปปปป ชช:นน:วว',true); }
+  FC_LAST={reason:why,doneAt:at}; fcClose();
+  if(!(await ensurePin())) return;
+  BUSY=true; toast('กำลังปิดงานแทน…');
+  try{
+    const d=await apiPost({action:'forceClose',pin:PIN,orderId:o.order_id,reason:why,doneAt:at});
+    BUSY=false;
+    if(d&&d.ok){
+      FC_LAST={reason:'',doneAt:''};
+      const w=d.wage||{};
+      await ssbAlert({icon:'✅',title:'ปิดงานแทนแล้ว · '+o.order_id,msg:`สถานะ: ${stJ(d.fromStatus)} → เสร็จงาน (${d.doneAt})`
+        +`\nคนขับ: ${d.driverFreed?'ว่างแล้ว':'ยังมีงานค้างอื่น — สถานะคนขับไม่เปลี่ยน'}`
+        +`\nค่าแรง: ${d.wageBefore??'—'} → ${d.wageAfter??'—'}`
+        +(w.ok===false?`\n⚠️ คิดค่าแรงไม่สำเร็จ: ${w.error||''} — หน้าค่าแรงจะขึ้นป้ายไว้ให้ตรวจ`:w.skipped?`\n(${w.reason||'ไม่ได้คิดค่าแรงใหม่'})`:'')
+        +'\n\nหน้าค่าแรงขึ้นป้าย "ปิดงานไม่สำเร็จ" รอแอดมินตรวจ'});
+      return openJob(o.order_id);
+    }
+    if(d&&(d.pinBad||d.pinRequired||d.pinLocked)) PIN='';
+    await ssbAlert('❌ ปิดงานแทนไม่สำเร็จ\n'+((d&&d.error)||'ไม่ทราบสาเหตุ'));
+  }catch(e){ BUSY=false; await ssbAlert('❌ ปิดงานแทนไม่สำเร็จ\n'+e); }
 }
 /* ═════════ 💬 ข้อความ LINE ของงาน (27 พ.ย.) ═════════
    วาดใหม่จากโค้ดจริง (Edge lineCards → ฟังก์ชันที่ส่ง LINE จริงในโหมด dry) · ไม่ได้ส่ง · ไม่บันทึก */

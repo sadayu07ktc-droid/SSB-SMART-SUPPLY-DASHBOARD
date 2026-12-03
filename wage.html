@@ -117,6 +117,15 @@
   .pill.w{background:var(--warn1);color:var(--warn)}
   .pill.bad{background:var(--danger1);color:var(--danger)}
   .pkchip{display:inline-block;white-space:nowrap;font-size:11px;font-weight:500;color:var(--pk);background:var(--pk1);border-radius:999px;padding:1px 8px;margin-top:3px}
+  /* 🔒 3 ธ.ค. DEV ปิดงานแทนคนขับ */
+  .ac.w.dc{background:var(--danger1);border-color:var(--danger);color:var(--danger)}
+  .dcchip{display:inline-block;white-space:nowrap;font-size:11px;font-weight:700;color:#fff;background:var(--danger);border-radius:999px;padding:1px 8px;margin-top:3px;cursor:help}
+  .dcchip.ok{font-weight:500;color:var(--txt2);background:var(--card2);border:1px solid var(--line2)}
+  .dcbox{border:1.5px solid var(--danger);background:var(--danger1);border-radius:12px;padding:11px 13px;margin:0 0 12px;font-size:12.5px;line-height:1.6;color:var(--txt)}
+  .dcbox.ok{border-color:var(--line2);background:var(--card2)}
+  .dcbox .h{font-weight:700;color:var(--danger);font-size:13.5px}
+  .dcbox.ok .h{color:var(--txt2)}
+  .dcbox .btn{margin-top:8px;padding:6px 12px;font-size:12.5px}
   .farmchip{display:inline-block;white-space:nowrap;font-size:11px;font-weight:500;color:var(--txt2);background:var(--card);border:1px solid var(--line2);border-radius:999px;padding:0 7px;margin-top:3px}
   .used{font-size:11px;color:var(--pri2);font-weight:600}
   .wg{font-weight:600;font-size:14px;white-space:nowrap}
@@ -435,7 +444,7 @@ const _gkey=r=>placeOf(r.garden,r.dest,' · ')||'—';
 
 /* ═════ 🎛️ หน้าตาใหม่ 17 พ.ย. 2569 (dashboard-motion) — ตัวเลขมิเตอร์ · แถบสัดส่วน · การ์ดเรื่องที่ต้องลงมือ · ตัวกรองคนขับ/ยังไม่จ่าย ═════
  * ยอดทุกตัวคิดจาก ROWS ชุดเดียวกับตาราง (ไม่ดึงข้อมูลเพิ่ม) · เปิดหน้าครั้งแรกเล่นแอนิเมชันครั้งเดียว · โหลดรอบถัดไปเลขหมุนจากค่าเดิม */
-let ACTIVE_DRV='', ONLY_UNPAID=false, SUM_TAB='dest', PLAYED=false;
+let ACTIVE_DRV='', ONLY_UNPAID=false, ONLY_DC=false, SUM_TAB='dest', PLAYED=false;
 const SV=(p,inner,lbl)=>'<svg class="ic" viewBox="0 0 24 24"'+(lbl?'':' aria-hidden="true"')+'>'+inner+'</svg>';
 const IC={refresh:'<path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6"/>',check:'<path d="M5 12l4 4 10-10"/>',undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>',warn:'<path d="M12 9v4m0 4h.01M10.3 3.9L2.5 18a2 2 0 001.7 3h15.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',done:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',chev:'<path d="M6 9l6 6 6-6"/>',route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3 3 0 000-6H9a3 3 0 010-6h7"/>',plus:'<path d="M12 5v14M5 12h14"/>',fuel:'<path d="M4 20V6a2 2 0 012-2h6a2 2 0 012 2v14M3 20h12M14 9h2a2 2 0 012 2v5a1.5 1.5 0 003 0V8l-3-3"/><path d="M7 8h4"/>',bldg:'<path d="M4 21V5a1 1 0 011-1h9a1 1 0 011 1v16M15 9h4a1 1 0 011 1v11M3 21h18M8 8h3M8 12h3M8 16h3"/>',receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',clip:'<path d="M9 4h6v3H9zM7 5H6a1 1 0 00-1 1v14a1 1 0 001 1h12a1 1 0 001-1V6a1 1 0 00-1-1h-1M9 12h6M9 16h4"/>',pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>'};
 const RECALC_HTML=SV(0,IC.refresh)+'คำนวณใหม่';
@@ -489,6 +498,7 @@ function applyView(){
   const searchRows=ROWS.filter(hit);
   const base=searchRows.filter(r=>(!ACTIVE_DEST||_gkey(r)===ACTIVE_DEST)&&(!ACTIVE_DRV||(r.driver||'—')===ACTIVE_DRV));
   VIEW=ONLY_UNPAID?base.filter(r=>!r.locked&&!r.paidBy):base;
+  if(ONLY_DC) VIEW=VIEW.filter(dcPending);   // 🔒 3 ธ.ค. เฉพาะที่ DEV ปิดแทน ยังไม่ตรวจ
   renderTable(VIEW);
   renderKpis();
   renderAttn(base);
@@ -526,6 +536,12 @@ function renderAttn(base){
   const box=$('attn'); if(!box)return;
   base=base||VIEW;
   let h='';
+  // 🔒 3 ธ.ค. DEV ปิดงานแทนคนขับ → แดงจนแอดมินกด "ตรวจแล้ว"
+  const dcs=base.filter(dcPending);
+  if(dcs.length||ONLY_DC){
+    const nw=dcs.filter(r=>r.noWage).length;
+    h+='<div class="ac w dc"><span class="ib">'+SV(0,IC.lock)+'</span><div><p class="t">ปิดงานไม่สำเร็จ '+dcs.length+' เที่ยว · รอตรวจ</p><p class="s">คนขับปิดเองไม่ได้ DEV ปิดแทน'+(nw?' · คิดค่าแรงไม่ได้ '+nw:'')+' · เปิดดูแล้วกด "ตรวจแล้ว"</p></div><button type="button" class="btn ghost" aria-pressed="'+ONLY_DC+'" onclick="ONLY_DC=!ONLY_DC;applyView()">'+(ONLY_DC?'แสดงทั้งหมด':'กรองเฉพาะ')+'</button></div>';
+  }
   const s=waScan();
   if(s.ids.size){
     const bits=[]; if(s.miss.length)bits.push('ยังไม่มีระยะ '+s.miss.length); if(s.km.length)bits.push('วิ่งเกินค่ากลาง 5% '+s.km.length); if(s.fuel.length)bits.push('น้ำมันเกินเกณฑ์ 5% '+s.fuel.length);
@@ -642,9 +658,43 @@ function renderHelperPay(rows){
   if(P.unset)h+='<div style="font-size:12.5px;color:#B45309">⚠ ยังไม่ระบุเด็กรถ '+P.unset+' เที่ยว — แอดมินระบุได้ที่หน้าแผนงาน Packing (กล่อง ④ เด็กรถ) แล้วเปิดหน้านี้ใหม่</div>';
   box.innerHTML=h; box.style.display='';
 }
+/* 🔒 3 ธ.ค. คุณน้อง: คนขับปิดงานเองไม่ได้ (ลืมถ่ายรูป ฯลฯ) → DEV ปิดแทนในหน้า dev-drivers (log_weight.dev_close)
+   ตารางขึ้นป้ายแดง "ปิดงานไม่สำเร็จ" จนแอดมินกด "ตรวจแล้ว" (Edge admin-writes ackDevClose) → ป้ายเทา ดูย้อนหลังได้ · ไม่ส่ง LINE */
+const dcPending=r=>!!(r.devClose&&!r.devClose.ack);
+const dcAt=s=>{const d=new Date(s);return isNaN(d)?String(s||''):d.toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});};
+function dcChip(r){
+  const dc=r.devClose; if(!dc)return '';
+  const tip='DEV ปิดแทนคนขับ · '+(dc.by||'')+' · '+dcAt(dc.at)+'\nเหตุผล: '+(dc.reason||'')+(dc.ack?'\nตรวจแล้วโดย '+(dc.ack.by||'')+' · '+dcAt(dc.ack.at):'');
+  return '<div><span class="dcchip'+(dc.ack?' ok':'')+'" title="'+_escS(tip)+'">'+(dc.ack?'DEV ปิดแทน · ตรวจแล้ว':'ปิดงานไม่สำเร็จ · DEV ปิดแทน')+'</span></div>';
+}
+function dcBox(orderId){
+  const r=ROWS.find(x=>x.orderId===orderId), dc=r&&r.devClose; if(!dc)return '';
+  const ack=dc.ack;
+  return '<div class="dcbox'+(ack?' ok':'')+'" id="dcBox"><div class="h">🔒 '+(ack?'DEV ปิดงานแทนคนขับ · ตรวจแล้ว':'ปิดงานไม่สำเร็จ — DEV ปิดแทนคนขับ')+'</div>'
+    +'<div>โดย <b>'+_escS(dc.by||'—')+'</b> · '+_escS(dcAt(dc.at))+(dc.from?' · ค้างที่ขั้น "'+_escS(dc.from)+'"':'')+(dc.doneAt?' · เวลาเสร็จงาน '+_escS(dc.doneAt):'')+'</div>'
+    +'<div>📝 '+_escS(dc.reason||'—')+'</div>'
+    +(r.noWage?'<div style="color:var(--danger);font-weight:600">⚠ ข้อมูลไม่พอคิดค่าแรง — ให้ DEV เติมข้อมูล (เช่น เลขไมล์) ในหน้า DEV แล้วคิดใหม่</div>':'')
+    +(ack?'<div>✓ ตรวจแล้วโดย <b>'+_escS(ack.by||'')+'</b> · '+_escS(dcAt(ack.at))+'</div><button type="button" class="btn ghost" onclick="ackDevClose(\''+_escS(orderId)+'\',false,this)">ยกเลิกตรวจ</button>'
+         :'<button type="button" class="btn" onclick="ackDevClose(\''+_escS(orderId)+'\',true,this)">'+SV(0,IC.check)+'ตรวจแล้ว</button>')
+    +'</div>';
+}
+async function ackDevClose(orderId,ack,btn){
+  if(!ack&&!(await uiConfirm({title:'ยกเลิก "ตรวจแล้ว"?',msg:orderId+' จะกลับเป็นป้ายแดง "ปิดงานไม่สำเร็จ"',okText:'ยกเลิกตรวจ',icon:'↩️',danger:true})))return;
+  if(btn){btn.disabled=true;btn.textContent='กำลังบันทึก…';}
+  try{
+    const d=await adminWrite({action:'ackDevClose',userId:MY_UID,orderId,ack});
+    if(d&&d.ok){
+      const r=ROWS.find(x=>x.orderId===orderId); if(r&&r.devClose)r.devClose.ack=d.ack||null;
+      const bx=$('dcBox'); if(bx)bx.outerHTML=dcBox(orderId);
+      applyView(); return;
+    }
+    uiAlert('❌ '+((d&&d.error)||(d&&d.denied?'ไม่มีสิทธิ์':'ผิดพลาด')));
+  }catch(e){uiAlert('❌ '+e);}
+  const bx=$('dcBox'); if(bx)bx.outerHTML=dcBox(orderId);
+}
 function renderTable(rows){
   SHOW_EXP=window.WAGE_GROUP==='Packing';
-  if(!rows.length){$('tbl').innerHTML='<div class="msg">'+((SEARCH||ACTIVE_DEST||ACTIVE_DRV||ONLY_UNPAID)?'ไม่มีเที่ยวที่ตรงเงื่อนไข':'ไม่มีเที่ยวในช่วงที่เลือก')+'</div>';return;}
+  if(!rows.length){$('tbl').innerHTML='<div class="msg">'+((SEARCH||ACTIVE_DEST||ACTIVE_DRV||ONLY_UNPAID||ONLY_DC)?'ไม่มีเที่ยวที่ตรงเงื่อนไข':'ไม่มีเที่ยวในช่วงที่เลือก')+'</div>';return;}
   const n1=v=>{v=Number(v||0);return v?v.toLocaleString('th-TH',{maximumFractionDigits:1}):'—';};
   const n2=v=>{v=Number(v||0);return v?v.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';};
   // 17 พ.ย. เรียงวันล่าสุดก่อน + แถวคั่นรายวัน (เรียงเฉพาะตอนแสดง · VIEW/รายงานไม่เปลี่ยน)
@@ -661,14 +711,18 @@ function renderTable(rows){
     const kmpl=(Number(r.liters)>0&&Number(r.distActual)>0)?(Number(r.distActual)/Number(r.liters)):0;
     const vt=r.model?('รุ่น '+r.model+(r.vehicleType?' · '+r.vehicleType:'')):(r.vehicleType||'');
     const cls=r.paidBy?' paidby':(r.pkr?' pkr':'');
-    const tag=r.paidBy?`<div><span class="farmchip">จ่ายที่${_escS(r.paidBy)}</span></div>`:(r.pkr?'<div><span class="pkchip">Packing · ใช้รถไร่</span></div>':'');
+    const tag=(r.paidBy?`<div><span class="farmchip">จ่ายที่${_escS(r.paidBy)}</span></div>`:(r.pkr?'<div><span class="pkchip">Packing · ใช้รถไร่</span></div>':''))+dcChip(r);
     const c=+r.distCentral||0, a=+r.distActual||0, used=usedCentral(r), df=a-c;
     const distCell=`<div class="tn">${n1(used?c:a)}</div><div class="m">${c>0?(used?'<span class="used">ค่ากลาง</span>':'<span class="used">ระยะจริง</span>')+(used?(a>0?' · จริง '+n1(a)+` <span style="color:${Math.abs(df)>c*0.1?'var(--danger)':'var(--txt2)'}">${df>=0?'+':''}${df.toLocaleString('th-TH',{maximumFractionDigits:1})}</span>`:''):' · กลาง '+n1(c)):'ยังไม่มีค่ากลาง'}</div>`;
     const P=wageParts(r);
-    const wageCell=r.paidBy
+    const wageCell=r.noWage
+      ? `<span class="wg" style="color:var(--danger);font-weight:600;font-size:12px" title="DEV ปิดงานแทน แต่ข้อมูลไม่พอคิดค่าแรง — เปิดดูรายละเอียด">คิดไม่ได้</span>`
+      : r.paidBy
       ? `<span class="wg" style="color:var(--txt2);font-weight:500" title="ค่าแรงเที่ยวนี้จ่ายที่กลุ่ม${_escS(r.paidBy)} · ไม่นับรวมหน้านี้">${money(r.wage)}</span>`
       : `<div class="wg"${Number(r.wage)<0?' style="color:var(--danger)"':''}>${money(r.wage)}</div>${Number(r.wage)>0?'<div class="wbar" aria-hidden="true">'+partsBar(P,'wbar',false)+'</div>':''}`;
-    const paidCell=r.paidBy
+    const paidCell=r.noWage
+      ? '<span class="m" title="ยังไม่มีค่าแรง — แก้ข้อมูลในหน้า DEV แล้วคิดใหม่">—</span>'
+      : r.paidBy
       ? `<span class="m">จ่ายที่${_escS(r.paidBy)}${r.locked?' · ล็อกแล้ว':''}</span>`
       : `<button type="button" class="tog" aria-pressed="${!!r.locked}" onclick="event.stopPropagation();togglePaid('${r.orderId}',this)"><i></i><span>${r.locked?'จ่ายแล้ว':'ยังไม่จ่าย'}</span></button>`;
     h+=`<tr class="row${cls}" data-i="${i}" style="--r:${Math.min(ri++,24)}" tabindex="0"><td class="c-oid"><div class="oid">${_escS(r.orderId)}</div><div class="m">${_escS(r.plate||'')}</div>${tag}</td><td class="c-drv">${_escS(r.driver||'—')}</td><td class="c-rt"><div>${_escS(place)}</div><div class="m">${code?'<span class="code">'+_escS(code)+'</span>':''}${_escS(vt)}</div></td><td class="num c-dist">${distCell}</td><td class="num c-fuel"><div class="tn">${r.liters?n1(r.liters)+' ล.':'—'}</div><div class="m">${kmpl?n2(kmpl)+' กม./ล.':''}</div></td>${SHOW_EXP?'<td class="num c-hl">'+helpCell(r.helpers)+'</td><td class="num c-ex">'+expCell(r.exp)+'</td>':''}<td class="num c-wage">${wageCell}</td><td class="c-paid">${paidCell}</td></tr>`;
@@ -876,7 +930,7 @@ function cmpFail(orderId,fast,why){
     $('calcSt').innerHTML='<div style="border:1px solid var(--line2);border-radius:10px;padding:9px 11px;margin:0 0 10px;font-size:12.5px;color:var(--txt2)">เทียบกับตั้งค่าปัจจุบันไม่สำเร็จ '+why+' — ตัวเลขด้านล่างคือค่าที่บันทึกไว้<br>'
       +'<button class="btn ghost" style="margin-top:8px;padding:6px 12px;font-size:12.5px" onclick="compareLive(\''+orderId+'\',this)">↻ ลองใหม่</button></div>';
   }else{
-    $('drBody').innerHTML='<div class="msg">โหลดรายละเอียดไม่สำเร็จ '+why+'<br><button class="btn ghost" style="margin-top:12px" onclick="openDetail(\''+orderId+'\')">↻ ลองใหม่</button></div>';
+    $('drBody').innerHTML=dcBox(orderId)+'<div class="msg">โหลดรายละเอียดไม่สำเร็จ '+why+'<br><button class="btn ghost" style="margin-top:12px" onclick="openDetail(\''+orderId+'\')">↻ ลองใหม่</button></div>';
   }
 }
 /* 📦 Packing: คนขับไม่ได้เลือกหนัก/เบาตอนออกโรงงาน → แอดมินแก้ตรงนี้ถ้ามีเคสพิเศษ แล้วคิดค่าแรงใหม่ (คุณน้อง 2026-11-04) */
@@ -1085,7 +1139,7 @@ function renderDetail(orderId,res,pending){
     h+=sec(IC.clip,'ข้อมูลที่คนขับกรอก','<span class="m">'+(nPh?nPh+' รูป':'ตรวจสอบ')+'</span>',renderRaw(res.raw,row),false);
   }
   h+='<div class="dfoot"><a class="btn ghost" href="replay.html?order='+encodeURIComponent(orderId)+'" target="_blank" rel="noopener">'+SV(0,IC.map)+'ย้อนเส้นทาง GPS</a></div>';
-  $('drBody').innerHTML=h;
+  $('drBody').innerHTML=dcBox(orderId)+h;
   // แถบสัดส่วนยืด + เลขหมุนทุกครั้งที่เปิดเที่ยว (เฉพาะในลิ้นชัก)
   const hero=$('drBody').querySelector('.dhero'); void hero.offsetWidth; hero.classList.add('on'); odo($('dNet'),w.wage);
 }
@@ -1330,13 +1384,13 @@ async function togglePaid(orderId,el){
 function updatePaidAllBtn(){
   waChip();
   const b=$('paidAll'); if(!b)return;
-  const mine=VIEW.filter(r=>!r.paidBy);   // 📦 จ่ายที่กลุ่มอื่น = ไม่แตะ
+  const mine=VIEW.filter(r=>!r.paidBy&&!r.noWage);   // 📦 จ่ายที่กลุ่มอื่น = ไม่แตะ · 🔒 คิดค่าแรงไม่ได้ = ไม่แตะ
   const allLocked=mine.length>0&&mine.every(r=>r.locked);
   b.innerHTML=allLocked?SV(0,IC.undo)+'ยกเลิกจ่ายทั้งหมด':SV(0,IC.check)+'จ่ายแล้วทั้งหมด';
   b.disabled=!mine.length;
 }
 async function togglePaidAll(){
-  const mine=VIEW.filter(r=>!r.paidBy);
+  const mine=VIEW.filter(r=>!r.paidBy&&!r.noWage);   // 🔒 3 ธ.ค. คิดค่าแรงไม่ได้ (DEV ปิดแทน) = ไม่ล็อก ไม่งั้นคิดใหม่ไม่ได้
   if(!mine.length)return;
   const paid=!mine.every(r=>r.locked);   // ยังไม่ครบ → จ่ายทั้งหมด · ครบแล้ว → ยกเลิกทั้งหมด
   const ids=mine.map(r=>r.orderId);
@@ -1399,7 +1453,7 @@ async function pickGroup(k){
   renderSeg(); hdrSub();
   const u=$('upf'); if(u)$('mainBar').appendChild(u);   // 👤 ปุ่มโปรไฟล์ย้ายมาหัวหน้าหลัก
   setTimeout(wrapOn,2500);   // กันพลาด: ข้อมูลยังไม่มา ก็ยังเห็นหัว/การ์ด
-  if(changed||!ROWS.length){ ROWS=[]; VIEW=[]; ACTIVE_DEST=''; ACTIVE_DRV=''; ONLY_UNPAID=false; $('driver').value=''; loadReport(); }
+  if(changed||!ROWS.length){ ROWS=[]; VIEW=[]; ACTIVE_DEST=''; ACTIVE_DRV=''; ONLY_UNPAID=false; ONLY_DC=false; $('driver').value=''; loadReport(); }
 }
 /* สวิตช์กลุ่ม ไร่/Bulk/Packing บนหัว · กลุ่มที่ไม่มีสิทธิ์ = จาง กดไม่ได้ · กดกลุ่มอื่น = ขอ PIN แล้วโหลดใหม่ (เหมือนหน้าเลือกกลุ่ม) */
 function renderSeg(){
