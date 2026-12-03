@@ -3521,7 +3521,7 @@ function ypCard(m,ro){const p=m.p||{},st=ypSt(m),its=p.items||[],pd=$('pdate').v
   if(p.dlvBad)h+='<div class="warn">⚠️ <b>วันที่น่าจะพิมพ์ผิด</b> · เซลส์พิมพ์ “'+esc(String(p.dlvTxt||'').slice(0,80))+'” = '+esc(dateTH(p.dlv))+(p.dlvBad==='past'?' (ย้อนหลัง)':' (ไกลเกิน 4 เดือน)')+' → ถามเซลส์วันจริงก่อนลงแพลน</div>';
   if(m.stale)h+='<div class="warn">⏰ <b>ค้าง '+m.stale+' วัน</b> · ยังไม่ลงแพลน / คีย์ SAP / ส่งเมล · ตามเซลส์ว่าลูกค้ายังจะรับอยู่ไหม (ไม่เอาแล้ว = กด ข้าม)</div>';
   if(p.edit)h+='<div class="note">✏️ ข้อความแก้ไข (“'+esc(String(p.edit).slice(0,40))+'”) · ใช้แทนออเดอร์ร้านนี้ที่ส่งมาก่อนหน้า</div>';
-  if(m.autoNote)h+='<div class="warn">'+(m.auto==='unsent'?'🗑️ ':'✏️ ')+esc(m.autoNote)+(st==='planned'?' · <b>ลงแพลนไปแล้ว ตรวจแล้วกด “คืนเป็น Pending” เพื่อเอาออกจากรถ</b>':m.auto==='replaced'?' · ใช้ข้อความใหม่แทน (อันนี้ซ่อนให้อัตโนมัติ)':'')+'</div>';
+  if(m.autoNote)h+='<div class="warn">'+(m.auto==='unsent'?'🗑️ ':m.auto==='notorder'?'📢 ':'✏️ ')+esc(m.autoNote)+(st==='planned'?' · <b>ลงแพลนไปแล้ว ตรวจแล้วกด “คืนเป็น Pending” เพื่อเอาออกจากรถ</b>':m.auto==='replaced'?' · ใช้ข้อความใหม่แทน (อันนี้ซ่อนให้อัตโนมัติ)':'')+'</div>';
   if(ro)return h+'</div>';   /* หน้า PO: PO ที่ไป Pending ยี่ปั๊วแล้ว = ดูอย่างเดียว (กรอก SO/ลงแพลน/ส่งเมลที่หน้ายี่ปั๊ว · คุณน้อง 12 พ.ย.) */
   h+='<details data-ypdt="raw"'+(ypOpenD.has(m.mid+':raw')?' open':'')+'><summary>ข้อความเดิมในกลุ่ม</summary><pre>'+esc(m.text||'')+'</pre></details>';
   const can=YP.canEdit||!ypLive();
