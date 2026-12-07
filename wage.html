@@ -126,6 +126,9 @@
   .dcbox .h{font-weight:700;color:var(--danger);font-size:13.5px}
   .dcbox.ok .h{color:var(--txt2)}
   .dcbox .btn{margin-top:8px;padding:6px 12px;font-size:12.5px}
+  .dcbox .dcmiss{margin-top:6px;padding:7px 10px;border-radius:9px;background:var(--card);border:1px dashed var(--danger)}
+  .dcbox .dcmiss ul{margin:3px 0 0;padding-left:18px;columns:2;column-gap:18px}
+  @media(max-width:520px){.dcbox .dcmiss ul{columns:1}}
   .farmchip{display:inline-block;white-space:nowrap;font-size:11px;font-weight:500;color:var(--txt2);background:var(--card);border:1px solid var(--line2);border-radius:999px;padding:0 7px;margin-top:3px}
   .used{font-size:11px;color:var(--pri2);font-weight:600}
   .wg{font-weight:600;font-size:14px;white-space:nowrap}
@@ -664,7 +667,7 @@ const dcPending=r=>!!(r.devClose&&!r.devClose.ack);
 const dcAt=s=>{const d=new Date(s);return isNaN(d)?String(s||''):d.toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});};
 function dcChip(r){
   const dc=r.devClose; if(!dc)return '';
-  const tip='DEV ปิดแทนคนขับ · '+(dc.by||'')+' · '+dcAt(dc.at)+'\nเหตุผล: '+(dc.reason||'')+(dc.ack?'\nตรวจแล้วโดย '+(dc.ack.by||'')+' · '+dcAt(dc.ack.at):'');
+  const tip='DEV ปิดแทนคนขับ · '+(dc.by||'')+' · '+dcAt(dc.at)+'\nเหตุผล: '+(dc.reason||'')+((dc.missing||[]).length?'\nขาดตอนปิด '+dc.missing.length+' ช่อง: '+dc.missing.join(' · '):'')+(dc.ack?'\nตรวจแล้วโดย '+(dc.ack.by||'')+' · '+dcAt(dc.ack.at):'');
   return '<div><span class="dcchip'+(dc.ack?' ok':'')+'" title="'+_escS(tip)+'">'+(dc.ack?'DEV ปิดแทน · ตรวจแล้ว':'ปิดงานไม่สำเร็จ · DEV ปิดแทน')+'</span></div>';
 }
 function dcBox(orderId){
@@ -673,6 +676,7 @@ function dcBox(orderId){
   return '<div class="dcbox'+(ack?' ok':'')+'" id="dcBox"><div class="h">🔒 '+(ack?'DEV ปิดงานแทนคนขับ · ตรวจแล้ว':'ปิดงานไม่สำเร็จ — DEV ปิดแทนคนขับ')+'</div>'
     +'<div>โดย <b>'+_escS(dc.by||'—')+'</b> · '+_escS(dcAt(dc.at))+(dc.from?' · ค้างที่ขั้น "'+_escS(dc.from)+'"':'')+(dc.doneAt?' · เวลาเสร็จงาน '+_escS(dc.doneAt):'')+'</div>'
     +'<div>📝 '+_escS(dc.reason||'—')+'</div>'
+    +((dc.missing||[]).length?'<div class="dcmiss"><b>ข้อมูลที่ขาดตอนปิด '+dc.missing.length+' ช่อง</b><ul>'+dc.missing.map(m=>'<li>'+_escS(m)+'</li>').join('')+'</ul></div>':'')
     +(r.noWage?'<div style="color:var(--danger);font-weight:600">⚠ ข้อมูลไม่พอคิดค่าแรง — ให้ DEV เติมข้อมูล (เช่น เลขไมล์) ในหน้า DEV แล้วคิดใหม่</div>':'')
     +(ack?'<div>✓ ตรวจแล้วโดย <b>'+_escS(ack.by||'')+'</b> · '+_escS(dcAt(ack.at))+'</div><button type="button" class="btn ghost" onclick="ackDevClose(\''+_escS(orderId)+'\',false,this)">ยกเลิกตรวจ</button>'
          :'<button type="button" class="btn" onclick="ackDevClose(\''+_escS(orderId)+'\',true,this)">'+SV(0,IC.check)+'ตรวจแล้ว</button>')

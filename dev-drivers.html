@@ -151,6 +151,24 @@
   .fcfoot{display:flex;gap:9px;padding:12px 18px;border-top:1px solid var(--line)}
   .fcfoot .btn{flex:1}
   .fcfoot .btn.go{background:var(--red)}
+  /* 3 ธ.ค. เช็คลิสต์ช่องที่คนขับต้องกรอก · มีแล้ว = จาง+เบลอ (ชี้แล้วชัด) · ยังไม่มี = แดง กรอกแทนได้ (รูปเติมไม่ได้) */
+  .fccard.wide{width:640px}
+  .fckey{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:11.5px;color:var(--ink-soft)}
+  .fck{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .fck h4{margin:0;padding:7px 11px;background:var(--surface-3);font-size:12.5px;display:flex;gap:8px;align-items:center}
+  .fck h4 .n{margin-left:auto;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:9px;background:var(--green-bg);color:var(--green)}
+  .fck h4 .n.bad{background:var(--red-bg);color:var(--red)}
+  .fck .tw{overflow-x:auto}
+  .fck table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .fck th,.fck td{padding:5px 8px;border-top:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
+  .fck th{font-size:11px;color:var(--ink-faint);font-weight:600;background:var(--surface-2)}
+  .fck td:first-child{white-space:normal;min-width:110px;font-weight:600}
+  .fck .ok{color:var(--ink-soft);opacity:.5;filter:blur(.6px);transition:opacity .15s,filter .15s}
+  .fck .ok:hover{opacity:1;filter:none}
+  .fck .no{color:var(--red);font-weight:700}
+  .fck .fcin{width:96px;min-width:80px;padding:5px 7px;font-size:12.5px;border:1.5px dashed var(--red);border-radius:8px;background:var(--red-bg);color:var(--ink)}
+  .fck select.fcin{width:92px}
+  .fck .fcin.fill{border-style:solid;border-color:var(--green);background:var(--green-bg)}
   .stop{display:flex;gap:8px;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;background:var(--surface-2);font-size:13px}
   .stop .sq{font-family:var(--mono);font-weight:700;width:22px;text-align:center;color:var(--ink-faint)}
   .stop .nm{flex:1;min-width:0}
@@ -867,25 +885,74 @@ function dcBanner(lw){
   const ack=lw.dev_close_ack;
   return `<div class="warnbox${ack?' dc-ok':''}">🔒<div><b>DEV ปิดงานแทนคนขับ</b> — ${esc(dc.by_name||'')} · ${esc(thDT(dc.at))}${dc.from_status?' · จากสถานะ "'+esc(stJ(dc.from_status))+'"':''}<br>
     📝 ${esc(dc.reason||'')}${dc.done_at?' · เวลาเสร็จงาน '+esc(dc.done_at):''}<br>
+    ${Array.isArray(dc.missing)&&dc.missing.length?`⚠️ ขาดตอนปิด ${dc.missing.length} ช่อง: ${esc(dc.missing.join(' · '))}<br>`:Array.isArray(dc.missing)?'✓ ข้อมูลครบตอนปิด<br>':''}
     ${ack?`✓ แอดมินตรวจแล้ว — ${esc(ack.by_name||'')} · ${esc(thDT(ack.at))}`:'⏳ <b>รอแอดมินตรวจในหน้าค่าแรง</b>'}
     <span style="opacity:.7"> · ถอยสถานะจาก "เสร็จงาน" = ล้างป้ายนี้</span></div></div>`;
 }
 const FC_REASONS=['ลืมถ่ายรูป','มือถือเสีย / แอปค้าง','ไม่มีสัญญาณเน็ต','อื่นๆ'];
-let FC_LAST={reason:'',doneAt:''};
-function fcMissing(){
-  const lw=JOB.lw||{}, L=jobLayout(), m=[];
-  PTS.filter(([c])=>!L.hidePt.has(c)).forEach(([c,t])=>{ const v=lw['mile_'+c]; if(v==null||v===''||Number(v)===0) m.push('เลขไมล์ '+(L.ptLabel[c]||t)); });
-  if(!lw.photo_dest) m.push('รูปปลายทาง');
-  return m;
+let FC_LAST={reason:'',doneAt:'',fill:{},oid:''};
+/* เช็คลิสต์ช่องที่ฟอร์มคนขับบังคับกรอก (Driver_form) — คุณน้อง 3 ธ.ค. "โชว์ครบ ที่คนขับกรอกแล้วแค่โชว์ให้เห็นแล้วเบลอ"
+   ทุกงาน: เลขไมล์ + ดุมล้อ + สภาพรถ ทุกจุด · น้ำมันโรงงาน ลิตร/ราคา/รูปบิล
+   ไร่/Bulk: ใบชั่งลูกค้า (+ ลาน ถ้าแวะลาน) รวม/รถ/สุทธิ + รูป · Packing: บันทึกจุดส่งทุกร้าน (ค่าลง/พาเลท/ถัง ดูอย่างเดียว)
+   ⚠️ "รูปปลายทาง" ไม่อยู่ในรายการ — ฟอร์มคนขับไม่มีช่องนี้ (ใบที่เสร็จ 20 วันล่าสุด 0/178 ใบ) */
+function fcCheck(){
+  const o=JOB.order, lw=JOB.lw||{}, L=jobLayout(), pk=JOB.pk, isPk=isPkO(o);
+  const has=v=>v!=null&&String(v).trim()!==''&&String(v).trim()!=='0';
+  const num=v=>{ const n=Number(v); return isFinite(n)?n.toLocaleString('th-TH',{maximumFractionDigits:2}):String(v); };
+  const fld=(k,label,o2)=>{ o2=o2||{}; const v=lw[k];
+    return o2.photo?{label,have:!!String(v||'').trim(),photo:1}:{k:'lw.'+k,label,have:has(v),val:o2.sel?String(v):num(v),sel:o2.sel}; };
+  const secs=[];
+  secs.push({t:'🛣️ เลขไมล์ · ดุมล้อ · สภาพรถ',head:['จุด','เลขไมล์','ดุมล้อ','สภาพรถ'],
+    rows:PTS.filter(([c])=>!L.hidePt.has(c)).map(([c,t])=>{ const nm=L.ptLabel[c]||t;
+      return {name:nm,cells:[fld('mile_'+c,'เลขไมล์ '+nm),fld('hub_'+c,'ดุมล้อ '+nm),fld('load_'+c,'สภาพรถ '+nm,{sel:1})]}; })});
+  if(!isPk){
+    const ramp=!!String(o.extra_pickup||'').trim();
+    const ws=W_GROUPS.filter(([c])=>!L.hideW.has(c)&&(c==='customer'||ramp||['weight_gross_','weight_tare_','weight_net_','photo_scale_'].some(p=>has(lw[p+c]))));
+    secs.push({t:'⚖️ ใบชั่งน้ำหนัก',head:['ใบชั่ง','รวม (กก.)','รถ (กก.)','สุทธิ (กก.)','รูปใบชั่ง'],
+      rows:ws.map(([c,t])=>{ const nm=t.replace(/^⚖️\s*/,'');
+        return {name:nm,cells:[fld('weight_gross_'+c,'น้ำหนักรวม '+nm),fld('weight_tare_'+c,'น้ำหนักรถ '+nm),fld('weight_net_'+c,'น้ำหนักสุทธิ '+nm),fld('photo_scale_'+c,'รูป'+nm,{photo:1})]}; })});
+  }
+  secs.push({t:'⛽ น้ำมันโรงงาน',head:['','ลิตร','ราคา/ลิตร','รูปบิล'],
+    rows:[{name:'เติมที่โรงงาน',cells:[fld('fuel_liter_factory','ลิตรน้ำมันโรงงาน'),fld('fuel_price_factory','ราคาน้ำมันโรงงาน'),fld('photo_fuel_factory','รูปบิลน้ำมันโรงงาน',{photo:1})]}]});
+  if(pk&&pk.kind==='PKJ'&&(pk.plan||[]).length){
+    const logs=pk.logs||[];
+    secs.push({t:'📦 จุดส่ง Packing (ต่อร้าน)',head:['ร้าน','บันทึกจุด','ค่าลง','พาเลท · ถัง','รูป'],note:'ข้อมูลต่อร้านกรอกแทนในหน้านี้ไม่ได้ — ดูอย่างเดียว',
+      rows:pk.plan.map(s=>{ const lg=logs.find(l=>+l.seq===+s.seq), nm=`จุด ${s.no||s.seq} · ${s.name||''}`;
+        if(!lg) return {name:nm,cells:[{label:'บันทึกจุดส่ง '+nm,have:false,photo:1,miss:'ยังไม่บันทึก'},{info:'—'},{info:'—'},{info:'—'}]};
+        const feeMiss=lg.unload_fee_plan!=null&&lg.unload_fee_paid==null;
+        const pd=[lg.pallets_returned!=null?'แลกคืน '+lg.pallets_returned:'',lg.pallets_transferred!=null?'โอน '+lg.pallets_transferred:'',lg.drums_returned!=null?'ถัง '+lg.drums_returned:''].filter(Boolean).join(' · ');
+        const ph=['photo_bill','photo_pallets','photo_drums','photo_docs'].filter(k=>String(lg[k]||'').trim()).length;
+        return {name:nm,cells:[{label:'บันทึกจุดส่ง '+nm,have:true,val:thDT(lg.updated_at||lg.created_at)},
+          feeMiss?{label:'ค่าลง '+nm,have:false,photo:1,miss:'ยังไม่กรอก'}:{info:lg.unload_fee_paid!=null?num(lg.unload_fee_paid)+' บ.':'—',dim:1},
+          {info:pd||'—',dim:1},{info:ph?`📷 ${ph} รูป`:(lg.no_bill?'ไม่มีบิล':'—'),dim:1}]}; })});
+  }
+  secs.forEach(s=>{ const req=s.rows.flatMap(r=>r.cells).filter(c=>c.info==null); s.n=req.length; s.ok=req.filter(c=>c.have).length; });
+  return secs;
+}
+const fcReq=secs=>secs.flatMap(s=>s.rows.flatMap(r=>r.cells)).filter(c=>c.info==null);
+function fcCell(c,fill){
+  if(c.info!=null) return `<span class="${c.dim?'ok':''}">${esc(c.info)}</span>`;
+  if(c.have) return `<span class="ok">✓ ${esc(c.photo?(c.val||'มีรูป'):c.val)}</span>`;
+  if(c.photo||!c.k) return `<span class="no">✗ ${esc(c.miss||'ไม่มีรูป')}</span>`;
+  const v=fill[c.k]||'', a=`class="fcin${v?' fill':''}" data-k="${c.k}" data-lb="${esc(c.label)}" oninput="this.classList.toggle('fill',!!this.value.trim())" onchange="this.classList.toggle('fill',!!this.value.trim())"`;
+  if(c.sel) return `<select ${a}><option value="">✗ ยังไม่มี</option>${['เบา','หนัก'].map(x=>`<option${v===x?' selected':''}>${x}</option>`).join('')}</select>`;
+  return `<input ${a} inputmode="decimal" placeholder="✗ ยังไม่มี" value="${esc(v)}">`;
+}
+function fcSecsHtml(secs,fill){
+  return secs.map(s=>`<div class="fck"><h4>${esc(s.t)}<span class="n${s.ok<s.n?' bad':''}">${s.ok<s.n?'ขาด '+(s.n-s.ok)+' · ':''}ครบ ${s.ok}/${s.n}</span></h4>
+    <div class="tw"><table><tr>${s.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>
+    ${s.rows.map(r=>`<tr><td>${esc(r.name)}</td>${r.cells.map(c=>`<td>${fcCell(c,fill)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${s.head.length}" style="color:var(--ink-faint)">— ไม่มีช่องที่ต้องกรอก —</td></tr>`}</table></div>
+    ${s.note?`<div class="note" style="margin:0;padding:5px 11px 7px">${esc(s.note)}</div>`:''}</div>`).join('');
 }
 function openForceClose(){
   if(BUSY||!JOB) return;
   if(changes().length||stopsChanged()) return ssbAlert({icon:'⚠️',title:'มีช่องที่แก้ค้างอยู่',msg:'กด 💾 บันทึก (หรือ ล้างที่แก้) ก่อน แล้วค่อยปิดงานแทน\nเช่น เติมเลขไมล์ปลายทางที่คนขับยังไม่กรอก → บันทึก → ปิดงานแทน'});
-  const o=JOB.order, miss=fcMissing();
+  const o=JOB.order, secs=fcCheck(), req=fcReq(secs), nMiss=req.filter(c=>!c.have).length;
+  if(FC_LAST.oid!==o.order_id) FC_LAST={reason:'',doneAt:'',fill:{},oid:o.order_id};   // ค่าที่พิมพ์ค้างใช้เฉพาะงานเดิม
   const d=new Date(), p=n=>String(n).padStart(2,'0');
   const now=`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
   const ov=document.createElement('div'); ov.className='fcov'; ov.id='fcOv';
-  ov.innerHTML=`<div class="fccard" role="dialog" aria-modal="true" aria-labelledby="fcT">
+  ov.innerHTML=`<div class="fccard wide" role="dialog" aria-modal="true" aria-labelledby="fcT">
     <div class="fchead"><span>🔒</span><span id="fcT" style="flex:1">ปิดงานแทนคนขับ · ${esc(o.order_id)}</span></div>
     <div class="fcbody">
       <div>คนขับ <b>${esc(o.driver_name||o.driver_uid||'')}</b> · สถานะตอนนี้ <b>${esc(stJ(o.status))}</b> → <b>เสร็จงาน</b></div>
@@ -894,7 +961,10 @@ function openForceClose(){
       <textarea id="fcWhy" rows="2" maxlength="300" style="margin-top:7px" placeholder="เช่น ลืมถ่ายรูปปลายทาง โทรยืนยันกับคนขับแล้ว">${esc(FC_LAST.reason)}</textarea>
       <div class="lb">เวลาเสร็จงาน (วว/ดด/ปปปป ชช:นน:วว)</div>
       <input id="fcAt" value="${esc(FC_LAST.doneAt||now)}" placeholder="${esc(now)}">
-      ${miss.length?`<div class="fcmiss">⚠️ ข้อมูลที่ยังไม่มี: <b>${esc(miss.join(' · '))}</b><br>ปิดได้เลย (ค่าแรงคิดจากที่มี) หรือกดยกเลิก → เติมในแผงแล้วบันทึกก่อน</div>`:''}
+      <div class="lb" style="margin-bottom:0">ช่องที่คนขับต้องกรอกตามปกติ · ครบ ${req.length-nMiss}/${req.length}${nMiss?` · <span style="color:var(--red)">ขาด ${nMiss}</span>`:''}</div>
+      <div class="fckey"><span><span style="opacity:.5">✓ จาง</span> = คนขับกรอกแล้ว (ชี้เพื่อดูชัด)</span><span style="color:var(--red);font-weight:600">✗ แดง = ยังไม่มี</span><span>ช่องตัวเลข/สภาพรถ กรอกแทนได้ · รูปเติมไม่ได้</span></div>
+      ${fcSecsHtml(secs,FC_LAST.fill)}
+      ${nMiss?`<div class="fcmiss">⚠️ ช่องที่ยังขาดตอนกดปิด จะถูก<b>จดไว้กับป้าย "ปิดงานไม่สำเร็จ"</b> ให้แอดมินเห็นในหน้าค่าแรง · ช่องที่กรอกแทน = บันทึกก่อนปิด (ค่าแรงคิดจากข้อมูลที่มี)</div>`:''}
       <div class="note" style="margin:10px 0 0">ค่าแรงคิดปกติ · หน้าค่าแรงขึ้นป้ายแดง "ปิดงานไม่สำเร็จ" จนแอดมินกด "ตรวจแล้ว" · ไม่ส่ง LINE · ข้อมูล/รูปเดิมอยู่ครบ ดูย้อนหลังได้</div>
     </div>
     <div class="fcfoot"><button type="button" class="btn ghost" onclick="fcClose()">ยกเลิก</button><button type="button" class="btn go" id="fcGo" onclick="doForceClose()">🔒 ปิดงานแทน</button></div></div>`;
@@ -909,25 +979,46 @@ async function doForceClose(){
   const o=JOB.order, why=$('#fcWhy').value.trim(), at=$('#fcAt').value.trim();
   if(why.length<3){ $('#fcWhy').focus(); return toast('กรุณาใส่เหตุผล (อย่างน้อย 3 ตัวอักษร)',true); }
   if(at && !/^\d{1,2}\/\d{1,2}\/\d{4} \d{1,2}:\d{2}(:\d{2})?$/.test(at)){ $('#fcAt').focus(); return toast('เวลาต้องเป็น วว/ดด/ปปปป ชช:นน:วว',true); }
-  FC_LAST={reason:why,doneAt:at}; fcClose();
+  // ช่องที่ DEV กรอกแทนในเช็คลิสต์ → บันทึก (action save) ก่อนปิด · ช่องที่ยังขาด → จดไว้กับป้าย (dev_close.missing)
+  const fill={}, lw={}, filled=new Set();
+  for(const el of document.querySelectorAll('#fcOv .fcin')){
+    const v=el.value.trim(); if(!v) continue;
+    if(el.tagName!=='SELECT' && !(isFinite(Number(v.replace(/,/g,'')))&&Number(v.replace(/,/g,''))>=0)){ el.focus(); return toast(`${el.dataset.lb}: ต้องเป็นตัวเลข ≥ 0`,true); }
+    fill[el.dataset.k]=v; lw[el.dataset.k.slice(3)]=el.tagName==='SELECT'?v:v.replace(/,/g,''); filled.add(el.dataset.k);
+  }
+  const missing=fcReq(fcCheck()).filter(c=>!c.have&&!(c.k&&filled.has(c.k))).map(c=>c.label);
+  const nFill=Object.keys(lw).length;
+  FC_LAST={reason:why,doneAt:at,fill,oid:o.order_id}; fcClose();
+  if(nFill && !(await ssbConfirm({icon:'✍️',title:`กรอกแทน ${nFill} ช่อง แล้วปิดงาน`,msg:Object.keys(fill).map(k=>`• ${lbl(k.slice(3))}: ${fill[k]}`).join('\n')
+    +(missing.length?`\n\nยังขาด ${missing.length} ช่อง (จดไว้ให้แอดมิน):\n${missing.join(' · ')}`:'\n\nครบทุกช่องแล้ว'),okText:'บันทึก + ปิดงานแทน'}))) return openForceClose();
   if(!(await ensurePin())) return;
-  BUSY=true; toast('กำลังปิดงานแทน…');
+  BUSY=true;
   try{
-    const d=await apiPost({action:'forceClose',pin:PIN,orderId:o.order_id,reason:why,doneAt:at});
+    if(nFill){
+      toast('กำลังบันทึกช่องที่กรอกแทน…');
+      const s=await apiPost({action:'save',pin:PIN,orderId:o.order_id,reason:'🔒 ปิดงานแทน · กรอกแทนคนขับ: '+why,order:{},lw});
+      if(!(s&&s.ok)){ BUSY=false; if(s&&(s.pinBad||s.pinRequired||s.pinLocked)) PIN='';
+        return ssbAlert('❌ บันทึกช่องที่กรอกแทนไม่สำเร็จ — ยังไม่ได้ปิดงาน\n'+((s&&s.error)||'ไม่ทราบสาเหตุ')); }
+    }
+    toast('กำลังปิดงานแทน…');
+    const d=await apiPost({action:'forceClose',pin:PIN,orderId:o.order_id,reason:why,doneAt:at,missing});
     BUSY=false;
     if(d&&d.ok){
-      FC_LAST={reason:'',doneAt:''};
+      FC_LAST={reason:'',doneAt:'',fill:{},oid:''};
       const w=d.wage||{};
       await ssbAlert({icon:'✅',title:'ปิดงานแทนแล้ว · '+o.order_id,msg:`สถานะ: ${stJ(d.fromStatus)} → เสร็จงาน (${d.doneAt})`
         +`\nคนขับ: ${d.driverFreed?'ว่างแล้ว':'ยังมีงานค้างอื่น — สถานะคนขับไม่เปลี่ยน'}`
         +`\nค่าแรง: ${d.wageBefore??'—'} → ${d.wageAfter??'—'}`
         +(w.ok===false?`\n⚠️ คิดค่าแรงไม่สำเร็จ: ${w.error||''} — หน้าค่าแรงจะขึ้นป้ายไว้ให้ตรวจ`:w.skipped?`\n(${w.reason||'ไม่ได้คิดค่าแรงใหม่'})`:'')
+        +(nFill?`\nกรอกแทนคนขับ ${nFill} ช่อง`:'')
+        +(missing.length?`\nยังขาด ${missing.length} ช่อง — จดไว้กับป้ายให้แอดมินเห็น`:'\nข้อมูลครบทุกช่อง')
         +'\n\nหน้าค่าแรงขึ้นป้าย "ปิดงานไม่สำเร็จ" รอแอดมินตรวจ'});
       return openJob(o.order_id);
     }
     if(d&&(d.pinBad||d.pinRequired||d.pinLocked)) PIN='';
-    await ssbAlert('❌ ปิดงานแทนไม่สำเร็จ\n'+((d&&d.error)||'ไม่ทราบสาเหตุ'));
-  }catch(e){ BUSY=false; await ssbAlert('❌ ปิดงานแทนไม่สำเร็จ\n'+e); }
+    await ssbAlert('❌ ปิดงานแทนไม่สำเร็จ\n'+((d&&d.error)||'ไม่ทราบสาเหตุ')+(nFill?'\n(ช่องที่กรอกแทนบันทึกแล้ว)':''));
+    if(nFill) openJob(o.order_id);
+  }catch(e){ BUSY=false; await ssbAlert('❌ ปิดงานแทนไม่สำเร็จ\n'+e); if(nFill) openJob(o.order_id); }
 }
 /* ═════════ 💬 ข้อความ LINE ของงาน (27 พ.ย.) ═════════
    วาดใหม่จากโค้ดจริง (Edge lineCards → ฟังก์ชันที่ส่ง LINE จริงในโหมด dry) · ไม่ได้ส่ง · ไม่บันทึก */
