@@ -1492,7 +1492,15 @@ function mpCalc(lines){const P=PK_PAL,part=[];let full=0,kg=0,cs=0;
    เลือกรถแล้ว + ขนาดตรงกัน = GVW − น้ำหนักรถ ของคันนั้น · ยังไม่เลือก = ค่ากลางตามขนาด (Loading Planner) · เผื่อ 5% ทั้งคู่
    เพดาน 20 ตัน/คัน ใช้เฉพาะเที่ยวที่มีร้าน 7-11 (กติกา 7-11) */
 const is711=s=>!!s&&(Object.values(DCST).includes(s.id)||/7-?11|เซเว่น|ซีพี\s*ออลล์|cp\s*all/i.test(String(s.n||''))||!!(s.po&&s.po.length));
+/* 🚛 พ่วง (8 ธ.ค. ขนส่ง แจ้ง "เต็มที่ เฉพาะของ"): หัว 360 = 28 ตัน · หัว 240 = 30–31 ตัน · 240 ลาก 2 เพลา = 28 ตัน
+   ใช้ตัวเลขนี้ตรงๆ (ไม่หักเผื่อ 5% อีก) · ไม่รู้หัว = 28 ตัน (ปลอดภัย) + บอกว่าใช้หัว 240 ลาก 3 เพลาได้ถึง 31 ตัน
+   หาง 2 เพลา = GVW 47 ตัน (18 ล้อ) · หาง 3 เพลา = GVW 50.5 ตัน (22 ล้อ) */
+const PK_TRL={base:28000,h240:30000,h240max:31000};
 function mpCap(size,v,stops){const k=Object.keys(LPSZ).find(x=>LPSZ[x]===size),ty=PK_TYPES.find(x=>x.k===k);
+  if(k==='trailer'){const c711=(stops||[]).some(is711),mine=v&&!v.tail&&vSize(v)===size,two=!!(mine&&v.gvw&&v.gvw<=47000),
+      hp=mine?((/\b(240|360)\b/.exec(String(v.hp||v.g||'')+' '+String(v.shape||''))||[])[1]||''):'',
+      kg0=hp==='240'&&!two?PK_TRL.h240:PK_TRL.base,alt=!two&&hp!=='360'?PK_TRL.h240max:0;
+    return {kg:c711?Math.min(kg0,PK_CUSTMAX):kg0,slots:ty?ty.slots:0,own:false,trl:1,two,hp,alt:c711?0:alt,c711,capped:c711&&kg0>PK_CUSTMAX};}
   const own=v&&!v.tail&&v.gvw&&v.tare&&vSize(v)===size?v.gvw-v.tare:0,pay=own||(ty&&ty.pay);if(!pay)return null;
   const c711=(stops||[]).some(is711),kg=pay*(1-PK_PAYBUF/100);
   return {kg:Math.round(c711?Math.min(kg,PK_CUSTMAX):kg),slots:ty?ty.slots:0,own:!!own,c711,capped:c711&&kg>PK_CUSTMAX};}
@@ -1507,14 +1515,15 @@ function mpBox(x,i){const L=x.lines||[];
    +(()=>{const r=mpCalc(L);return r.cs?'<div class="mpt">รวมจุดนี้ <b>'+r.pal+'</b> พาเลท · <b>'+comma(r.cs)+'</b> ลัง · <b>'+comma(r.kg)+'</b> กก.'+(r.mix?' <span class="note">(เศษรวมกันได้ '+r.mix+' พาเลท · รวมไม้พาเลทแล้ว)</span>':' <span class="note">(รวมไม้พาเลทแล้ว)</span>')+'</div>':'';})()
    +'<button type="button" class="btn sm" data-mpadd="'+i+'">＋ เพิ่มสินค้า</button></div>';}
 function mpSum(j){const cap=mpCap(j.size,j.v,j.stops);let pl=0,kg=0,nokg=0;j.stops.forEach(s=>{pl+=n0(s.pal);if(n0(s.kg))kg+=n0(s.kg);else if(n0(s.pal)||n0(s.cs))nokg++;});
-  if(!pl&&!kg)return '';const pct=cap&&cap.kg?kg/cap.kg:0,cls=pct>1?'bad':pct>.9?'w':'ok';
+  if(!pl&&!kg)return '';const pct=cap&&cap.kg?kg/cap.kg:0,up=cap&&cap.alt&&pct>1&&kg<=cap.alt,cls=up?'w':pct>1?'bad':pct>.9?'w':'ok';
   return '<div class="box mpsum '+cls+'"><span class="lb">⚖️ น้ำหนักเทียบรถ '+esc(SZL[j.size]||j.size)+'</span>'
    +'<div class="mpbar"><i style="width:'+Math.min(100,Math.round(pct*100))+'%"></i></div>'
    +'<div class="mpk"><div><small>น้ำหนักรวม</small><b>'+comma(kg)+'</b> กก.</div><div><small>บรรทุกได้</small><b>'+(cap?comma(cap.kg):'-')+'</b> กก.</div><div><small>พาเลท</small><b>'+pl+'</b>'+(cap?' / พื้นรถ ~'+cap.slots:'')+'</div></div>'
-   +(pct>1?'<div class="warn">⚠ เกินน้ำหนักบรรทุก '+comma(kg-cap.kg)+' กก. · แบ่งของไปอีกคัน หรือเปลี่ยนเป็นรถใหญ่ขึ้น</div>':pct>.9?'<div class="note">ใกล้เต็ม ('+Math.round(pct*100)+'%)</div>':'')
+   +(up?'<div class="warn">⚠ เกิน '+(cap.kg/1000)+' ตัน '+comma(kg-cap.kg)+' กก. · '+(cap.hp==='240'?'หัว 240 ลาก 3 เพลา ได้ถึง 31 ตัน':'หัว 360 / หาง 2 เพลา ไม่พอ → ใช้<b>หัว 240 ลากหาง 3 เพลา</b> (ได้ 30–31 ตัน)')+(kg>PK_TRL.h240?' · เกิน 30 ตันแล้ว ชั่งให้แน่ใจ':'')+'</div>'
+    :pct>1?'<div class="warn">⚠ เกินน้ำหนักบรรทุก '+comma(kg-cap.kg)+' กก. · แบ่งของไปอีกคัน หรือเปลี่ยนเป็นรถใหญ่ขึ้น</div>':pct>.9?'<div class="note">ใกล้เต็ม ('+Math.round(pct*100)+'%)</div>':'')
    +(cap&&pl>cap.slots?'<div class="warn">⚠ พาเลทเกินพื้นรถ (ไม่ซ้อน) · ตรวจการวาง/ซ้อนใน Loading Planner</div>':'')
    +(nokg?'<div class="note">'+nokg+' จุดยังไม่มีน้ำหนัก · ใส่ช่อง นน. (กก.) เอง หรือเลือกสินค้า</div>':'')
-   +'<div class="note">รวมไม้พาเลท '+PK_PAL.kg+' กก./ใบ · บรรทุกได้ = '+(cap&&cap.own?'น้ำหนักบรรทุกของรถคันนี้ (GVW − น้ำหนักรถ)':'ค่ากลางรถ'+esc(SZL[j.size]||j.size)+' (ยังไม่เลือกรถ)')+' เผื่อ '+PK_PAYBUF+'%'
+   +'<div class="note">รวมไม้พาเลท '+PK_PAL.kg+' กก./ใบ · บรรทุกได้ = '+(cap&&cap.trl?'ตามขนส่งแจ้ง (เต็มที่ เฉพาะของ): พ่วงหัว 360 / 240 ลาก 2 เพลา = 28 ตัน · หัว 240 ลาก 3 เพลา = 30–31 ตัน'+(cap.two?' · คันนี้หาง 2 เพลา':cap.hp?' · คันนี้หัว '+cap.hp:(j.v?' · คันนี้ไม่รู้แรงม้าหัว':' (ยังไม่เลือกรถ)')):cap&&cap.own?'น้ำหนักบรรทุกของรถคันนี้ (GVW − น้ำหนักรถ)':'ค่ากลางรถ'+esc(SZL[j.size]||j.size)+' (ยังไม่เลือกรถ)')+(cap&&cap.trl?'':' เผื่อ '+PK_PAYBUF+'%')
    +(cap&&cap.c711?' · มีร้าน 7-11 → ไม่เกิน '+(PK_CUSTMAX/1000)+' ตัน/คัน'+(cap.capped?' (ตัดเหลือ '+(PK_CUSTMAX/1000)+' ตัน)':''):'')+'</div></div>';}
 /* น้ำหนักรายจุด: เลือกสินค้า = คิดให้ (อ่านอย่างเดียว) · ไม่เลือกสินค้า = กรอก กก. เองได้ (10 พ.ย. คุณน้อง: ไม่บังคับใส่สินค้า · รถไร่ไม่ใช้รายการสินค้า) */
 function mpKgIn(s,i,auto){return '<label class="note" style="display:flex;flex-direction:column;gap:2px">นน. (กก.)'
