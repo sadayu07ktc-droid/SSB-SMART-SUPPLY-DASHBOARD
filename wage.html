@@ -58,7 +58,11 @@
   .chip[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--onpri)}
   .chip:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
   .cust{display:flex;align-items:center;gap:6px}.cust[hidden]{display:none}
-  .vr{width:1px;height:24px;background:var(--line)}
+  .vr{width:1px;height:24px;background:var(--line)}.vr[hidden]{display:none}
+  #jobChips{display:flex;gap:6px;flex-wrap:wrap}#jobChips[hidden]{display:none}
+  #jobChips .n{font-variant-numeric:tabular-nums;opacity:.7;margin-left:4px}
+  #jobChips .pkdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pk);margin-right:6px;vertical-align:1px}
+  #jobChips .chip[aria-pressed=true] .pkdot{background:var(--onpri)}
   label{font-size:12px;color:var(--txt2)}
   input,select{padding:7px 10px;border:1px solid var(--line2);border-radius:var(--radius);background:var(--card2);color:var(--txt);font:inherit;font-size:13px}
   .srch{flex:1;min-width:200px;display:flex;align-items:center;gap:7px;border:1px solid var(--line2);border-radius:var(--radius);background:var(--card2);padding:0 10px;color:var(--txt3)}
@@ -341,6 +345,7 @@
       <button class="btn" id="load" type="button">ค้นหา</button>
     </div>
     <span class="vr"></span>
+    <div id="jobChips" role="group" aria-label="ประเภทงาน" hidden></div><span class="vr" id="jobVr" hidden></span>
     <select id="driver" aria-label="คนขับ"><option value="">คนขับทุกคน</option></select>
     <label class="srch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="sumSearch" placeholder="ค้นหา ปลายทาง / สวน / ออเดอร์ / ทะเบียน / คนขับ" aria-label="ค้นหา"></label>
     <div class="acts">
@@ -448,6 +453,16 @@ const _gkey=r=>placeOf(r.garden,r.dest,' · ')||'—';
 /* ═════ 🎛️ หน้าตาใหม่ 17 พ.ย. 2569 (dashboard-motion) — ตัวเลขมิเตอร์ · แถบสัดส่วน · การ์ดเรื่องที่ต้องลงมือ · ตัวกรองคนขับ/ยังไม่จ่าย ═════
  * ยอดทุกตัวคิดจาก ROWS ชุดเดียวกับตาราง (ไม่ดึงข้อมูลเพิ่ม) · เปิดหน้าครั้งแรกเล่นแอนิเมชันครั้งเดียว · โหลดรอบถัดไปเลขหมุนจากค่าเดิม */
 let ACTIVE_DRV='', ONLY_UNPAID=false, ONLY_DC=false, SUM_TAB='dest', PLAYED=false;
+let JOB_F='';   // 📦 8 ธ.ค. กรองประเภทงาน (กลุ่มไร่/Bulk): '' ทั้งหมด · 'pk' งาน Packing ใช้รถไร่ (r.pkr) · 'other' งานกลุ่มเอง
+const jobLbl=f=>f==='pk'?'งาน Packing':f==='other'?'งาน'+(window.WAGE_GROUP==='Bulk'?' Bulk':'ไร่'):'';
+function renderJobChips(rows){
+  const box=$('jobChips'); if(!box)return;
+  const npk=rows.filter(r=>r.pkr).length;
+  const show=window.WAGE_GROUP!=='Packing'&&(npk>0||JOB_F!=='');   // ไม่มีงาน Packing ในช่วงนี้ = ซ่อน
+  box.hidden=!show; $('jobVr').hidden=!show; if(!show){box.innerHTML='';return;}
+  const c=(f,l,n)=>'<button type="button" class="chip" data-job="'+f+'" aria-pressed="'+(JOB_F===f)+'">'+l+'<span class="n">'+n+'</span></button>';
+  box.innerHTML=c('','ทั้งหมด',rows.length)+c('other',jobLbl('other'),rows.length-npk)+c('pk','<i class="pkdot" aria-hidden="true"></i>Packing',npk);
+}
 const SV=(p,inner,lbl)=>'<svg class="ic" viewBox="0 0 24 24"'+(lbl?'':' aria-hidden="true"')+'>'+inner+'</svg>';
 const IC={refresh:'<path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6"/>',check:'<path d="M5 12l4 4 10-10"/>',undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>',warn:'<path d="M12 9v4m0 4h.01M10.3 3.9L2.5 18a2 2 0 001.7 3h15.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',done:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',chev:'<path d="M6 9l6 6 6-6"/>',route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3 3 0 000-6H9a3 3 0 010-6h7"/>',plus:'<path d="M12 5v14M5 12h14"/>',fuel:'<path d="M4 20V6a2 2 0 012-2h6a2 2 0 012 2v14M3 20h12M14 9h2a2 2 0 012 2v5a1.5 1.5 0 003 0V8l-3-3"/><path d="M7 8h4"/>',bldg:'<path d="M4 21V5a1 1 0 011-1h9a1 1 0 011 1v16M15 9h4a1 1 0 011 1v11M3 21h18M8 8h3M8 12h3M8 16h3"/>',receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',clip:'<path d="M9 4h6v3H9zM7 5H6a1 1 0 00-1 1v14a1 1 0 001 1h12a1 1 0 001-1V6a1 1 0 00-1-1h-1M9 12h6M9 16h4"/>',pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>'};
 const RECALC_HTML=SV(0,IC.refresh)+'คำนวณใหม่';
@@ -498,7 +513,9 @@ const sumParts=rows=>rows.reduce((a,r)=>{const p=wageParts(r);for(const k in p)a
 function applyView(){
   const q=SEARCH.trim().toLowerCase();
   const hit=r=>!q||[r.dest,r.garden,r.rampCode,r.gardenCode,r.pickupCode,r.driver,r.orderId,r.plate,r.jobType,r.vehicleType,r.model].some(x=>String(x||'').toLowerCase().includes(q));
-  const searchRows=ROWS.filter(hit);
+  const allRows=ROWS.filter(hit);
+  renderJobChips(allRows);
+  const searchRows=JOB_F?allRows.filter(r=>JOB_F==='pk'?!!r.pkr:!r.pkr):allRows;   // 📦 ประเภทงาน → ตาราง/KPI/สรุป/จ่ายแล้ว/รายงาน ตามหมด
   const base=searchRows.filter(r=>(!ACTIVE_DEST||_gkey(r)===ACTIVE_DEST)&&(!ACTIVE_DRV||(r.driver||'—')===ACTIVE_DRV));
   VIEW=ONLY_UNPAID?base.filter(r=>!r.locked&&!r.paidBy):base;
   if(ONLY_DC) VIEW=VIEW.filter(dcPending);   // 🔒 3 ธ.ค. เฉพาะที่ DEV ปิดแทน ยังไม่ตรวจ
@@ -698,7 +715,7 @@ async function ackDevClose(orderId,ack,btn){
 }
 function renderTable(rows){
   SHOW_EXP=window.WAGE_GROUP==='Packing';
-  if(!rows.length){$('tbl').innerHTML='<div class="msg">'+((SEARCH||ACTIVE_DEST||ACTIVE_DRV||ONLY_UNPAID||ONLY_DC)?'ไม่มีเที่ยวที่ตรงเงื่อนไข':'ไม่มีเที่ยวในช่วงที่เลือก')+'</div>';return;}
+  if(!rows.length){$('tbl').innerHTML='<div class="msg">'+((SEARCH||ACTIVE_DEST||ACTIVE_DRV||ONLY_UNPAID||ONLY_DC||JOB_F)?'ไม่มีเที่ยวที่ตรงเงื่อนไข':'ไม่มีเที่ยวในช่วงที่เลือก')+'</div>';return;}
   const n1=v=>{v=Number(v||0);return v?v.toLocaleString('th-TH',{maximumFractionDigits:1}):'—';};
   const n2=v=>{v=Number(v||0);return v?v.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';};
   // 17 พ.ย. เรียงวันล่าสุดก่อน + แถวคั่นรายวัน (เรียงเฉพาะตอนแสดง · VIEW/รายงานไม่เปลี่ยน)
@@ -1414,6 +1431,7 @@ $('recalc').onclick=recomputeUnpaid;
 $('paidAll').onclick=togglePaidAll;
 // 17 พ.ย. คนขับ = เลือกแล้วโหลดเลย (เดิมต้องกดค้นหา) · รอบจ่าย = ชิป · เดือน = ‹ ›
 $('driver').onchange=()=>loadReport();
+$('jobChips').onclick=e=>{const b=e.target.closest('[data-job]');if(!b)return;JOB_F=b.dataset.job;ACTIVE_DEST='';applyView();};   // 📦 ล้างการ์ดปลายทางที่เลือกไว้ (อาจไม่อยู่ในประเภทใหม่)
 $('rChips').addEventListener('click',e=>{const c=e.target.closest('[data-r]');if(!c||c.dataset.r===PER.r)return;PER.r=c.dataset.r;perApply(PER.r!=='custom');});
 $('mPrev').onclick=()=>perShift(-1);$('mNext').onclick=()=>perShift(1);
 function perShift(n){const p=PER.m.split('-'),d=new Date(+p[0],+p[1]-1+n,1);PER.m=d.getFullYear()+'-'+_p2(d.getMonth()+1);if(PER.r==='custom')PER.r='full';perApply(true);}
@@ -1457,7 +1475,7 @@ async function pickGroup(k){
   renderSeg(); hdrSub();
   const u=$('upf'); if(u)$('mainBar').appendChild(u);   // 👤 ปุ่มโปรไฟล์ย้ายมาหัวหน้าหลัก
   setTimeout(wrapOn,2500);   // กันพลาด: ข้อมูลยังไม่มา ก็ยังเห็นหัว/การ์ด
-  if(changed||!ROWS.length){ ROWS=[]; VIEW=[]; ACTIVE_DEST=''; ACTIVE_DRV=''; ONLY_UNPAID=false; ONLY_DC=false; $('driver').value=''; loadReport(); }
+  if(changed||!ROWS.length){ ROWS=[]; VIEW=[]; ACTIVE_DEST=''; ACTIVE_DRV=''; ONLY_UNPAID=false; ONLY_DC=false; JOB_F=''; $('driver').value=''; loadReport(); }
 }
 /* สวิตช์กลุ่ม ไร่/Bulk/Packing บนหัว · กลุ่มที่ไม่มีสิทธิ์ = จาง กดไม่ได้ · กดกลุ่มอื่น = ขอ PIN แล้วโหลดใหม่ (เหมือนหน้าเลือกกลุ่ม) */
 function renderSeg(){
@@ -1489,7 +1507,7 @@ perInit();
   }catch(e){gpMsg('LIFF error: '+e);}
 })();
 </script>
-<script src="wage-export.js?v=20261113h"></script>
+<script src="wage-export.js?v=20261208a"></script>
 <script>
 /* ===== กันหน้าต่างปิดเมื่อกด/ลากเมาส์ไปโดนพื้นหลัง (static backdrop) — 2026-12-01 =====
    ปิดได้ด้วยปุ่ม ✕ / ปิด / ยกเลิก เท่านั้น. ทำงานแบบ capture ที่ document → ไม่ต้องแก้หน้าต่างทีละอัน

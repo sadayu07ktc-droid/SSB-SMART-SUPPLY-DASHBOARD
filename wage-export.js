@@ -63,6 +63,7 @@
     var f = $('from').value, t = $('to').value, dv = $('driver').value, bits = [];
     bits.push('ช่วง ' + (f ? dmy(f) : '—') + ' ถึง ' + (t ? dmy(t) : '—'));
     bits.push('คนขับ: ' + (dv || 'ทุกคน'));
+    if (typeof JOB_F !== 'undefined' && JOB_F) bits.push('ประเภท: เฉพาะ' + jobLbl(JOB_F));   // 📦 8 ธ.ค. ชิปกรองประเภทงาน (wage.html)
     if (ACTIVE_DEST) bits.push('ปลายทาง: ' + ACTIVE_DEST);
     if (SEARCH.trim()) bits.push('ค้นหา: "' + SEARCH.trim() + '"');
     return bits.join(' · ');
@@ -70,7 +71,7 @@
   function stamp() { var d = new Date(), p = function (n) { return ('0' + n).slice(-2); }; return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
   function fname(ext) {
     if (CTX) return 'รายงานค่าแรง_' + CTX.from + '_ถึง_' + CTX.to + (CTX.driver ? '_' + (CTX.driver === '—' ? 'ไม่มีชื่อคนขับ' : CTX.driver) : '_ทุกคน') + '.' + ext;
-    return 'รายงานค่าแรง_' + ($('from').value || 'เริ่ม') + '_ถึง_' + ($('to').value || 'ล่าสุด') + ($('driver').value ? '_' + $('driver').value : '') + '.' + ext;
+    return 'รายงานค่าแรง_' + ($('from').value || 'เริ่ม') + '_ถึง_' + ($('to').value || 'ล่าสุด') + ($('driver').value ? '_' + $('driver').value : '') + (typeof JOB_F !== 'undefined' && JOB_F === 'pk' ? '_Packing' : '') + '.' + ext;
   }
   // CSV สำรอง (โหลดตัวสร้าง Excel ไม่ได้) — ขอบเขตเดียวกับรายงาน
   function csv() {
