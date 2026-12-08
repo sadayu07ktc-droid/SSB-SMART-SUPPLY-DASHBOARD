@@ -185,6 +185,18 @@
   .dch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .dhero{padding:14px 20px 4px}.dhero .kv{font-size:40px}
   .dpad{padding:6px 20px 0}
+  /* 🧾 8 ธ.ค. ใบชั่งออกงาน PK (pk-slip-ocr) */
+  .pkslip{margin:12px 0 0;border:1px solid var(--line2);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.55;background:var(--card2);color:var(--txt)}
+  .pkslip.ok{border-color:var(--pri2);background:var(--pri1)}
+  .pkslip.warn{border-color:var(--warn2);background:var(--warn1)}
+  .pkslip.bad{border-color:var(--danger);background:var(--danger1)}
+  .pkslip.none{color:var(--txt2)}.pkslip.none span{display:block;font-size:11.5px}
+  .pkslip .pt{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pkslip .pt span{color:var(--txt2)}
+  .pkslip .pt a{margin-left:auto;font-size:12px;font-weight:600;color:var(--primary);border:1px solid var(--line2);background:var(--card);border-radius:8px;padding:3px 10px;text-decoration:none;white-space:nowrap}
+  .pkslip .pn{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;margin-top:8px;font-variant-numeric:tabular-nums;font-size:14px;font-weight:600}
+  .pkslip .pn small{display:block;font-size:11px;font-weight:400;color:var(--txt2)}
+  .pkslip .pn .net{font-size:17px;font-weight:700}.pkslip .pn i{font-style:normal;font-size:11px;font-weight:400;color:var(--txt2)}
+  .pkslip .pm{margin-top:6px;font-size:12px}.pkslip.bad .pm.lg{color:var(--danger);font-weight:700}
   .dk{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 20px 14px}
   .dk>div{background:var(--card2);border-radius:var(--radius);padding:9px 12px}
   .dk .kl{font-size:12px}.dk .kv{font-size:18px;margin:2px 0 0}
@@ -1113,6 +1125,9 @@ function renderDetail(orderId,res,pending){
     +kc('เวลาวิ่ง',w.totalHrs!=null&&!isNaN(+w.totalHrs)?(+w.totalHrs).toFixed(1):'—','ชม.')
     +kc('น้ำมัน เกณฑ์ / จริง',f1(bench+vl)+' / '+f1(act),'ล.')
     +(c?kc('ต้นทุนบริษัท',money(ctot),(c.perUnit!=null?'฿ · '+cper+'/'+_escS(c.unit):'฿')):kc('กม./ล. จริง',act>0?(+w.distTotal/act).toFixed(2):'—',''))+'</div>';
+  // 🧾 8 ธ.ค. ใบชั่งออก (งาน PK ทุกกลุ่ม) — ดึงตอนเปิดลิ้นชัก (loadPkSlip หลังวาด)
+  const isPk=/^ORD-PK-/.test(orderId)||!!rr.pkr||window.WAGE_GROUP==='Packing';
+  if(isPk)h+='<div class="dpad" id="pkSlipBox" data-order="'+_escS(orderId)+'"><div class="pkslip none">🧾 กำลังโหลดใบชั่งออก…</div></div>';
   // ① ค่าวิ่งตามขา
   let b='';
   // 🆕 2026-11-05 รูทหลายจุด: โชว์ชื่อช่วง + ชนิดรถรายขา (เดี่ยว = 10 ล้อ)
@@ -1163,6 +1178,33 @@ function renderDetail(orderId,res,pending){
   $('drBody').innerHTML=dcBox(orderId)+h;
   // แถบสัดส่วนยืด + เลขหมุนทุกครั้งที่เปิดเที่ยว (เฉพาะในลิ้นชัก)
   const hero=$('drBody').querySelector('.dhero'); void hero.offsetWidth; hero.classList.add('on'); odo($('dNet'),w.wage);
+  if(isPk)loadPkSlip(orderId);
+}
+
+/* 🧾 8 ธ.ค. ใบชั่งออกงาน PK — Edge pk-slip-ocr (cron อ่านรูป log_weight.photo_scale_start) · GET ?action=get ทีละ 1 ใบตอนเปิดลิ้นชัก
+   ไม่มีผล = ไม่จำ (ครั้งหน้าถามใหม่ เผื่อ OCR อ่านเสร็จทีหลัง) · ชุดเดียวกับ Order_Status pkSlipBoxHtml */
+const PK_SLIP_EDGE='https://abihhdjcrbvwlkzwvjio.supabase.co/functions/v1/pk-slip-ocr', PK_SLIP_C={};
+const _kg=n=>(n==null||n===''||!isFinite(+n))?'–':(+n).toLocaleString('th-TH');
+function pkSlipHtml(s){
+  if(!s)return '<div class="pkslip none">🧾 ยังไม่มีใบชั่งออก<span>คนขับยังไม่ได้ถ่ายใบชั่งตอนออกโรงงาน หรือระบบกำลังอ่านรูป (ทุก 2 นาที)</span></div>';
+  const ok=s.status==='ok'&&s.net_kg!=null, warn=Array.isArray(s.warn)?s.warn.map(String).filter(Boolean):[], over=+s.over_kg>0;
+  let h='<div class="pkslip '+(over||!ok?'bad':warn.length?'warn':'ok')+'"><div class="pt"><b>🧾 ใบชั่งออก</b><span>อ่านจากรูปอัตโนมัติ'+(s.slip_no?' · ใบที่ '+_escS(s.slip_no):'')+'</span>'
+    +(/^https?:\/\//.test(String(s.photo_url||''))?'<a href="'+_escS(s.photo_url)+'" target="_blank" rel="noopener">ดูรูปใบชั่ง</a>':'')+'</div>';
+  h+=ok?'<div class="pn"><div><small>ชั่งเข้า (รถเปล่า)</small>'+_kg(s.tare_kg)+'</div><div><small>ชั่งออก (รถหนัก)</small>'+_kg(s.gross_kg)+'</div><div class="net"><small>สุทธิ</small>'+_kg(s.net_kg)+' <i>กก.</i></div></div>'
+    :'<div class="pm">อ่านตัวเลขจากรูปไม่ได้ — กด "ดูรูปใบชั่ง"</div>';
+  if(ok&&s.legal_kg&&s.over_kg!=null)h+='<div class="pm'+(over?' lg':'')+'">'+(over?'🚫 เกินกฎหมาย '+_kg(s.over_kg)+' กก. · รถหนัก '+_kg(s.gross_kg)+' / เกณฑ์ '+_kg(s.legal_kg):'✅ ไม่เกินกฎหมาย · เกณฑ์ '+_kg(s.legal_kg)+' กก.')+(s.legal_src?' ('+_escS(s.legal_src)+')':'')+'</div>';
+  if(ok&&warn.length)h+='<div class="pm">⚠️ '+_escS(warn.join(' · '))+'</div>';
+  return h+'</div>';
+}
+async function loadPkSlip(orderId){
+  const put=html=>{const b=$('pkSlipBox');if(b&&b.dataset.order===orderId)b.innerHTML=html;};   // ลิ้นชักเปลี่ยนเที่ยวแล้ว = ไม่ทับ
+  if(!PK_SLIP_C[orderId]){
+    try{const r=await fetch(PK_SLIP_EDGE+'?action=get&order='+encodeURIComponent(orderId)).then(x=>x.json());
+      if(!r||!r.ok)throw new Error(r&&r.error||'');
+      const s=(r.rows||[]).find(x=>x&&x.order_id===orderId); if(s)PK_SLIP_C[orderId]=s;}
+    catch(e){put('<div class="pkslip none">🧾 โหลดใบชั่งออกไม่สำเร็จ<span>ปิดแล้วเปิดเที่ยวนี้ใหม่อีกครั้ง</span></div>');return;}
+  }
+  put(pkSlipHtml(PK_SLIP_C[orderId]||null));
 }
 
 // จัดกลุ่มข้อมูลดิบเป็นหมวด ให้แอดมินไล่ตรวจง่าย
