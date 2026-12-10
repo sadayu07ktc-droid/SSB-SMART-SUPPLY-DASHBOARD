@@ -861,7 +861,7 @@ function fuelBlock(w,via,row){
       +'เบา '+f1(w.distLight)+' กม. ÷ '+kl.toFixed(2)+' กม./ล. = '+f1(w.benchLightL)+' ล.'+why(+w.distLight,'l')
       +(w.route?'<div style="color:var(--txt2);opacity:.9">รูทหลายจุด: กม./ล. เป็นค่าเฉลี่ยจากตารางตามชนิดรถแต่ละขา</div>':''));
   } else bd=sub('หนัก '+f1(w.distHeavy)+' กม. + เบา '+f1(w.distLight)+' กม.');
-  if(Array.isArray(w.routeMissing)&&w.routeMissing.length) bd+='<div style="color:var(--danger,#b42318);font-size:12px;margin-top:2px">⚠️ รูทหลายจุดยังไม่มีระยะ: '+_escS(w.routeMissing.join(' · '))+' · คิดสูตรเดิมไปก่อน</div>';
+  if(Array.isArray(w.routeMissing)&&w.routeMissing.length) bd+='<div style="color:var(--danger,#b42318);font-size:12px;margin-top:2px">⚠️ ยังไม่มีค่ากลาง: '+_escS(w.routeMissing.join(' · '))+' · คิดสูตรเดิมไปก่อน</div>';
   h+=row('ลิตรตามเกณฑ์ · '+(w.distMode==='central'?'ระยะกลาง ':'ระยะจริง ')+f1(w.distTotal)+' กม.'+bd,f1(bench)+' ล.');
   if(vl>0)h+=row('+ ฮุคลิฟท์ + ให้เพิ่ม แปลงเป็นลิตร'+sub('('+money(w.hooklift)+' + '+money(w.give)+(w.bz&&+w.bz!==1?' [ให้เพิ่ม × BZ '+(+w.bz).toFixed(2)+']':'')+') ÷ '+rate),'+'+(+vl).toFixed(2)+' ล.');
   h+=row('− เติมจริง (โรงงาน + ทาง)'+(w.tripOrders>1?sub('รถคันเดียวกันทั้งทริป '+w.tripOrders+' ออเดอร์ รวม '+f1(w.tripLiters)+' ล. × '+Math.round(w.tripShare*100)+'% (ตามค่ากลาง)'):''),'−'+f1(act)+' ล.');
@@ -1315,7 +1315,7 @@ function waOpen(){
   const tag=t=>'<span class="wa-t">'+t+'</span>', pct=(a,b)=>'+'+Math.round((a/b-1)*100)+'%';
   const g=WG[window.WAGE_GROUP]||{ic:'',t:window.WAGE_GROUP||''};
   let b='';
-  if(s.miss.length)b+='<div class="wa-sec">📏 ยังไม่มีระยะ '+s.miss.length+' เที่ยว<span>คิดสูตรเดิมไปก่อน</span></div>'
+  if(s.miss.length)b+='<div class="wa-sec">📏 ยังไม่มีค่ากลาง '+s.miss.length+' เที่ยว<span>คิดสูตรเดิมไปก่อน</span></div>'
     +s.miss.map(r=>waRow(r,'','','<small style="color:var(--danger)">'+_escS(r.routeMissing.join(' · '))+'</small>')).join('');
   if(s.km.length)b+='<div class="wa-sec">🛣️ วิ่งจริงเกินค่ากลาง 5% · '+s.km.length+' เที่ยว<span>จริง / กลาง (กม.)</span></div>'
     +s.km.map(r=>waRow(r,'<b>'+pct(+r.distActual,+r.distCentral)+'</b>'+f1(r.distActual)+' / '+f1(r.distCentral),
