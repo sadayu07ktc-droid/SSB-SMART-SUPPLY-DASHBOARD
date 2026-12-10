@@ -1351,6 +1351,8 @@ function dtcRows(){
   if(DTC_F==='bad')R=R.filter(r=>dtcLvl(r)==='bad');
   if(DTC_F==='night')R=R.filter(r=>r.nights&&r.nights.mode>0).sort((a,b)=>b.nights.mode-a.nights.mode||b.trips-a.trips);
   if(q)R=R.filter(r=>norm(r.station+' '+ssbPoi.text(r.station)+' '+(r.current?r.current.station+' '+r.current.by:'')).indexOf(q)>=0);
+  const more=q&&(DTC_F==='all'||DTC_F==='has')?dtcIdleHtml(q):'';
+  if(!R.length&&more){$('dtcRows').innerHTML=more;return;}
   if(!R.length){$('dtcRows').innerHTML='<div class="empty">'+(DTC.routes&&DTC.routes.length?'ไม่พบสถานีที่ตรงเงื่อนไข':'ยังไม่มีเที่ยวจาก DTC — ระบบกำลังดึงประวัติย้อนหลัง ลองใหม่ภายหลัง')
     +(q?'<br><span style="font-size:12px">หมุดที่รถยังไม่เคยวิ่งไปจะไม่อยู่ในรายการนี้</span><br><button type="button" class="btn sm ghost" style="margin-top:8px" onclick="dtcGoUnrun()">🆕 ค้นในหมุดที่ยังไม่เคยวิ่ง</button>':'')+'</div>';return;}
   $('dtcRows').innerHTML=R.map(r=>{
@@ -1363,8 +1365,20 @@ function dtcRows(){
         +(r.nights&&r.nights.max>0?' · <span style="color:var(--accent)">'+dtcNightTx(r.nights)+'</span>':'')+'</div></div>'
       +'<div class="v"><b>'+nf(r.central,0)+'</b><span>กม.</span></div>'
       +'<div class="v">'+cur+'</div></div>';
-  }).join('');
+  }).join('')+more;
 }
+/* ค้นเจอในตารางค่ากลาง แต่ไม่มีเที่ยวในช่วงที่เลือก (คุณน้อง 10 ธ.ค. "ทำไม ลำพูน ไม่มี" · เป็ปซี่ ลำพูน วิ่งล่าสุด พ.ค. แต่เปิด 90 วัน) */
+function dtcIdleHtml(q){
+  const on={};(DTC.routes||[]).forEach(r=>{on[norm(r.station)]=1;if(r.current)on['#'+r.current.id]=1;});
+  const I=((DATA&&DATA.rows)||[]).filter(r=>r.active!==false&&!on[norm(r.station)]&&!on['#'+r.id]&&norm(r.station+' '+ssbPoi.text(r.station)).indexOf(q)>=0);
+  if(!I.length)return '';
+  const last=DTC_DAYS>=800;
+  return '<div class="note" style="margin:12px 0 6px">อยู่ในตารางค่ากลาง แต่<b>'+(last?'ยังไม่มีเที่ยวจาก GPS ให้คิดค่ากลาง':'ไม่มีเที่ยวที่คิดค่ากลางได้ใน '+(DTC_DAYS>=365?'1 ปี':DTC_DAYS+' วัน')+'ล่าสุด')+'</b>'
+    +(last?'':' <button type="button" class="btn sm ghost" style="margin-left:6px" onclick="dtcWider()">ดู'+(DTC_DAYS>=365?'ทั้งหมด':' 1 ปี')+'</button>')+'</div>'
+    +I.slice(0,30).map(r=>'<div class="dr-row" style="cursor:default"><div style="min-width:0"><div class="st">'+esc(r.station)+ssbPoi.tag(r.station)+'</div><div class="n">ใช้ค่าในตารางไปก่อน</div></div>'
+      +'<div class="v"><b>–</b><span>DTC</span></div><div class="v"><span>ตาราง '+nf(r.km,0)+'</span></div></div>').join('');
+}
+async function dtcWider(){const s=($('dtcQ')||{}).value||'';DTC_DAYS=DTC_DAYS>=365?800:365;DTC=null;DTC_P=null;DTC_CHG_ALL=0;await dtcLoad();if($('dtcQ')){$('dtcQ').value=s;dtcRows();}}
 /* 🆕 หมุดลูกค้า DTC ที่ยังไม่เคยวิ่ง + ยังไม่มีในตาราง (คุณน้อง 13 พ.ย. · เช่น แม็คโคร สาทร) · Edge action=unrun (คิดใน DB ส่งกลับแค่หมุดที่เข้าเงื่อนไข · โหลดเมื่อกดชิปครั้งแรก)
  * เฉพาะหมุดลูกค้า (ทุกแบบ) / สวน / จุดรับซื้อ · DEV กรอก กม. เองทีละหมุด (ไม่กรอก = ไม่เพิ่ม) → xrt_preview/xrt_apply ชุดเดียวกับ Excel */
 function dtcGoUnrun(){const q=($('dtcQ')||{}).value||'';DTC_F='unrun';dtcList();if($('dtcQ')){$('dtcQ').value=q;dtcRows();}}
