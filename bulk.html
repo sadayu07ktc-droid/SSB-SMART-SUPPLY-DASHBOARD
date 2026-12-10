@@ -2811,7 +2811,8 @@ function bulkReport(){
         j.carrier||(isCo(j)?'บริษัท':KIND[j.kind]||''),String(j.plate||'').replace(/\s*[,/]\s*/g,' / '),j.driver_name||'',j.doc_no||'',stTx(j)],[x.per||'',x.kg||'',x.so||''])));
       const nx=rows[i+1];
       if(!nx||nx.prod_name!==j.prod_name){ const g=rows.filter(x=>x.prod_name===j.prod_name), gt=g.reduce((s,x)=>s+tonOf(x.qty_text),0);
-        out.push({sub:ins(['','','รวม '+(j.prod_name||'—'),'',g.length+' เที่ยว',gt?tons(gt)+' ตัน':packSum(g),'','','','','','',''],['',g.reduce((s,y)=>s+(packOf(y)||[]).reduce((t,x)=>t+x.kg,0),0)||'',''])}); }
+        const pkj=packOf(j);
+        out.push({sub:ins(['','','รวม '+(pkj&&pkj.length>1?pkj.map(x=>String(x.prod).split(/\s/)[0]).join(' + '):(j.prod_name||'—')),'',g.length+' เที่ยว',gt?tons(gt)+' ตัน':packSum(g),'','','','','','',''],['',g.reduce((s,y)=>s+(packOf(y)||[]).reduce((t,x)=>t+x.kg,0),0)||'',''])}); }
       return out; },[]),
     status:{col:pks?15:12,map:{'ยังไม่ระบุคนขับ':['#a32d2d','#fceded'],'ยังไม่ลงแผน':['#5f5e5a','#efefef'],'รอจัดรถ':['#5f5e5a','#efefef'],'ยังไม่แจก':['#5f5e5a','#efefef'],'แจกแล้ว · รอคนขับรับ':['#185fa5','#e6f1fb'],'รับงานแล้ว':['#8a5a0b','#fef0d9'],
       'ชั่งต้นทางแล้ว':['#8a5a0b','#fef0d9'],'โหลดเสร็จ · ออกจาก SSB':['#185fa5','#e6f1fb'],'ส่งแล้ว':['#127a2e','#e7f5ee'],'โหลดแล้ว':['#127a2e','#e7f5ee'],
