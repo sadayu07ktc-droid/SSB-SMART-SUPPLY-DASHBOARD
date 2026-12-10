@@ -1751,7 +1751,7 @@ async function moveJob(id){
       +'<div class="frq frq3"><label class="note">วันส่งใหม่<input class="in" type="date" id="mvD" value="'+MV.d+'" min="'+today+'"></label>'
       +(fr?'<label class="note">ขึ้นสินค้าวันที่<input class="in" type="date" id="mvL" value="'+MV.l+'" max="'+MV.d+'"></label>':'')+'</div>'
       +(fr?'<p class="note">🚜 คำขอรถไร่ <b>'+esc(fr.rid)+'</b>'+(fr.ord?' + ออเดอร์ไร่ <b>'+esc(fr.ord)+'</b>':'')+' ย้ายวันตามให้ (ได้ถ้าคนขับไร่ยังไม่เริ่มงาน) · หมายเหตุคนขับเปลี่ยนเป็นวันขึ้นสินค้าใหม่'
-        +'<br><b style="color:#B45309">ระบบไม่ส่ง LINE — โทรแจ้งแอดมินไร่'+(fr.drv?' / คนขับ '+esc(fr.drv):'')+'</b></p>':'')
+        +'<br>📨 ระบบส่งการ์ด LINE แจ้งแอดมินไร่'+(fr.drv?' + คนขับ '+esc(fr.drv):'')+' ให้อัตโนมัติ</p>':'')
       +(sent?'<p class="note" style="color:#B45309">งานนี้แจกไปแล้ว: วันเดิมกด <b>ส่งฉบับแก้ไข</b> (แจ้งว่างานย้ายออก) · วันใหม่กด <b>แจกงานห้าง</b></p>':'')});
   if(!ok)return;
   const nd=MV.d,ld=fr?MV.l:'';
@@ -1760,18 +1760,20 @@ async function moveJob(id){
   if(nd<today){toast('⚠️ ย้ายไปวันที่ผ่านมาแล้วไม่ได้');return;}
   if(ld&&ld>nd){toast('⚠️ วันขึ้นสินค้าต้องไม่เกินวันส่ง ('+dateTH(nd)+')');return;}
   if(!live){MJ=MJ.filter(x=>x.id!==id);syncMall();JE=null;renderAll();toast('ย้าย '+id+' ไปส่ง '+dateTH(nd)+' แล้ว (เดโม · เว็บจริงงานไปอยู่ในแพลนวันนั้น)');return;}
-  if(FRB)return;FRB=true;toast('กำลังย้ายงาน '+id+'…');let nid='',uid0='';
+  if(FRB)return;FRB=true;toast('กำลังย้ายงาน '+id+'…');let nid='',uid0='',lr=null;
   try{
     if(fr)await fmCall({action:'farmMove',requestId:fr.rid,date:nd,loadDate:ld,dryRun:true});
     const cp=JSON.parse(JSON.stringify(j0));['fr','isNew','dupOf'].forEach(k=>delete cp[k]);frRef(cp);uid0=cp.uid||'';
     nid=await dsPut(nd,data=>{const mj=Array.isArray(data.mj)?data.mj:(data.mj=[]);
       const n=Math.max(+data.mjn||0,mj.reduce((a,x)=>Math.max(a,+(String(x.id).replace(/\D/g,''))||0),0))+1;
       cp.id='H'+n;cp.movedFrom=pd;mj.push(cp);data.mjn=n;return cp.id;});
-    if(fr){try{const x=await fmCall({action:'farmMove',requestId:fr.rid,date:nd,loadDate:ld});FRL=x.farm||FRL;}
+    if(fr){try{const x=await fmCall({action:'farmMove',requestId:fr.rid,date:nd,loadDate:ld});FRL=x.farm||FRL;lr=x.line||null;}
       catch(e){await dsPut(nd,data=>{data.mj=(data.mj||[]).filter(x=>!(x.id===nid&&(x.uid||'')===uid0));}).catch(()=>{});throw e;}}
     MJ=MJ.filter(x=>x.id!==id);FRSEL.delete(id);syncMall();JE=null;renderAll();await dsSave(1);
     askModal({icon:'📅',title:'ย้ายงานแล้ว',ok:'ปิด',html:'<p>งาน <b>'+esc(id)+'</b> → แพลนส่ง <b>'+esc(dateTH(nd))+'</b> เป็นงาน <b>'+esc(nid)+'</b></p>'
-      +(fr?'<p>🚜 คำขอ '+esc(fr.rid)+(fr.ord?' + ออเดอร์ '+esc(fr.ord):'')+' ย้ายวันส่งแล้ว'+(ld?' · ขึ้นสินค้า '+esc(dateTH(ld)):'')+'</p><p><b style="color:#B45309">โทรแจ้งแอดมินไร่'+(fr.drv?' / คนขับ '+esc(fr.drv):'')+' ว่าเปลี่ยนวัน</b></p>':'')
+      +(fr?'<p>🚜 คำขอ '+esc(fr.rid)+(fr.ord?' + ออเดอร์ '+esc(fr.ord):'')+' ย้ายวันส่งแล้ว'+(ld?' · ขึ้นสินค้า '+esc(dateTH(ld)):'')+'</p>'
+        +(lr&&lr.sent>0&&!lr.error?'<p>📨 ส่ง LINE แจ้งแล้ว: แอดมินไร่ '+(lr.admins||0)+' คน'+(lr.drivers?' + คนขับ '+esc((lr.driverNames||[]).join(', ')):'')+'</p>'
+          :'<p><b style="color:#B45309">'+(lr&&lr.off?'ปิดการส่ง LINE ไว้ (PK_FARM_LINE=off)':'ส่ง LINE ไม่สำเร็จ'+(lr&&lr.error?' ('+esc(lr.error)+')':''))+' — โทรแจ้งแอดมินไร่'+(fr.drv?' / คนขับ '+esc(fr.drv):'')+' ว่าเปลี่ยนวัน</b></p>'):'')
       +(sent?'<p class="note">แจกไปแล้ว: วันนี้กด ส่งฉบับแก้ไข · วัน '+esc(dateTH(nd))+' กด แจกงานห้าง</p>':'')
       +'<p class="note">เปลี่ยนวันที่มุมขวาบนเป็น '+esc(dateTH(nd))+' เพื่อดูงาน</p>'});}
   catch(e){toast('❌ ย้ายไม่สำเร็จ: '+(e.message||e));}
