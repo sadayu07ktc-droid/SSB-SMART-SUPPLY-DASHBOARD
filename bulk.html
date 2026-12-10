@@ -912,7 +912,7 @@ function renderAdmin(){
     +admSorted(rows).map(([r,i],n)=>{ const x=pl[r.key], off=offTag(r.tag);
       return `<tr class="${off?'off':''}${chg[r.key]!=null?' hl':''}${add[r.key]?' nw':''}"><td class="num" title="แถวที่ ${esc(r.no)} ในแผนแอดมิน">${n+1}</td>
         <td class="cust">${esc(r.cust)}${add[r.key]?' <span class="tag info">ใหม่</span>':''}${chg[r.key]!=null?`<span class="chg">${esc(chg[r.key])}</span>`:''}</td>
-        <td>${esc(r.place)}</td><td>${esc(r.prod)}</td><td class="r num">${esc(r.qty)}</td><td class="bcode" title="${esc(billTitle(r.prod,r.bill))}">${esc(billCode({bill:r.bill,prod_name:r.prod}))}</td><td>${tagHtml(r.tag)}</td>
+        <td>${esc(r.place)}${stLink(r)}</td><td>${esc(r.prod)}</td><td class="r num">${esc(r.qty)}</td><td class="bcode" title="${esc(billTitle(r.prod,r.bill))}">${esc(billCode({bill:r.bill,prod_name:r.prod}))}</td><td>${tagHtml(r.tag)}</td>
         <td>${r.co?'<span class="co y">✓</span>':'<span class="co n">✗</span>'}</td><td class="num sm">${esc(r.so)}</td><td class="r num">${esc(r.price)}</td>
         <td class="nt">${esc(r.note)}</td><td class="nt">${esc(r.time)}</td><td>${plannedHtml(r,x)}${drvList(r.key)}${off&&x?' <span class="tag bad">แอดมิน'+(/ยกเลิก/.test(r.tag)?'ยกเลิก':'เลื่อนส่ง')+'</span>':''}</td>
         <td>${ed&&!off?rowBtn(r,i,x):''}</td></tr>`; }).join('')+'</tbody></table></div>';
@@ -944,12 +944,16 @@ function custMatch(name){
   const c=(DATA.customers||[]).find(c=>nrm(c.cust_name)===n||(c.aliases||[]).some(a=>nrm(a)===n));
   return c?c.cust_code:'';
 }
+/* 📍 10 ธ.ค. คุณน้อง "ต้องลิงค์กับแผนเพื่อส่งให้คนขับ" — แถวจาก Order Hub มีจุดส่ง ST (ลูกค้าเดียวหลายที่ เช่น เป๊ปซี่ โรจนะ/ลำพูน) → ผูกลูกค้าตามหมุด ST ก่อนชื่อ */
+const custOfSt=st=>{ const c=st&&(DATA.customers||[]).find(c=>c.dtc_poi_id===st); return c?c.cust_code:''; };
+const custOfRow=r=>r?(r.st?custOfSt(r.st):custMatch(r.cust)):'';   // มี ST แต่ไม่มีในลูกค้า Bulk = ไม่เดาจากชื่อ (กันผูกผิดสาขา)
+const stLink=r=>r&&r.st?`<a class="stl" href="https://www.google.com/maps?q=${encodeURIComponent(r.ll||'')}" target="_blank" rel="noopener" title="${esc((r.stn||'')+(r.ll?' · '+r.ll:''))}">📍 ${esc(r.st)}</a>`:'';
 function preFromAdmin(r){
   const x=adminPlanned()[r.key]; let q=r.qty;
   if(r.qty_ton&&x&&x.ton) q=String(Math.max(0,Math.round((r.qty_ton-x.ton)*1000)/1000));
   const pick=/รับเอง/.test(r.place);
-  return {kind:pick?'pickup':'company', carrier:pick?'รับเอง':'', custName:r.cust, custCode:custMatch(r.cust), dest:r.place, prod:r.prod, qtyText:q, bill:r.bill||'A',
-    co:!!r.co, soNo:r.so, price:r.price, note:r.note, deliverTime:r.time, adminKey:r.key};
+  return {kind:pick?'pickup':'company', carrier:pick?'รับเอง':'', custName:r.cust, custCode:custOfRow(r), dest:r.place, prod:r.prod, qtyText:q, bill:r.bill||'A',
+    co:!!r.co, soNo:r.so, price:r.price, note:r.note, deliverTime:r.time, adminKey:r.key, viaSt:!!(r.st&&custOfSt(r.st))};
 }
 async function addAllAdmin(todo){
   if(!(await askYes('ลงแผนทุกแถว',`สร้างเที่ยวในตารางแผน ${todo.length} เที่ยว (1 แถว = 1 เที่ยว · ยังไม่มีคนขับ) — แบ่งเที่ยว/จัดรถทีหลังได้ · ข้ามแถวที่ยกเลิก/เลื่อนส่ง`,'สร้าง '+todo.length+' เที่ยว'))) return;
@@ -1149,11 +1153,12 @@ function openTrip(j,pre,opt){
      ชื่อในแผนตรงชื่อ/ชื่อเรียก = ผูกให้เลย · ไม่ตรง = เดาจากชื่อ (custGuess) ป้ายส้ม ตรวจก่อนบันทึก · บันทึกแล้วระบบจำชื่อในแผนเป็นชื่อเรียกของรายนั้น */
   const CS=d.customers||[], csBy=c=>CS.find(x=>x.cust_code===c)||null;
   let codeGuess=false;
+  const aRow=t.adminKey?(((d.admin||{}).rows)||[]).find(r=>r.key===t.adminKey)||null:null;   // แถวแผนแอดมินของเที่ยวนี้ (จุดส่ง ST)
   const csTail=c=>(c.dtc_poi_id||'ไม่มีหมุด DTC')+' · '+(c.km!=null&&c.km!==''?'ค่ากลาง '+c.km+' กม.':'ค่ากลางยังไม่มี');
   const drawCode=()=>{ const c=csBy($('tCode').value), el=$('tCodeShow');
     el.className='pchosen'+(c&&codeGuess?' gs':'');
-    el.innerHTML=c?`📌 <b>${esc(c.cust_name)}</b> <span class="sub">${esc(csTail(c))}</span>${codeGuess?' <span class="tag warn">เดาจากชื่อ — ตรวจก่อนบันทึก</span>':''}${ro?'':(codeGuess?'<button class="btn sm pri" type="button" id="tCodeOk" style="margin-left:auto" title="บันทึกชื่อในแผนเป็นชื่อเรียกของลูกค้ารายนี้ ครั้งหน้าผูกให้เลย">✓ ใช่ จำชื่อนี้</button>':'')+'<button class="btn sm" type="button" id="tCodeX"'+(codeGuess?'':' style="margin-left:auto"')+'>ไม่ผูก</button>'}`
-      :'<span class="sub">ยังไม่ผูกลูกค้า — ค้นแล้วเลือกด้านล่าง (ไม่ผูก = คนขับกด "ถึงลูกค้า" เอง · ใบ COA ไม่ติ๊กให้)</span>';
+    el.innerHTML=c?`📌 <b>${esc(c.cust_name)}</b> <span class="sub">${esc(csTail(c))}</span>${aRow&&aRow.st&&c.dtc_poi_id!==aRow.st?` <span class="tag warn">ไม่ตรงจุดส่งในแผน ${esc(aRow.st+' '+(aRow.stn||''))}</span>`:''}${codeGuess?' <span class="tag warn">เดาจากชื่อ — ตรวจก่อนบันทึก</span>':''}${ro?'':(codeGuess?'<button class="btn sm pri" type="button" id="tCodeOk" style="margin-left:auto" title="บันทึกชื่อในแผนเป็นชื่อเรียกของลูกค้ารายนี้ ครั้งหน้าผูกให้เลย">✓ ใช่ จำชื่อนี้</button>':'')+'<button class="btn sm" type="button" id="tCodeX"'+(codeGuess?'':' style="margin-left:auto"')+'>ไม่ผูก</button>'}`
+      :(aRow&&aRow.st&&!custOfSt(aRow.st)?`<span class="tag warn">จุดส่ง ${esc(aRow.st+' '+(aRow.stn||''))} ยังไม่มีในลูกค้า Bulk — เพิ่มที่ ฐานข้อมูล › ลูกค้า Bulk แล้วผูก</span> `:'')+'<span class="sub">ยังไม่ผูกลูกค้า — ค้นแล้วเลือกด้านล่าง (ไม่ผูก = คนขับกด "ถึงลูกค้า" เอง · ใบ COA ไม่ติ๊กให้)</span>';
     if($('tCodeX')) $('tCodeX').onclick=()=>setCode('',false);
     if($('tCodeOk')) $('tCodeOk').onclick=()=>aliasOk(c);   // ✓ 25 พ.ย. ยืนยันชื่อในแผน = ลูกค้ารายนี้ (เก็บเป็นชื่อเรียกทันที ไม่ต้องรอบันทึกเที่ยว)
   };
@@ -1174,7 +1179,8 @@ function openTrip(j,pre,opt){
     L.hidden=false; L.querySelectorAll('[data-cc]').forEach(b=>b.onmousedown=e=>{ e.preventDefault(); setCode(b.dataset.cc,false); }); };
   if($('tCodeQ')){ const Q=$('tCodeQ'); Q.oninput=drawCodeList; Q.onfocus=drawCodeList; Q.onblur=()=>setTimeout(()=>{ const L=$('tCodeList'); if(L) L.hidden=true; },150);
     Q.onkeydown=e=>{ if(e.key==='Escape'){ const L=$('tCodeList'); if(L) L.hidden=true; } }; }
-  if(!$('tCode').value&&!ro&&t.kind!=='pickup'){ const g=custGuess(t.custName); if(g){ $('tCode').value=g.cust_code; codeGuess=true; } }
+  if(!$('tCode').value&&!ro&&t.kind!=='pickup'&&aRow&&aRow.st) $('tCode').value=custOfSt(aRow.st);
+  else if(!$('tCode').value&&!ro&&t.kind!=='pickup'){ const g=custGuess(t.custName); if(g){ $('tCode').value=g.cust_code; codeGuess=true; } }
   drawCode();
   /* 🧾 25 พ.ย. คุณน้อง "รหัสบิลใบ 5 ส่วนต้องขึ้น 2 หลัก" — ช่องบิลโชว์/บันทึกเป็น อักษรบริษัท(ตามชนิดน้ำมัน) + A/B เช่น VA
      เปลี่ยนชนิดน้ำมัน = เปลี่ยนอักษรบริษัทตาม (คงชนิด A/B) · ชนิดน้ำมันไม่อยู่ในฐาน = เหลือตัวเดียว + เตือนส้ม */
@@ -1207,7 +1213,7 @@ function openTrip(j,pre,opt){
       box.innerHTML=r.ok?(PREV_AUTO.length?PREV_AUTO.slice(0,3).map((x,i)=>`${i+1}. <b>${esc(x.prod)}</b> <span class="num">${esc(x.doc_no)}</span>${x.ship_date?' · '+thDate(x.ship_date):''}${x.cust?' · '+esc(x.cust):''}`).join('<br>'):'ไม่พบประวัติของทะเบียน '+esc(r.key||pl)+' — ติ๊ก "แก้เอง" แล้วกรอก หรือเว้นว่างให้เขียนมือ'):esc(r.error||'หาไม่สำเร็จ');
     }catch(e){ box.textContent='หาไม่สำเร็จ'; } },350); };
   $('tPlate').addEventListener('input',prevLoad); prevLoad();
-  const collect=()=>({ id:j?j.id:undefined, kind, adminKey:t.adminKey, custName:$('tCust').value.trim(), custCode:$('tCode').value, dest:$('tDest').value.trim(), prod:$('tProd').value.trim(),
+  const collect=()=>({ id:j?j.id:undefined, kind, adminKey:t.adminKey, viaSt:!!(aRow&&aRow.st&&custOfSt(aRow.st)===$('tCode').value&&$('tCode').value), custName:$('tCust').value.trim(), custCode:$('tCode').value, dest:$('tDest').value.trim(), prod:$('tProd').value.trim(),
     qtyText:$('tQty').value.trim(), bill:$('tBill').value.trim(), roundNo:$('tRound').value, deliverTime:$('tTime').value.trim(), soNo:$('tSo').value.trim(), price:$('tPrice').value.trim(),
     note:$('tNote').value.trim(), co:$('tCo').checked, coClosed:$('tCoC').checked, loaded:$('tLoaded').checked,
     driverCode:kind==='company'?$('tDrv').value:'', carrier:kind==='company'?drvCar($('tDrv').value):$('tCar').value.trim(), driverName:kind==='company'?'':$('tDName').value.trim(), plate:$('tPlate').value.trim(),
@@ -1405,7 +1411,7 @@ function xjExist(rows){
 function xjTrip(x,useDoc){
   const s=x.pick, j=x.j;
   const t={kind:s.kind, carrier:s.kind==='company'?drvCar(s.code):s.carrier||'', driverCode:s.kind==='company'?s.code||'':'', driverName:s.kind==='company'?'':s.name||'', plate:x.plateIn,
-    custName:x.cust, custCode:custMatch(x.cust)||(x.a&&!x.weak?custMatch(x.a.cust):'')||(j&&j.cust_code)||'', dest:x.place, prod:x.prodIn||x.prod, qtyText:x.qty, bill:x.bill||'A',
+    custName:x.cust, custCode:(x.a&&!x.weak&&custOfSt(x.a.st))||custMatch(x.cust)||(x.a&&!x.weak?custMatch(x.a.cust):'')||(j&&j.cust_code)||'', dest:x.place, prod:x.prodIn||x.prod, qtyText:x.qty, bill:x.bill||'A',
     co:x.co, coClosed:x.coc||!!(j&&j.co_closed), loaded:x.loaded||!!(j&&j.loaded), deliverTime:x.time, note:[x.note, x.prodIn&&nrm(x.prodIn)!==nrm(x.prod)?'สินค้าตามไฟล์: '+x.prod:''].filter(Boolean).join(' · '), roundNo:x.round, soNo:x.so.trim(), price:x.price,
     adminKey:x.a?x.a.key:(j&&j.admin_key)||''};
   if(j) t.id=j.id;
@@ -2442,6 +2448,7 @@ function prodOf(name){
   const ps=DATA&&DATA.products;
   if(PD_SRC!==ps||!PD_IX){ PD_IX={}; PD_GX={}; (ps||[]).forEach(p=>{ if(p.active===false) return; [p.name,...(p.aliases||[])].forEach(n=>{ const k=nrm(n); if(k&&!PD_IX[k]) PD_IX[k]=p; const k2=k.replace(/#/g,''); if(k2&&!PD_IX[k2]) PD_IX[k2]=p; }); }); PD_SRC=ps; }
   const k=nrm(name); if(!k) return null; const x=PD_IX[k]||PD_IX[k.replace(/#/g,'')]; if(x) return x;
+  const c0=String(name).split(' + '); if(c0.length>1) return prodOf(c0[0]);   /* 📦 10 ธ.ค. เที่ยวรวมหลายสินค้า (ขอรถ PK) "ก + ข" → บิล/บริษัทตามสินค้าตัวแรก */
   return k in PD_GX?PD_GX[k]:(PD_GX[k]=prodGuess(String(name)));
 }
 /* 🔎 25 พ.ย. คุณน้อง "บิลต้องขึ้นตามสินค้า 2 หลัก" — ชื่อในแผนแอดมินยาวกว่าในฐาน (น้ำมันปาล์มโอเลอีน OL · ไขมันปาล์ม (RBD.PS) · Milk Fat 02)

@@ -17,6 +17,7 @@
   const dTH = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return E(d); const t = new Date(+m[1], +m[2] - 1, +m[3]); return DOW[t.getDay()] + ' ' + (+m[3]) + ' ' + MON[+m[2] - 1]; };
   const today = () => { const t = new Date(Date.now() + 7 * 3600e3); return t.toISOString().slice(0, 10); };
   const qty = r => (r.qty != null && r.qty !== '' ? Number(r.qty).toLocaleString('en-US', { maximumFractionDigits: 3 }) : '') + (r.unit ? ' ' + r.unit : '');
+  const its = r => Array.isArray(r.items) && r.items.length > 1 ? r.items : null;   // 📦 10 ธ.ค. หลายสินค้า ที่ส่งเดียว = คำขอเดียว รถคันเดียว (Edge pk-hub รวมให้)
   const at = s => { if (!s) return ''; const t = new Date(s); return t.getDate() + ' ' + MON[t.getMonth()] + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); };
 
   const css = `
@@ -44,6 +45,9 @@
 .hbp .st.no{background:var(--surface2);color:var(--muted);font-family:inherit;font-weight:600}
 .hbp small{color:var(--muted);font-size:12px;flex-basis:100%}
 .hbc .dv{font-size:13.5px;background:var(--surface2);border-radius:9px;padding:7px 10px}
+.hbi{border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:13.5px;display:flex;flex-direction:column;gap:3px}
+.hbi em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
+.hbi div{display:flex;justify-content:space-between;gap:10px}.hbi b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .hbf{display:grid;grid-template-columns:1fr 130px;gap:6px;margin-top:4px}
 .hbf select,.hbf input{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);min-width:0}
 .hbf .w{grid-column:1/-1}
@@ -133,8 +137,9 @@
       + '<div class="hbw"><span class="d">ส่ง ' + dTH(r.ship_date) + (r.ship_date === today() ? ' · วันนี้' : r.ship_date < today() ? ' · เลยแล้ว' : '') + '</span>' + (tm.t ? '<span class="t">' + E(tm.t) + '</span>' : '') + (r.load_date ? '<span class="l">โหลด ' + dTH(r.load_date) + '</span>' : '') + '</div>'
       + '<div class="h"><div><div class="n">' + E(r.company) + '</div><div class="hbp">' + E(r.place || '—')
       + (r.dtc_id ? ' <span class="st" title="รหัสสถานที่ DTC GPS">' + E(r.dtc_id) + '</span>' + (r.dtc_name ? '<small>' + E(r.dtc_name) + '</small>' : '') : ' <span class="st no" title="ยังไม่ได้จับคู่สถานที่ใน DTC">ไม่มี ST</span>') + '</div></div>'
-      + '<div style="text-align:right"><div class="q">' + E(qty(r)) + '</div><span class="ch ' + E(r.status) + '">' + ST[r.status] + '</span></div></div>'
-      + '<div class="s">' + E(r.product || '') + (r.bill ? ' · บิล ' + E(r.bill) : '') + (r.co_no ? ' · CO ' + E(r.co_no) : '') + '</div>'
+      + '<div style="text-align:right"><div class="q">' + (its(r) ? its(r).length + ' สินค้า' : E(qty(r))) + '</div><span class="ch ' + E(r.status) + '">' + ST[r.status] + '</span></div></div>'
+      + (its(r) ? '<div class="hbi"><em>รวมรถคันเดียว</em>' + its(r).map(x => '<div><span>' + E(x.product || '') + '</span><b>' + E(qty(x)) + '</b></div>').join('') + '</div>' : '')
+      + '<div class="s">' + (its(r) ? (r.ref ? 'อ้างอิง ' + E(r.ref) : '') : E(r.product || '')) + (r.bill ? ' · บิล ' + E(r.bill) : '') + (r.co_no ? ' · CO ' + E(r.co_no) : '') + '</div>'
       + tm.notes.map(t => '<div class="nt">📝 ' + E(t) + '</div>').join('')
       + '<div class="s">ขอโดย ' + E(r.req_by || '-') + ' · ' + at(r.req_at) + '</div>';
     if (r.status === 'ok') h += '<div class="dv">🚚 <b>' + E(r.driver_name) + '</b> · ' + E(r.plate) + (r.pk_note ? ' · ' + E(r.pk_note) : '') + '<br><span class="s">ยืนยันโดย ' + E(r.by_name || '') + ' · ' + at(r.by_at) + (r.bulk_job_id ? ' · ลงหน้าจัดรถ Bulk แล้ว' : ' · ⚠️ ยังไม่ลงหน้าจัดรถ Bulk') + '</span></div>';
