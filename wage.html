@@ -133,6 +133,23 @@
   .dcbox .dcmiss{margin-top:6px;padding:7px 10px;border-radius:9px;background:var(--card);border:1px dashed var(--danger)}
   .dcbox .dcmiss ul{margin:3px 0 0;padding-left:18px;columns:2;column-gap:18px}
   @media(max-width:520px){.dcbox .dcmiss ul{columns:1}}
+  /* ⛽ 11 ธ.ค. กล่องเทียบน้ำมัน (ในระบบ / แอปปั๊ม / บิล / รูปมิเตอร์) */
+  .fcbox{border:1px solid var(--line2);background:var(--card);border-radius:12px;padding:11px 13px;margin:8px 0 12px;font-size:12.5px;line-height:1.55;color:var(--txt)}
+  .fcbox.red{border:1.5px solid var(--danger);background:var(--danger1)}
+  .fcbox.yellow{border-color:var(--warn2);background:var(--warn1)}
+  .fcbox .h{font-weight:700;font-size:13.5px}
+  .fcbox.red .h{color:var(--danger)} .fcbox.yellow .h{color:var(--warn)}
+  .fcbox .sub,.fcbox .nt{color:var(--txt2);font-size:12px}
+  .fcbox .tw{overflow-x:auto;margin:8px 0 6px}
+  .fcbox table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .fcbox th,.fcbox td{padding:5px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line2);background:none;position:static}
+  .fcbox th{font-weight:500;font-size:11.5px;color:var(--txt2)}
+  .fcbox th:first-child,.fcbox td:first-child{text-align:left;padding-left:0;color:var(--txt2)}
+  .fcbox tr:last-child td{border-bottom:0}
+  .fcbox .s-ok{color:var(--primary);font-weight:600} .fcbox .s-yellow{color:var(--warn);font-weight:700} .fcbox .s-red{color:var(--danger);font-weight:700}
+  .fcbox .bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .fcbox .bt .btn{padding:6px 12px;font-size:12.5px;text-decoration:none}
+  @media(max-width:520px){.fcbox{padding:10px}.fcbox table{font-size:11.5px}.fcbox th{font-size:10.5px}.fcbox th,.fcbox td{padding:5px 3px}}
   .farmchip{display:inline-block;white-space:nowrap;font-size:11px;font-weight:500;color:var(--txt2);background:var(--card);border:1px solid var(--line2);border-radius:999px;padding:0 7px;margin-top:3px}
   .used{font-size:11px;color:var(--pri2);font-weight:600}
   .wg{font-weight:600;font-size:14px;white-space:nowrap}
@@ -449,7 +466,7 @@ async function loadReport(){
   // driver options (คงค่าเดิม)
   const cur=$('driver').value, ds=[...new Set(ROWS.map(r=>r.driver).filter(Boolean))];
   $('driver').innerHTML='<option value="">คนขับทุกคน</option>'+ds.map(d=>`<option${d===cur?' selected':''}>${d}</option>`).join('');
-  applyView();
+  applyView(); loadFuelFlags();
   if(DEEP_ORDER){const o=DEEP_ORDER;DEEP_ORDER='';setTimeout(()=>openDetail(o),300);}   // 📋 ลิงก์จากการ์ด LINE
   waAfterLoad();
 }
@@ -464,7 +481,7 @@ const _gkey=r=>placeOf(r.garden,r.dest,' · ')||'—';
 
 /* ═════ 🎛️ หน้าตาใหม่ 17 พ.ย. 2569 (dashboard-motion) — ตัวเลขมิเตอร์ · แถบสัดส่วน · การ์ดเรื่องที่ต้องลงมือ · ตัวกรองคนขับ/ยังไม่จ่าย ═════
  * ยอดทุกตัวคิดจาก ROWS ชุดเดียวกับตาราง (ไม่ดึงข้อมูลเพิ่ม) · เปิดหน้าครั้งแรกเล่นแอนิเมชันครั้งเดียว · โหลดรอบถัดไปเลขหมุนจากค่าเดิม */
-let ACTIVE_DRV='', ONLY_UNPAID=false, ONLY_DC=false, SUM_TAB='dest', PLAYED=false;
+let ACTIVE_DRV='', ONLY_UNPAID=false, ONLY_DC=false, ONLY_FUEL=false, FUEL_FLAGS=new Map(), SUM_TAB='dest', PLAYED=false;
 let JOB_F='';   // 📦 8 ธ.ค. กรองประเภทงาน (กลุ่มไร่/Bulk): '' ทั้งหมด · 'pk' งาน Packing ใช้รถไร่ (r.pkr) · 'other' งานกลุ่มเอง
 const jobLbl=f=>f==='pk'?'งาน Packing':f==='other'?'งาน'+(window.WAGE_GROUP==='Bulk'?' Bulk':'ไร่'):'';
 function renderJobChips(rows){
@@ -531,6 +548,7 @@ function applyView(){
   const base=searchRows.filter(r=>(!ACTIVE_DEST||_gkey(r)===ACTIVE_DEST)&&(!ACTIVE_DRV||(r.driver||'—')===ACTIVE_DRV));
   VIEW=ONLY_UNPAID?base.filter(r=>!r.locked&&!r.paidBy):base;
   if(ONLY_DC) VIEW=VIEW.filter(dcPending);   // 🔒 3 ธ.ค. เฉพาะที่ DEV ปิดแทน ยังไม่ตรวจ
+  if(ONLY_FUEL) VIEW=VIEW.filter(fcPending);   // ⛽ 11 ธ.ค. เฉพาะที่น้ำมันไม่ตรงบิล/มิเตอร์
   renderTable(VIEW);
   renderKpis();
   renderAttn(base);
@@ -574,6 +592,10 @@ function renderAttn(base){
     const nw=dcs.filter(r=>r.noWage).length;
     h+='<div class="ac w dc"><span class="ib">'+SV(0,IC.lock)+'</span><div><p class="t">ปิดงานไม่สำเร็จ '+dcs.length+' เที่ยว · รอตรวจ</p><p class="s">คนขับปิดเองไม่ได้ DEV ปิดแทน'+(nw?' · คิดค่าแรงไม่ได้ '+nw:'')+' · เปิดดูแล้วกด "ตรวจแล้ว"</p></div><button type="button" class="btn ghost" aria-pressed="'+ONLY_DC+'" onclick="ONLY_DC=!ONLY_DC;applyView()">'+(ONLY_DC?'แสดงทั้งหมด':'กรองเฉพาะ')+'</button></div>';
   }
+  // ⛽ 11 ธ.ค. ลิตร/ราคา/มิเตอร์ ไม่ตรงกับรูปบิลหรือรูปมิเตอร์ → แดงจนกด "ตรวจแล้ว" (กติกาอยู่ view v_fuel_check)
+  const fcs=base.filter(fcPending);
+  if(fcs.length||ONLY_FUEL)
+    h+='<div class="ac w dc"><span class="ib">'+SV(0,IC.fuel)+'</span><div><p class="t">น้ำมันไม่ตรง '+fcs.length+' เที่ยว · รอตรวจ</p><p class="s">ตัวเลขในระบบไม่ตรงกับรูปบิลหรือรูปมิเตอร์ · เปิดดูแล้วกด "ตรวจแล้ว"</p></div><button type="button" class="btn ghost" aria-pressed="'+ONLY_FUEL+'" onclick="ONLY_FUEL=!ONLY_FUEL;applyView()">'+(ONLY_FUEL?'แสดงทั้งหมด':'กรองเฉพาะ')+'</button></div>';
   const s=waScan();
   if(s.ids.size){
     const bits=[]; if(s.miss.length)bits.push('ยังไม่มีระยะ '+s.miss.length); if(s.km.length)bits.push('วิ่งเกินค่ากลาง 5% '+s.km.length); if(s.fuel.length)bits.push('น้ำมันเกินเกณฑ์ 5% '+s.fuel.length);
@@ -727,7 +749,7 @@ async function ackDevClose(orderId,ack,btn){
 }
 function renderTable(rows){
   SHOW_EXP=window.WAGE_GROUP==='Packing';
-  if(!rows.length){$('tbl').innerHTML='<div class="msg">'+((SEARCH||ACTIVE_DEST||ACTIVE_DRV||ONLY_UNPAID||ONLY_DC||JOB_F)?'ไม่มีเที่ยวที่ตรงเงื่อนไข':'ไม่มีเที่ยวในช่วงที่เลือก')+'</div>';return;}
+  if(!rows.length){$('tbl').innerHTML='<div class="msg">'+((SEARCH||ACTIVE_DEST||ACTIVE_DRV||ONLY_UNPAID||ONLY_DC||ONLY_FUEL||JOB_F)?'ไม่มีเที่ยวที่ตรงเงื่อนไข':'ไม่มีเที่ยวในช่วงที่เลือก')+'</div>';return;}
   const n1=v=>{v=Number(v||0);return v?v.toLocaleString('th-TH',{maximumFractionDigits:1}):'—';};
   const n2=v=>{v=Number(v||0);return v?v.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';};
   // 17 พ.ย. เรียงวันล่าสุดก่อน + แถวคั่นรายวัน (เรียงเฉพาะตอนแสดง · VIEW/รายงานไม่เปลี่ยน)
@@ -744,7 +766,7 @@ function renderTable(rows){
     const kmpl=(Number(r.liters)>0&&Number(r.distActual)>0)?(Number(r.distActual)/Number(r.liters)):0;
     const vt=r.model?('รุ่น '+r.model+(r.vehicleType?' · '+r.vehicleType:'')):(r.vehicleType||'');
     const cls=r.paidBy?' paidby':(r.pkr?' pkr':'');
-    const tag=(r.paidBy?`<div><span class="farmchip">จ่ายที่${_escS(r.paidBy)}</span></div>`:(r.pkr?'<div><span class="pkchip">Packing · ใช้รถไร่</span></div>':''))+dcChip(r);
+    const tag=(r.paidBy?`<div><span class="farmchip">จ่ายที่${_escS(r.paidBy)}</span></div>`:(r.pkr?'<div><span class="pkchip">Packing · ใช้รถไร่</span></div>':''))+dcChip(r)+fcChip(r);
     const c=+r.distCentral||0, a=+r.distActual||0, used=usedCentral(r), df=a-c;
     const distCell=`<div class="tn">${n1(used?c:a)}</div><div class="m">${c>0?(used?'<span class="used">ค่ากลาง</span>':'<span class="used">ระยะจริง</span>')+(used?(a>0?' · จริง '+n1(a)+` <span style="color:${Math.abs(df)>c*0.1?'var(--danger)':'var(--txt2)'}">${df>=0?'+':''}${df.toLocaleString('th-TH',{maximumFractionDigits:1})}</span>`:''):' · กลาง '+n1(c)):'ยังไม่มีค่ากลาง'}</div>`;
     const P=wageParts(r);
@@ -920,15 +942,15 @@ function fmtD(iso){if(!iso)return'—';const p=iso.split('-');return p[2]+'-'+p[
  *   ① ค่าที่บันทึกไว้ + ต้นทุนบริษัท + ข้อมูลดิบ จาก Supabase (wage-stored · <1 วิ) → ครบทั้งลิ้นชัก
  *   ② "เทียบกับตั้งค่าปัจจุบัน" = GAS getWageMonitor คิดสด (15-60 วิ) → กดปุ่มเมื่อต้องการ (ไม่ยิงทุกครั้งที่เปิด = ประหยัดโควต้า GAS)
  *   ยังไม่เคยบันทึกค่าแรง / Supabase ไม่ตอบ → คิดสดที่ GAS อัตโนมัติแบบเดิม */
-let DR_SEQ=0, DR_ZONES=null, DR_DEST=null, DR_GPS=null, DR_BILL=null, DR_ODO=null;   // DR_ODO = 🟠 เริ่มงานล่าช้า/เลขไมล์ DTC/ดุมเทียบ DTC (24 พ.ย.)   // DR_ZONES = ตาราง⑬ ของเที่ยวที่เปิดอยู่ (จาก wage-stored) ไว้อธิบายเลท · DR_DEST = ปลายทาง+ประวัติแก้หมุด · DR_GPS = จุดจอดจาก GPS (Promise/ผล) · DR_BILL = เลขบิลน้ำมันที่ระบบอ่านจากรูป (12 พ.ย.)
+let DR_SEQ=0, DR_ZONES=null, DR_DEST=null, DR_GPS=null, DR_BILL=null, DR_FUEL=null, DR_ODO=null;   // DR_FUEL = ⛽ เทียบน้ำมัน (11 ธ.ค.) · DR_ODO = 🟠 เริ่มงานล่าช้า/เลขไมล์ DTC/ดุมเทียบ DTC (24 พ.ย.)   // DR_ZONES = ตาราง⑬ ของเที่ยวที่เปิดอยู่ (จาก wage-stored) ไว้อธิบายเลท · DR_DEST = ปลายทาง+ประวัติแก้หมุด · DR_GPS = จุดจอดจาก GPS (Promise/ผล) · DR_BILL = เลขบิลน้ำมันที่ระบบอ่านจากรูป (12 พ.ย.)
 async function openDetail(orderId){
-  const seq=++DR_SEQ; DR_ZONES=null; DR_DEST=null; DR_GPS=null; DR_BILL=null; DR_ODO=null;
+  const seq=++DR_SEQ; DR_ZONES=null; DR_DEST=null; DR_GPS=null; DR_BILL=null; DR_FUEL=null; DR_ODO=null;
   $('ov').classList.add('on');$('dr').classList.add('on');$('dr').scrollTop=0;$('drOid').textContent=orderId;
   $('drBody').innerHTML='<div class="dload" role="status" aria-live="polite"><span class="dring" aria-hidden="true"></span><span class="dltx">กำลังโหลดค่าเที่ยว</span></div>';
   try{
     const q=await api({action:'getWageStored',userId:MY_UID,orderId});
     if(seq!==DR_SEQ)return;
-    DR_DEST=q&&q.destInfo||null; DR_BILL=q&&q.fuelBill||null; DR_ODO=q&&q.odo||null;
+    DR_DEST=q&&q.destInfo||null; DR_BILL=q&&q.fuelBill||null; DR_FUEL=q&&q.fuelCheck||null; DR_ODO=q&&q.odo||null;
     if(q&&q.ok&&q.stored&&q.stored.snapshot){
       DR_ZONES=q.zones||null; q.stored.settingsAt=q.settingsAt||'';
       renderDetail(orderId,{wage:q.info||{},stored:q.stored,cost:q.cost||null,raw:q.raw},true); return;
@@ -1128,6 +1150,7 @@ function renderDetail(orderId,res,pending){
   // 🧾 8 ธ.ค. ใบชั่งออก (งาน PK ทุกกลุ่ม) — ดึงตอนเปิดลิ้นชัก (loadPkSlip หลังวาด)
   const isPk=/^ORD-PK-/.test(orderId)||!!rr.pkr||window.WAGE_GROUP==='Packing';
   if(isPk)h+='<div class="dpad" id="pkSlipBox" data-order="'+_escS(orderId)+'"><div class="pkslip none">🧾 กำลังโหลดใบชั่งออก…</div></div>';
+  if(fcPos()==='mid'){const fb=fuelBox();if(fb)h+='<div class="dpad">'+fb+'</div>';}   // ⛽ 11 ธ.ค. มีข้อมูลปั๊ม/ต่างเล็กน้อย = เห็นเลยไม่ต้องกางหัวข้อ
   // ① ค่าวิ่งตามขา
   let b='';
   // 🆕 2026-11-05 รูทหลายจุด: โชว์ชื่อช่วง + ชนิดรถรายขา (เดี่ยว = 10 ล้อ)
@@ -1175,7 +1198,7 @@ function renderDetail(orderId,res,pending){
     h+=sec(IC.clip,'ข้อมูลที่คนขับกรอก','<span class="m">'+(nPh?nPh+' รูป':'ตรวจสอบ')+'</span>',renderRaw(res.raw,row),false);
   }
   h+='<div class="dfoot"><a class="btn ghost" href="replay.html?order='+encodeURIComponent(orderId)+'" target="_blank" rel="noopener">'+SV(0,IC.map)+'ย้อนเส้นทาง GPS</a></div>';
-  $('drBody').innerHTML=dcBox(orderId)+h;
+  $('drBody').innerHTML=dcBox(orderId)+(fcPos()==='top'?fuelBox():'')+h;
   // แถบสัดส่วนยืด + เลขหมุนทุกครั้งที่เปิดเที่ยว (เฉพาะในลิ้นชัก)
   const hero=$('drBody').querySelector('.dhero'); void hero.offsetWidth; hero.classList.add('on'); odo($('dNet'),w.wage);
   if(isPk)loadPkSlip(orderId);
@@ -1259,6 +1282,7 @@ function renderRaw(raw,row){
   }
   const rest=Object.keys(raw).filter(k=>!SKIP[k]&&!used[k]&&!isUrl(raw[k]));
   if(rest.length){h+=SEC('📝 อื่นๆ','#64748b');rest.forEach(k=>{used[k]=1;h+=row(k,fmtN(raw[k]));});}
+  if(fcPos()==='raw')h+=fuelBox();
   const photos=Object.keys(raw).filter(k=>!SKIP[k]&&isUrl(raw[k]));
   // ⚠️ 12 พ.ย. กรอกลิตรน้ำมันโรงงานแต่ไม่มีรูปบิล → แอดมินตามคนขับ (ฟอร์มคนขับบังคับรูปตั้งแต่ 12 พ.ย.)
   const fLit=parseFloat(String(raw['ลิตรน้ำมัน(โรงงาน)']==null?'':raw['ลิตรน้ำมัน(โรงงาน)']).replace(/,/g,''));
@@ -1280,6 +1304,71 @@ function fuelBillRow(){
     v='<b style="font-family:ui-monospace,monospace;letter-spacing:.04em;color:var(--txt)">'+e(b.no)+'</b>'+(b.note?' <span style="color:var(--txt2);font-size:11px">('+e(b.note)+')</span>':'');
   }else v='<span style="color:#b45309">อ่านเลขบิลไม่ได้'+(b.note?' · '+e(b.note):'')+'</span>';
   return `<div class="drow" title="ระบบอ่านจากรูปอัตโนมัติ${b.at?' · '+e(new Date(b.at).toLocaleString('th-TH')):''}"><span class="l">🧾 เลขบิลน้ำมัน (โรงงาน)</span><span>${v}</span></div>`;
+}
+/* ═════ ⛽ 11 ธ.ค. เทียบน้ำมัน: ในระบบ / แอปปั๊มส่งมา / อ่านจากบิล / อ่านจากรูปมิเตอร์ ═════
+ * คุณน้อง: แค่เตือน ไม่แก้ราคาเอง (แอดมินกดเอง) · ป้ายแดงหน้านี้อย่างเดียว ไม่ส่ง LINE · ต่างเกิน 1 ลิตร = แดง ไม่เกิน 1 = เหลือง
+ * ค่า + กติกาแดง/เหลืองมาจาก view v_fuel_check (Edge wage-stored / fuel-bill) หน้านี้แค่วาด */
+const FUEL_EDGE='https://abihhdjcrbvwlkzwvjio.supabase.co/functions/v1/fuel-bill';
+const fcPending=r=>FUEL_FLAGS.has(r.orderId);
+async function loadFuelFlags(){
+  try{
+    const d=await fetch(FUEL_EDGE+'?action=flags&userId='+encodeURIComponent(MY_UID)).then(x=>x.json());
+    if(!d||!d.ok)return;
+    const key=m=>[...m].map(x=>x[0]+x[1]).sort().join('|'), old=key(FUEL_FLAGS);
+    FUEL_FLAGS=new Map((d.rows||[]).map(x=>[x.o,(x.why||[]).join(' · ')]));
+    if(key(FUEL_FLAGS)!==old)applyView();
+  }catch(_){}   // โหลดไม่ได้ = ไม่มีป้าย หน้าใช้ต่อได้ปกติ
+}
+function fcChip(r){
+  const w=FUEL_FLAGS.get(r.orderId); if(w==null)return '';
+  return '<div><span class="dcchip" title="ตัวเลขในระบบไม่ตรงกับรูปบิลหรือรูปมิเตอร์ · กดเปิดดู">น้ำมันไม่ตรง · '+_escS(w)+'</span></div>';
+}
+// ที่วางกล่อง: แดงยังไม่ตรวจ = บนสุด · มีข้อมูลปั๊มหรือต่างเล็กน้อย = ใต้ตัวเลขหลัก · บิลตรงปกติ = ในหัวข้อ "ข้อมูลที่คนขับกรอก"
+const fcPos=()=>!DR_FUEL?'':DR_FUEL.level==='red'&&!DR_FUEL.ack?'top':DR_FUEL.ref||DR_FUEL.level==='red'||DR_FUEL.level==='yellow'?'mid':'raw';
+function fuelBox(){
+  const c=DR_FUEL; if(!c)return '';
+  const pump=!!c.ref, hasBill=[c.bill_l,c.bill_p,c.bill_ms,c.bill_me].some(v=>v!=null);
+  if(!pump&&!hasBill)return '';
+  const L=v=>v==null?'–':Number(v).toLocaleString('th-TH',{maximumFractionDigits:2}), B=v=>v==null?'–':Number(v).toFixed(2), M=v=>v==null?'–':String(Number(v));
+  const far=(a,xs)=>a==null?0:Math.max(0,...xs.filter(v=>v!=null).map(v=>Math.abs(v-a)));
+  const st=(s,d,f)=>s==='red'?'<span class="s-red">ไม่ตรง '+f(d)+'</span>':s==='yellow'?'<span class="s-yellow">ต่าง '+f(d)+'</span>':s==='ok'?'<span class="s-ok">✓ ตรง</span>':'';
+  const tr=(l,job,p,b,ph,s)=>'<tr><td>'+l+'</td><td>'+job+'</td>'+(pump?'<td>'+p+'</td>':'')+'<td>'+b+'</td>'+(pump?'<td>'+ph+'</td>':'')+'<td>'+s+'</td></tr>';
+  const lv=c.ack?'':(c.level==='red'?'red':c.level==='yellow'?'yellow':'');
+  let h='<div class="fcbox '+lv+'" id="fcBox"><div class="h">⛽ '+(pump?'ข้อมูลจากปั๊ม':'เทียบกับบิลน้ำมัน')+(lv==='red'?' — ตัวเลขไม่ตรง':lv==='yellow'?' — ต่างเล็กน้อย':'')+'</div>';
+  if(pump)h+='<div class="sub">'+_escS([c.ref,c.pump_id,c.filled_at?dcAt(c.filled_at):''].filter(Boolean).join(' · '))+'</div>';
+  h+='<div class="tw"><table><thead><tr><th></th><th>ในระบบ</th>'+(pump?'<th>แอปปั๊ม</th>':'')+'<th>บิล</th>'+(pump?'<th>รูปมิเตอร์</th>':'')+'<th></th></tr></thead><tbody>'
+    +tr('ลิตร',L(c.job_l),L(c.pump_l),L(c.bill_l),L(c.photo_l),st(c.st_l,far(c.job_l,[c.pump_l,c.bill_l,c.photo_l]),L))
+    +tr('ราคา/ลิตร',B(c.job_p),B(c.pump_p),B(c.bill_p),'–',st(c.st_p,far(c.job_p,[c.bill_p]),B))
+    +tr('มิเตอร์ก่อน','–',M(c.pump_ms),M(c.bill_ms),M(c.photo_ms),st(c.st_ms,far(c.pump_ms,[c.bill_ms,c.photo_ms]),L))
+    +tr('มิเตอร์หลัง','–',M(c.pump_me),M(c.bill_me),M(c.photo_me),st(c.st_me,far(c.pump_me,[c.bill_me,c.photo_me]),L))+'</tbody></table></div>';
+  const nt=[];
+  if(c.bill_wait||c.photo_wait)nt.push('⏳ รอระบบอ่าน'+(c.bill_wait?'รูปบิล':'')+(c.bill_wait&&c.photo_wait?'และ':'')+(c.photo_wait?'รูปมิเตอร์':''));
+  if(c.bill_odd)nt.push('⚠️ ตัวเลขบนบิลขัดกันเอง (มิเตอร์หลัง − ก่อน ไม่เท่ากับลิตร) อาจอ่านลายมือผิด ดูรูปบิลก่อน');
+  if(pump&&c.pump_p!=null&&c.job_p!=null&&c.st_p!=='red'&&Math.abs(c.pump_p-c.job_p)>0.004)nt.push('แอปปั๊มส่งราคา '+B(c.pump_p)+' แต่งานนี้ใช้ '+B(c.job_p)+(c.st_p==='ok'?' ตามบิลแล้ว':''));
+  if(c.ps_note&&c.photo_ms==null)nt.push('รูปมิเตอร์ก่อน: '+c.ps_note);
+  if(c.pe_note&&c.photo_me==null)nt.push('รูปมิเตอร์หลัง: '+c.pe_note);
+  if(lv==='red')nt.push('ระบบอ่านจากรูปและลายมือ อาจอ่านผิดได้ เปิดรูปดูก่อนกด');
+  h+=nt.map(t=>'<div class="nt">'+_escS(t)+'</div>').join('');
+  const link=(u,t)=>/^https?:\/\//.test(String(u||''))?'<a class="btn ghost" target="_blank" rel="noopener" href="'+_escS(u)+'">'+t+' ↗</a>':'';
+  h+='<div class="bt">'+link(c.ps_url,'รูปมิเตอร์ก่อน')+link(c.pe_url,'รูปมิเตอร์หลัง')+link(c.bill_url,'รูปบิล')+'</div>';
+  if(c.level==='red'){
+    h+=c.ack?'<div style="margin-top:8px">✓ ตรวจแล้วโดย <b>'+_escS(c.ack.by||'')+'</b> · '+_escS(dcAt(c.ack.at))+'</div><div class="bt"><button type="button" class="btn ghost" onclick="fuelAct(\'ack\',false,this)">ยกเลิกตรวจ</button></div>'
+      :'<div class="bt">'+(c.st_p==='red'?'<button type="button" class="btn" onclick="fuelAct(\'price\',true,this)">ใช้ราคาตามบิล '+B(c.bill_p)+'</button>':'')+'<button type="button" class="btn'+(c.st_p==='red'?' ghost':'')+'" onclick="fuelAct(\'ack\',true,this)">'+SV(0,IC.check)+'ตรวจแล้ว</button></div>';
+  }
+  return h+'</div>';
+}
+async function fuelAct(what,on,btn){
+  const c=DR_FUEL; if(!c)return;
+  const id=c.order_id, body=what==='price'?{action:'useBillPrice',from:Number(c.job_p),to:Number(c.bill_p)}:{action:'ackFuel',ack:on};
+  if(what==='price'&&!(await uiConfirm({title:'ใช้ราคาตามบิล '+Number(c.bill_p).toFixed(2)+' บาท/ลิตร?',msg:id+'\nเปลี่ยนจาก '+Number(c.job_p).toFixed(2)+' เป็น '+Number(c.bill_p).toFixed(2)+'\nค่าแรงไม่เปลี่ยน เปลี่ยนเฉพาะต้นทุนน้ำมันของเที่ยว',okText:'ใช้ราคาตามบิล',icon:'⛽'})))return;
+  const old=btn.innerHTML; btn.disabled=true; btn.textContent='กำลังบันทึก…';
+  let d=null;
+  try{ d=await fetch(FUEL_EDGE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign(body,{userId:MY_UID,orderId:id}))}).then(x=>x.json()); }catch(_){}
+  if(!d||!d.ok){ btn.disabled=false; btn.innerHTML=old; uiAlert('❌ '+((d&&d.error)||'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')); return; }
+  if(d.check&&(d.check.level!=='red'||d.check.ack)){FUEL_FLAGS.delete(id);applyView();} else loadFuelFlags();
+  if(!DR_FUEL||DR_FUEL.order_id!==id)return;   // เปิดเที่ยวอื่นไปแล้ว
+  if(what==='price'){openDetail(id);return;}   // ราคาเปลี่ยน → ต้นทุนในลิ้นชักต้องโหลดใหม่
+  DR_FUEL=d.check; const bx=$('fcBox'); if(bx)bx.outerHTML=fuelBox();
 }
 function closeDr(){$('ov').classList.remove('on');$('dr').classList.remove('on');if(WA_BACK){WA_BACK=false;waOpen();}}
 $('ov').onclick=closeDr;
@@ -1517,7 +1606,7 @@ async function pickGroup(k){
   renderSeg(); hdrSub();
   const u=$('upf'); if(u)$('mainBar').appendChild(u);   // 👤 ปุ่มโปรไฟล์ย้ายมาหัวหน้าหลัก
   setTimeout(wrapOn,2500);   // กันพลาด: ข้อมูลยังไม่มา ก็ยังเห็นหัว/การ์ด
-  if(changed||!ROWS.length){ ROWS=[]; VIEW=[]; ACTIVE_DEST=''; ACTIVE_DRV=''; ONLY_UNPAID=false; ONLY_DC=false; JOB_F=''; $('driver').value=''; loadReport(); }
+  if(changed||!ROWS.length){ ROWS=[]; VIEW=[]; ACTIVE_DEST=''; ACTIVE_DRV=''; ONLY_UNPAID=false; ONLY_DC=false; ONLY_FUEL=false; JOB_F=''; $('driver').value=''; loadReport(); }
 }
 /* สวิตช์กลุ่ม ไร่/Bulk/Packing บนหัว · กลุ่มที่ไม่มีสิทธิ์ = จาง กดไม่ได้ · กดกลุ่มอื่น = ขอ PIN แล้วโหลดใหม่ (เหมือนหน้าเลือกกลุ่ม) */
 function renderSeg(){
