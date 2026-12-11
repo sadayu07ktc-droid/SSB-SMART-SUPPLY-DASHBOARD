@@ -151,10 +151,17 @@ main{padding-block:14px 190px}   /* เผื่อ FAB Pending ยี่ปั�
 .ypa label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);min-width:0}
 /* 25 พ.ย. คุณน้อง "ทำสีตรงจุดส่ง ทะเบียน คอลัมน์ที่ต้องกรอกให้ชัดเจนหน่อย" · ว่าง = ส้ม "ต้องกรอก" · จุดส่งไม่มีค่ากลาง = ขอบส้มประ */
 .ypa .yplt{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+/* 🔎 ช่องพิมพ์ค้นหา (comboSel) */
+.cbx{display:block;position:relative;min-width:0}.cbx>.in{padding-right:30px;text-overflow:ellipsis}
+.cbx::after{content:'';position:absolute;right:13px;top:50%;width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.cbl{position:fixed;z-index:310;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -16px rgba(0,0,0,.45);padding:4px}
+.cbl>div{padding:9px 10px;border-radius:8px;font-size:14px;line-height:1.35;cursor:pointer}.cbl>div span{display:block;font-size:12px;color:var(--muted)}
+.cbl>div:hover{background:var(--surface2)}.cbl>div[aria-selected=true]{background:color-mix(in srgb,var(--brand) 14%,var(--surface))}.cbl .no{color:var(--muted);cursor:default}
 .ypa .ypreq{display:none;font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;color:var(--warn);background:var(--warnbg)}
 .ypa label.ypneed .yplt{color:var(--warn);font-weight:700}
 .ypa label.ypneed .ypreq.need{display:inline-block}
 .ypa label.ypneed>.in,.ypa label.ypneed .ypds>.in{border:2px solid var(--warn);background:var(--warnbg)}
+.ypa label.ypneed>.cbx>.in{border:2px solid var(--warn);background-color:var(--warnbg)}
 .ypa label.ypnocd>.in{border:2px dashed var(--warn)}
 .ypa label.ypnocd .ypreq.nocd{display:inline-block}
 /* 25 พ.ย. คุณน้อง "โชว ST บวก ค่ากลาง ด้วย" · บรรทัดใต้ช่องจุดส่ง */
@@ -1696,6 +1703,7 @@ function drawJob(){const j=JE.j,s=j.isNew?'draft':jst(j),{dc}=busy();
     if(jv.value&&j.fr&&frLive()){if(j.fr.st!=='Waiting'){jv.value='';toast('⚠️ ไร่จัดรถให้งานนี้แล้ว ('+(j.fr.plate||j.fr.rid)+') — ยกเลิกต้องคุยแอดมินไร่ก่อน');return;}
       const v=jv.value;jv.disabled=true;const ok=await frCancelLive(j.fr.rid,true);jv.disabled=false;if(!ok){jv.value='';return;}toast('ได้รถ Packing แล้ว · ยกเลิกคำขอ '+j.fr.rid+' ให้แล้ว');delete j.fr;if(j.carrier==='รถไร่')j.carrier='';jv.value=v;}
     j.head=jv.value;if(j.head&&j.fr){delete j.fr;if(j.carrier==='รถไร่')j.carrier='';toast('ได้รถ Packing แล้ว · ยกเลิกงานที่ส่งไร่ให้ (เดโม)');}const m=DRV.find(d=>d.head===j.head);j.driver=j.head?(m?m.code:''):'';drawJob();};
+  comboSel($('jveh'),'พิมพ์ทะเบียน');comboSel($('jdrv'),'พิมพ์ชื่อคนขับ');
   const dr=$('jdrv');if(dr)dr.onchange=()=>{syncJ();j.driver=dr.value;drawJob();};
   D.querySelectorAll('[data-jh]').forEach(b=>b.onchange=()=>{syncJ();const id=b.dataset.jh,a=j.helpers||[];j.helpers=b.checked?[...a.filter(x=>x!==id),id]:a.filter(x=>x!==id);drawJob();});
   if($('jim'))$('jim').onclick=()=>{syncJ();j.hin=Math.max(jHinA(j).length,jHinT(j)-1);drawJob();};
@@ -3392,7 +3400,20 @@ const ypMap=ll=>'https://www.google.com/maps?q='+encodeURIComponent(String(ll||'
 /* ค่าเริ่มต้นช่องจุดส่ง: PO ตรงสาขา → เคยส่งที่เดียว → ชื่อตรงในค่ากลาง (ถ้าเคยส่งหลายที่ ต้องอยู่ในนั้น ไม่งั้นให้แอดมินเลือก) */
 function ypDefSt(p){const to=ypPoTo(p);if(to){const pd=ypDests(p.shop+'@'+to);if(pd.length===1)return pd[0].x;if(pd.length>1)return null;}const po=p.po&&ypMatchPo(p);if(po)return po;const ds=ypDests(p.shop);if(ds.length===1)return ds[0].x;const h=ypMatch(p.shop);if(!ds.length)return h;return h&&ds.some(d=>d.x.id===h.id)?h:null;}
 const ypInPlan=mid=>{for(const v of VEH){const p=PLAN[v.head];if(p&&p.stops.some(x=>x.yp===mid))return v.head;}return '';};
-const ypSt=m=>m.st||(ypInPlan(m.mid)?'planned':'');
+/* 11 ธ.ค.: ของจริงยึดสถานะที่บันทึก (pk_yp_state) · จุดที่ค้างในแพลนของออเดอร์ที่คืนเป็น Pending แล้ว ไม่นับว่าลงแพลน */
+const ypSt=m=>m.st||((m.sample||!ypLive())&&ypInPlan(m.mid)?'planned':'');
+/* เอาจุดส่งของออเดอร์ออกจากแพลน (ทุกคัน) + หมายเหตุที่ระบบเติมตอนลงแพลน · คืนทะเบียนที่เอาออก */
+const ypNAdd=(p,nm)=>[p.coa?'พก COA (ถัง) '+nm:'',p.cheque?'รับเช็ค '+nm:'',p.cash?'เก็บเงินสด '+nm:'',p.receipt?'ใบเสร็จ '+nm:'',p.prepay?'โอนเงินก่อน '+nm:''].filter(Boolean);
+function ypPull(plan,m){const out=[];Object.keys(plan||{}).forEach(h=>{const P=plan[h],hit=P&&Array.isArray(P.stops)?P.stops.filter(x=>x.yp===m.mid):[];if(!hit.length)return;
+  P.stops=P.stops.filter(x=>x.yp!==m.mid);const del=new Set();hit.forEach(x=>ypNAdd(m.p||{},x.n).forEach(t=>del.add(t)));
+  if(del.size)P.note=String(P.note||'').split(' · ').filter(t=>!del.has(t.trim())).join(' · ');out.push(h);});return out;}
+/* ลงแพลนไว้วันอื่น (ไม่ใช่วันที่เปิดอยู่) → แก้แพลนที่บันทึกของวันนั้น · มีคนบันทึกแทรก (ver ไม่ตรง) = โหลดใหม่แล้วลองอีก */
+async function ypPullDay(m,date){for(let i=0;i<3;i++){
+    const x=await fetch(DS_URL+'?action=get&userId='+encodeURIComponent(MY_UID)+'&date='+date+'&t='+Date.now()).then(r=>r.json());if(!x.ok)throw new Error(x.error||'โหลดแพลนไม่สำเร็จ');
+    const L=ypPull(x.data&&x.data.plan,m);if(!L.length)return L;
+    const r=await fetch(DS_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'save',userId:MY_UID,date,data:x.data,ver:x.ver})}).then(z=>z.json());
+    if(r.ok)return L;if(!r.conflict)throw new Error(r.error||'บันทึกไม่สำเร็จ');}
+  throw new Error('มีคนกำลังแก้แพลนวันนั้นอยู่');}
 const ypCnt=a=>{const c={p:0,planned:0,ignored:0};(a||YP.msgs).forEach(m=>{const t=ypSt(m)||'p';c[t]=(c[t]||0)+1;});return c;};
 function ypBadge(){const b=$('ypN');if(!b)return;if(!YP.loaded){b.textContent='·';b.className='';return;}
   const YM=YP.msgs.filter(ypInYp),n=ypCnt(YM).p,nw=YM.filter(m=>!ypSt(m)&&ypIsNew(m)).length;b.textContent=n+(nw?' · ใหม่ '+nw:'');b.className=n&&YP.src==='db'?'on':'';
@@ -3402,12 +3423,16 @@ function ypBadge(){const b=$('ypN');if(!b)return;if(!YP.loaded){b.textContent='�
   q.textContent=P.length+(pn?' · ใหม่ '+pn:'');q.className=P.length&&YP.src==='db'?'on':'';q.title='PO รอเซลส์นัด '+P.length+' รายการ'+(pn?' · ใหม่ '+pn:'');}
 const ypTime=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'});};
 async function ypLoad(){if(!ypLive()||YP.busy)return;YP.busy=1;if(YP.old&&!$('ypDr')){YP.old=0;if(YP.flt==='old')YP.flt='';}   /* ปิดลิ้นชัก = เลิกโหลดการ์ดค้างนาน (ประหยัด egress) */
-  const sig0=YP.loaded?ypSig():'';
+  const sig0=YP.loaded?ypSig():'',mk0=YP.mk||0;
   try{const x=await fetch(ypUrl()+'?action=list&userId='+encodeURIComponent(MY_UID)+(YP.old?'&old=1':'')+'&t='+Date.now()).then(z=>z.json());
     if(x.denied){YP.denied=1;['bYp','bPo'].forEach(i=>{const b=$(i);if(b)b.hidden=true;});return;}
     if(!x.ok)throw new Error(x.error||'โหลดไม่ได้');
+    if((YP.mk||0)!==mk0)return;   /* กดลงแพลน/คืน Pending ระหว่างโหลด → ผลนี้เก่าแล้ว รอรอบหน้า */
     const keep={};YP.msgs.forEach(m=>{if(m.sample&&m.st)keep[m.mid]=m.st;});   /* ตัวอย่าง = จำสถานะในหน้าเท่านั้น */
-    YP.msgs=(x.msgs||[]).map(m=>m.sample&&keep[m.mid]?Object.assign(m,{st:keep[m.mid]}):m);YP.src=x.src;YP.oldN=+x.oldN||0;YP.groups=x.groups||[];YP.canEdit=!!x.canEdit;ypDestsSet(x.dests);YP.pinsOut=(x.pinsOut||[]).map(([id,n,ll,k])=>({id,n,ll,k}));ypSpinsSet(x.shopPins);YP.err='';YP.loaded=1;YP.at=Date.now();ypSeenInit();}
+    /* ใช้ออบเจ็กต์เดิมต่อ (ปุ่มบนการ์ดที่ไม่ได้วาดใหม่ยังชี้ตัวนี้อยู่ · เดิมโหลดแล้วปุ่มไปแก้ตัวเก่า สถานะบนจอไม่เปลี่ยนทันที) */
+    const pv=new Map(YP.msgs.map(m=>[m.mid,m]));
+    YP.msgs=(x.msgs||[]).map(m=>{if(m.sample)return keep[m.mid]?Object.assign(m,{st:keep[m.mid]}):m;const o=pv.get(m.mid);if(!o)return m;
+      Object.keys(o).forEach(k=>{if(k!=='emp'&&k!=='nAdd'&&!(k in m))delete o[k];});return Object.assign(o,m);});YP.src=x.src;YP.oldN=+x.oldN||0;YP.groups=x.groups||[];YP.canEdit=!!x.canEdit;ypDestsSet(x.dests);YP.pinsOut=(x.pinsOut||[]).map(([id,n,ll,k])=>({id,n,ll,k}));ypSpinsSet(x.shopPins);YP.err='';YP.loaded=1;YP.at=Date.now();ypSeenInit();}
   catch(e){YP.err=String(e.message||e);}
   finally{YP.busy=0;}
   ypBadge();if(!$('ypDr'))return;
@@ -3421,6 +3446,8 @@ async function ypRefresh(b){if(b){b.disabled=true;b.classList.add('go');}
   const nb=$('ypRf');if(nb){nb.disabled=false;nb.classList.remove('go');}
   toast(YP.err?'รีเฟรชไม่สำเร็จ: '+YP.err:'รีเฟรชแล้ว · '+YP.msgs.length+' ข้อความ');}
 async function ypMark(m,st,extra){m.st=st;if(m.sample||!ypLive())return;
+  YP.mk=(YP.mk||0)+1;try{await ypMark0(m,st,extra);}finally{YP.mk++;}}
+async function ypMark0(m,st,extra){
   const r=await fetch(ypUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action:'mark',userId:MY_UID,mid:m.mid,st},extra||{}))}).then(z=>z.json());
   if(!r.ok)throw new Error(r.error||'บันทึกสถานะไม่ได้');if(r.by)m.stBy=r.by;if(r.at)m.stAt=r.at;}
 /* pk-yp v19 (18 พ.ย. แอดมิน: ปี๊บหน่วยเป็นปี๊บ ถังเป็นถัง) p.pb = ปี๊บ (ยังรวมอยู่ใน p.cs ที่ใช้ลงแพลน) → โชว์แยกหน่วย */
@@ -3433,6 +3460,37 @@ const ypDrvHead=c=>{const v=VEH.find(x=>!x.tail&&PLAN[x.head]&&PLAN[x.head].driv
 function ypDrvOpts(sel){return DRV.slice().sort((a,b)=>a.name.localeCompare(b.name,'th')).map(d=>{const h=ypDrvHead(d.code);
   const l=d.name+(h?' · ขับ '+plOf(h):d.head?' · ประจำ '+(plOf(d.head)||d.head):'');
   return '<option value="'+esc(d.code)+'" data-l="'+esc(l)+'"'+(d.code===sel?' selected':'')+'>'+esc(d.name)+'</option>';}).join('');}
+/* 🔎 11 ธ.ค. คุณน้อง "เพิ่มคนรถ ให้แอดมินพิมพ์ค้นหาได้": ครอบ <select> เดิมด้วยช่องพิมพ์ + รายการกรอง · ค่าจริงยังอยู่ใน select (โค้ดเดิมใช้ต่อได้ ยิง change เหมือนกดเลือกเอง)
+ *   พิมพ์ได้ทั้งชื่อ ทะเบียน ประเภทรถ · ไม่สนช่องว่าง/ขีด/วรรณยุกต์ · ↑↓ Enter Esc */
+const cbK=x=>String(x==null?'':x).toLowerCase().replace(/[็-๎\s\-–.·()\/]/g,'');
+let CBL=null;function cbClose(){if(CBL){CBL.el.remove();CBL.inp.setAttribute('aria-expanded','false');CBL.inp.removeAttribute('aria-activedescendant');CBL=null;}}
+['scroll','resize'].forEach(ev=>addEventListener(ev,e=>{if(!CBL||(ev==='scroll'&&CBL.el.contains(e.target)))return;if(!CBL.inp.isConnected)cbClose();else CBL.pos();},{capture:true,passive:true}));
+function comboSel(sel,ph){if(!sel||sel.tagName!=='SELECT'||sel._cb)return;
+  const w=document.createElement('span'),inp=document.createElement('input');w.className='cbx';inp.className='in';inp.type='text';inp.autocomplete='off';inp.spellcheck=false;
+  inp.placeholder=ph||'พิมพ์ค้นหา หรือเลือก';inp.setAttribute('role','combobox');inp.setAttribute('aria-expanded','false');inp.setAttribute('aria-autocomplete','list');
+  const lb=sel.closest('label');if(!lb)inp.setAttribute('aria-label',ph||'ค้นหา');
+  sel.parentNode.insertBefore(w,sel);w.append(inp,sel);sel.hidden=true;sel.tabIndex=-1;if(sel.id){const l2=document.querySelector('label[for="'+sel.id+'"]');if(l2){inp.id=sel.id+'Q';l2.htmlFor=inp.id;}}
+  const opts=()=>[...sel.options].filter(o=>o.value&&!o.disabled).map(o=>({v:o.value,t:(o.dataset.n||o.textContent).trim(),l:(o.dataset.l||o.textContent).trim()}));
+  const sync=()=>{const o=sel.options[sel.selectedIndex];inp.value=o&&o.value?(o.dataset.n||o.textContent).trim():'';inp.title=inp.value;};
+  sel._cb=sync;sel.focus=()=>inp.focus();sync();
+  const pick=v=>{cbClose();const ch=sel.value!==v;sel.value=v;sync();if(ch)sel.dispatchEvent(new Event('change',{bubbles:true}));};
+  const show=q=>{const k=cbK(q),A=opts(),ws=String(q||'').split(/\s+/).map(cbK).filter(Boolean),L=k?A.filter(o=>{const z=cbK(o.l);return z.includes(k)||ws.every(t=>z.includes(t));}):A;
+    if(!CBL||CBL.inp!==inp){cbClose();const el=document.createElement('div');el.className='cbl';el.id='cbl';el.setAttribute('role','listbox');document.body.appendChild(el);
+      el.onmousedown=e=>e.preventDefault();el.onclick=e=>{const b=e.target.closest('[data-v]');if(b)pick(b.dataset.v);};
+      CBL={el,inp,i:-1,pos(){const r=inp.getBoundingClientRect(),vv=window.visualViewport,H=vv?vv.height+vv.offsetTop:innerHeight,dn=H-r.bottom-12,up=r.top-12,u=dn<180&&up>dn,mh=Math.max(120,Math.min(300,u?up:dn));
+        if(r.bottom<0||r.top>H){cbClose();return;}const wd=Math.min(Math.max(r.width,230),innerWidth-16);Object.assign(el.style,{left:Math.max(8,Math.min(r.left,innerWidth-wd-8))+'px',width:wd+'px',maxHeight:mh+'px',top:u?'auto':r.bottom+4+'px',bottom:u?innerHeight-r.top+4+'px':'auto'});}};
+      inp.setAttribute('aria-controls','cbl');inp.setAttribute('aria-expanded','true');}
+    CBL.L=L;CBL.i=k&&L.length?0:L.findIndex(o=>o.v===sel.value);
+    CBL.el.innerHTML=L.length?L.map((o,i)=>{const sub=o.l.startsWith(o.t)&&o.l!==o.t?o.l.slice(o.t.length).replace(/^ · /,''):'',P=sub?[o.t,sub]:[o.t.split(' · ')[0],o.t.split(' · ').slice(1).join(' · ')];
+      return '<div role="option" id="cbo'+i+'" data-v="'+esc(o.v)+'" aria-selected="'+(i===CBL.i)+'"><b>'+esc(P[0])+'</b>'+(P[1]?'<span>'+esc(P[1])+'</span>':'')+'</div>';}).join(''):'<div class="no">ไม่พบ “'+esc(String(q).trim())+'”</div>';
+    CBL.pos();mark();};
+  const mark=()=>{if(!CBL)return;[...CBL.el.children].forEach((c,i)=>{if(c.dataset.v!=null)c.setAttribute('aria-selected',i===CBL.i);});const c=CBL.i>=0&&CBL.el.children[CBL.i];
+    if(c&&c.dataset.v!=null){inp.setAttribute('aria-activedescendant',c.id);const a=c.offsetTop,b=a+c.offsetHeight,E=CBL.el;if(a<E.scrollTop)E.scrollTop=a;else if(b>E.scrollTop+E.clientHeight)E.scrollTop=b-E.clientHeight;}};
+  inp.onfocus=()=>{inp.select();show('');};inp.onclick=()=>{if(!CBL)show('');};inp.oninput=()=>show(inp.value);
+  inp.onblur=()=>{const mine=CBL&&CBL.inp===inp;if(mine)cbClose();if(!inp.isConnected)return;if(!inp.value.trim()&&sel.value)pick('');else sync();};   /* ลบจนว่าง = ไม่เลือก · พิมพ์ค้างไม่ได้เลือก = กลับเป็นค่าเดิม */
+  inp.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!CBL){show('');return;}const n=CBL.L.length;if(n){CBL.i=e.key==='ArrowDown'?(CBL.i+1)%n:(CBL.i<=0?n-1:CBL.i-1);mark();}}
+    else if(e.key==='Enter'){e.preventDefault();if(CBL&&CBL.L[CBL.i])pick(CBL.L[CBL.i].v);}
+    else if(e.key==='Escape'&&CBL){e.stopPropagation();cbClose();sync();}};}
 /* 19 พ.ย. คุณน้อง "ให้ช่องคนขับ โชว์แค่ชื่อ": ช่องที่เลือกแล้ว = ชื่ออย่างเดียว · กดเปิดรายการ = ชื่อ · ขับ/ประจำ ทะเบียน (คำใบ้ ไม่ไปไหน) */
 function ypDrvShort(el){if(!el||el.tagName!=='SELECT')return;const os=[...el.options].filter(o=>o.dataset.l);os.forEach(o=>{o.dataset.n=o.textContent;});
   const L=on=>os.forEach(o=>{const t=on?o.dataset.l:o.dataset.n;if(o.textContent!==t)o.textContent=t;});
@@ -3652,7 +3710,7 @@ function ypDraw(){const H=$('drawerHost');if(!H)return;const PO=!!YP.po,MS0=PO?Y
     const i5=card.querySelector('[data-ypds]'),bx=card.querySelector('[data-ypdsx]'),dsSync=()=>{if(!i5)return;const o=[...i5.options].find(z=>z.value&&ST.find(y=>String(y.id)===z.value&&y.n===i1.value));i5.value=o?o.value:'';if(bx)bx.disabled=!o;};
     if(i1)i1.oninput=()=>{sv.st=i1.value;dsSync();};
     if(i5)i5.onchange=()=>{const x=ST.find(y=>String(y.id)===i5.value);if(x){i1.value=x.n;sv.st=x.n;}if(bx)bx.disabled=!x;};
-    if(bx)bx.onclick=()=>ypDestDel(m,i5,bx);{const px=card.querySelector('[data-yppx]');if(px)px.onclick=()=>ypPinDel(m,px.dataset.yppx,px);}{const i3=card.querySelector('[data-ypemp]');if(i3)i3.oninput=()=>{i3.value=i3.value.replace(/[^0-9]/g,'');sv.emp=i3.value;};}const i4=card.querySelector('[data-ypdrv]');ypDrvShort(i4);
+    if(bx)bx.onclick=()=>ypDestDel(m,i5,bx);{const px=card.querySelector('[data-yppx]');if(px)px.onclick=()=>ypPinDel(m,px.dataset.yppx,px);}{const i3=card.querySelector('[data-ypemp]');if(i3)i3.oninput=()=>{i3.value=i3.value.replace(/[^0-9]/g,'');sv.emp=i3.value;};}const i4=card.querySelector('[data-ypdrv]');ypDrvShort(i4);comboSel(i4,'พิมพ์ชื่อ หรือทะเบียน');comboSel(i2,'พิมพ์ทะเบียน หรือชื่อคนขับ');
     if(i2)i2.onchange=()=>{sv.veh=i2.value;const P=PLAN[i2.value];if(i4&&!i4.value&&P&&P.driver){i4.value=P.driver;sv.drv=P.driver;}ypNeedSync(card);};
     ypNeedSync(card);[i1,i5].forEach(e=>{if(e)e.addEventListener(e===i1?'input':'change',()=>ypNeedSync(card));});
     if(i4)i4.onchange=()=>{sv.drv=i4.value;if(i2&&!i2.value&&i4.value){const d=drvOf(i4.value),h=ypDrvHead(i4.value)||(d&&d.head&&PLAN[d.head]&&PLAN[d.head].status==='ready'?d.head:'');if(h&&[...i2.options].some(o=>o.value===h)){i2.value=h;sv.veh=h;}}ypNeedSync(card);};
@@ -3894,7 +3952,8 @@ async function ypPlan(m,card,btn){const p=m.p||{},head=card.querySelector('[data
     soEl=card.querySelector('[data-ypso]'),soT=soEl?soEl.value.replace(/\s+/g,' ').trim().slice(0,80):'';   /* SO ที่พิมพ์ค้างไว้ (ยังไม่กดบันทึก) */
   {const e=card.querySelector('[data-ypemp]');m.emp=e?e.value.replace(/[^0-9]/g,''):'';}
   if(!head){toast('⚠️ กรุณาเลือกทะเบียนรถที่จะลงงานนี้');card.querySelector('[data-ypveh]').focus();return;}
-  if(ypInPlan(m.mid)){toast('ออเดอร์นี้ลงแพลนไว้แล้ว');return;}
+  if(DS.on&&!DS.ready){toast('⏳ กำลังโหลดแพลนวันนี้ · รอสักครู่แล้วกดอีกครั้ง');return;}
+  const hOld=ypInPlan(m.mid);if(hOld&&ypSt(m)==='planned'){toast('ออเดอร์นี้อยู่ในแพลนแล้ว · รถ '+plOf(hOld));return;}
   const P=PLAN[head];if(!P||P.status!=='ready'){toast('⚠️ รถคันนี้ไม่พร้อมวิ่ง');return;}
   const dEl=card.querySelector('[data-ypdrv]'),drv=(dEl&&dEl.value)||P.driver||'';
   if(!drv){toast('⚠️ กรุณาเลือกชื่อคนขับ');if(dEl)dEl.focus();return;}
@@ -3908,6 +3967,7 @@ async function ypPlan(m,card,btn){const p=m.p||{},head=card.querySelector('[data
   if(p.dlv&&p.dlv!==pd&&!(await askModal({title:'วันส่งไม่ตรงวันแพลน',icon:'📅',html:'<p>ออเดอร์ <b>'+esc(p.shop||'')+'</b> ส่ง <b>'+esc(dateTH(p.dlv))+'</b><br>แต่แพลนที่เปิดอยู่คือ <b>'+esc(dateTH(pd))+'</b> · ลงแพลนนี้เลยไหม?</p>',ok:'ลงแพลนวันนี้',cancel:'ยกเลิก'})))return;
   const x=ST.find(y=>y.n===stn),cs=p.cs?String(p.cs):'',xt=Object.assign(p.tk?{tk:String(p.tk)}:{},p.coa?{coa:1}:{});
   const stop=Object.assign(x?{id:x.id,n:x.n,km:x.km,pal:'',cs,at:'',ty:'ยี่ปั๊ว',yp:m.mid}:{id:null,n:stn||p.shop||'ร้านยี่ปั๊ว',km:null,pal:'',cs,at:'',ty:'ยี่ปั๊ว',yp:m.mid},xt);
+  if(hOld)ypPull(PLAN,m);   /* จุดเดิมที่ค้างจากตอนคืนเป็น Pending → เอาออกก่อน แล้วลงใหม่ (ไม่ซ้ำ 2 คัน) */
   const dBack=dMove.map(h=>[h,PLAN[h].driver]);dMove.forEach(h=>{PLAN[h].driver='';});P.driver=drv;   /* ตั้งคนขับตอนลงจริง (ยกเลิกกล่องวันที่ = ไม่แตะ) */
   P.stops.push(stop);const nm0=x?x.n:stop.n,nAdd=[p.coa?'พก COA (ถัง) '+nm0:'',p.cheque?'รับเช็ค '+nm0:'',p.cash?'เก็บเงินสด '+nm0:'',p.receipt?'ใบเสร็จ '+nm0:'',p.prepay?'โอนเงินก่อน '+nm0:''].filter(t=>t&&!String(P.note||'').includes(t)).join(' · '),note0=P.note;if(nAdd)P.note=(P.note?P.note+' · ':'')+nAdd;
   btn.disabled=true;
@@ -4016,7 +4076,7 @@ function ypStInfo(v){v=String(v||'').trim();if(!v)return '';const st=ST.find(y=>
   const pin=A?'<span>📍 <b>'+esc(A.id)+'</b></span>':MPIN.by?'<span class="no">ไม่มีหมุดชื่อตรง</span>':'';
   const km=st?(st.km!=null&&st.km!==''?'<span>ค่ากลาง <b>'+esc(st.km)+'</b> กม.</span>':'<span class="no">ค่ากลางยังไม่มี กม.</span>'):'<span class="no">ยังไม่มีค่ากลาง</span>';
   return pin+km;}
-function ypNeedSync(card){[['[data-ypst]',1],['[data-ypdrv]',0],['[data-ypveh]',0]].forEach(([q,isSt])=>{const el=card.querySelector(q),lb=el&&el.closest('label');if(!lb)return;
+function ypNeedSync(card){card.querySelectorAll('select').forEach(x=>{if(x._cb&&document.activeElement!==x.previousSibling)x._cb();});[['[data-ypst]',1],['[data-ypdrv]',0],['[data-ypveh]',0]].forEach(([q,isSt])=>{const el=card.querySelector(q),lb=el&&el.closest('label');if(!lb)return;
     if(!lb.querySelector('.yplt')){const t=[...lb.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(!t)return;const sp=document.createElement('span');sp.className='yplt';
       sp.innerHTML=esc(t.textContent.trim())+' <i class="ypreq need">ต้องกรอก</i>'+(isSt?'<i class="ypreq nocd">ยังไม่มีค่ากลาง</i>':'');lb.replaceChild(sp,t);}
     const v=String(el.value||'').trim();lb.classList.toggle('ypneed',!v);if(isSt){lb.classList.toggle('ypnocd',!!v&&!ST.some(y=>y.n===v));
@@ -4037,13 +4097,17 @@ async function ypDestDel(m,sel,btn){const p=m.p||{},x=ST.find(y=>String(y.id)===
 async function ypPick(m,btn){{const c=btn.closest('.ypc'),e=c&&c.querySelector('[data-ypemp]');m.emp=e?e.value.replace(/[^0-9]/g,''):'';}const old=m.head,oldD=m.planDate,d=(m.p&&m.p.dlv)||$('pdate').value;m.head='รับเอง';m.planDate=d;
   if(!(await ypSet(m,'planned',btn,{planDate:d,head:'รับเอง'}))){m.head=old;m.planDate=oldD;return;}toast('✅ '+((m.p&&m.p.shop)||'')+' ลูกค้ารับเอง · ปิดรายการแล้ว');
   ypMailOpen(m,true);}   /* รับเองก็ต้องส่งเมล (คุณน้อง 10 พ.ย.) */
-async function ypBack(m,btn){const h=ypInPlan(m.mid),wasP=m.st==='planned'||!!h,ml=m.mailed&&(m.mailed.acc||m.mailed.wh);
-  if((h||(wasP&&ml))&&!(await askModal({title:'คืนเป็น Pending',icon:'↩',html:(h?'<p>จะเอาจุดส่งของออเดอร์นี้ออกจากรถ <b>'+esc(plOf(h))+'</b> ด้วย</p>':'')+'<p>และเอาร้านนี้ออกจากฟอร์ม FM-MK (บันทึกเป็นฉบับใหม่)</p>'+(ml?'<p class="warn">📨 ร้านนี้ส่งเมลแจ้งไปแล้ว · ต้องแจ้งยกเลิกกับผู้รับเอง</p>':''),ok:'คืนเป็น Pending',cancel:'ยกเลิก',danger:true})))return;
+async function ypBack(m,btn){if(DS.on&&!DS.ready){toast('⏳ กำลังโหลดแพลนวันนี้ · รอสักครู่แล้วกดอีกครั้ง');return;}
+  const h=ypInPlan(m.mid),wasP=m.st==='planned'||!!h,ml=m.mailed&&(m.mailed.acc||m.mailed.wh);
+  /* 11 ธ.ค. คุณน้อง "กดคืน Pending แล้วลงใหม่ ฟ้องว่ามีในแผนแล้ว": แพลนเก็บแยกวัน เดิมเอาออกเฉพาะวันที่เปิดอยู่ → จุดเดิมค้างในแพลนของวันที่ลงไว้ */
+  const oth=DS.on&&!m.sample&&m.st==='planned'&&m.head&&m.head!=='รับเอง'&&m.planDate&&m.planDate!==DS.date?m.planDate:'';
+  if((h||oth||(wasP&&ml))&&!(await askModal({title:'คืนเป็น Pending',icon:'↩',html:(h||oth?'<p>จะเอาจุดส่งของออเดอร์นี้ออกจากรถ <b>'+esc(plOf(h||m.head))+'</b>'+(oth?' ในแพลนวันที่ <b>'+esc(dateTH(oth))+'</b>':'')+' ด้วย</p>':'')+'<p>และเอาร้านนี้ออกจากฟอร์ม FM-MK (บันทึกเป็นฉบับใหม่)</p>'+(ml?'<p class="warn">📨 ร้านนี้ส่งเมลแจ้งไปแล้ว · ต้องแจ้งยกเลิกกับผู้รับเอง</p>':''),ok:'คืนเป็น Pending',cancel:'ยกเลิก',danger:true})))return;
   const mc=wasP?{mid:m.mid,head:m.head||h,planDate:m.planDate,p:m.p,sample:m.sample}:null;
-  const keep={};VEH.forEach(v=>{const p=PLAN[v.head];if(p&&p.stops.some(x=>x.yp===m.mid)){keep[v.head]=[p.stops.slice(),p.note];p.stops=p.stops.filter(x=>x.yp!==m.mid);if(m.nAdd)p.note=String(p.note||'').replace(' · '+m.nAdd,'').replace(m.nAdd,'').trim();}});
+  const keep={};VEH.forEach(v=>{const p=PLAN[v.head];if(p&&p.stops.some(x=>x.yp===m.mid))keep[v.head]=[p.stops,p.note];});ypPull(PLAN,m);
   const auto=m.auto&&m.auto!=='unsent'&&m.st==='ignored'&&!h;   /* ระบบซ่อนเอง (ข้อความถูกแทนที่) → คืนแบบ keep ไม่งั้นโหลดใหม่แล้วกลับไปซ่อน */
   if(!(await ypSet(m,'',btn,auto?{keep:1}:null))){Object.keys(keep).forEach(k=>{PLAN[k].stops=keep[k][0];PLAN[k].note=keep[k][1];});return;}
   m.head='';m.planDate='';m.nAdd='';if(auto){m.auto='';m.autoNote='';}renderAll();ypDraw();
+  if(oth){try{await ypPullDay(m,oth);}catch(e){toast('⚠️ คืนเป็น Pending แล้ว แต่จุดส่งเดิมยังอยู่ในแพลน '+dateTH(oth)+' รถ '+plOf(mc.head)+' · เปิดวันนั้นแล้วลบจุดนี้ออก ('+(e.message||e)+')');}}
   if(mc)ypMkDrop(mc);}
 /* ── ✉️ ลงแพลน / ลูกค้ารับเอง → เมลแผนการส่งมอบ FM-MK (คุณน้อง 10 พ.ย. "กดลงแพลนแล้วเด้งหน้าส่งเมลพรีวิว แก้ไขได้ กดส่งได้เลย ·
    ลงแพลนแล้วข้อมูลไปเก็บประวัติในฟอร์มอัตโนมัติ · ลูกค้าเจ้าไหนแจ้งแล้วขึ้นชิปส่งเมลแล้ว" + "รับเองก็ต้องส่งเมล ทำเหมือนกัน")
@@ -4058,7 +4122,7 @@ const ypPickup=m=>m.head==='รับเอง';
 function ypMkDate(m){const dl=(m.p&&m.p.dlv)||'';if(!ypPickup(m))return m.planDate||$('pdate').value;if(!dl)return m.planDate||$('pdate').value;const w=ypDow(dl);return w===0?ypAdd(dl,-1):w===1?ypAdd(dl,-2):dl;}
 function ypPlace(p){const src=[p.dlvTxt].concat((p.notes||[]).filter(t=>/^ส่ง/.test(t)));
   for(const t of src){if(!t)continue;const x=String(t).replace(/^ส่ง/,'').replace(/\+.*$/,'').replace(/\d{1,2}\s*\/\s*\d{1,2}(\s*\/\s*\d{2,4})?/g,'')
-    .replace(/(วัน)?(จันทร์|อังคาร|พุธ|พฤหัสบดี|พฤหัส|พฤ\.|ศุกร์|เสาร์|อาทิตย์)/g,'').replace(/พรุ่งนี้|มะรืน(นี้)?|วันนี้|ค่ะ|ครับ|คะ|นะ/g,'').replace(/ที่(?=\s|$)/g,'').replace(/\s+/g,' ').trim();if(x)return x;}
+    .replace(/(วัน)?(จันทร์|อังคาร|พุธ|พฤหัสบดี|พฤหัส|พฤ\.|ศุกร์|เสาร์|อาทิตย์)/g,'').replace(/รับเช็ค/g,'').replace(/พรุ่งนี้|มะรืน(นี้)?|วันนี้|ค่ะ|ครับ|คะ|นะ/g,'').replace(/ที่(?=\s|$)/g,'').replace(/\s+/g,' ').trim();if(x)return x;}
   return '';}
 /* แถวฟอร์ม FM-MK จากออเดอร์ไลน์ (ตรรกะเดียวกับ fromMsg ใน pk-mk.html) · รถเรา = ทะเบียน/คนขับจากรถที่ลงแพลน */
 function ypMkRow(m,d){const p=m.p||{},k=p.pick||{},dl=p.dlv||'',pick=ypPickup(m);

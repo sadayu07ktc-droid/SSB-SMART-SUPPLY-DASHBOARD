@@ -220,14 +220,18 @@
   /* เอกสาร (พิมพ์ A4 แนวนอน) */
   #prt{display:none}
   .doc{font-family:Tahoma,"Noto Sans Thai",sans-serif;color:#000;background:#fff}
-  .doc table{border-collapse:collapse;width:100%;font-size:11.5px}
-  .doc th,.doc td{border:1px solid #000;padding:2px 4px;vertical-align:middle;background:#fff;color:#000}
+  /* 11 ธ.ค. คุณน้อง "เส้นตาราง ให้ตีให้ครบ": เส้นแบบ collapse + หัว rowspan + พื้นขาวทับ = บางเครื่องพิมพ์แล้วเส้นตั้งที่หัวหาย
+     → แต่ละช่องตีเส้นขวา/ล่างของตัวเอง ไม่มีพื้นทับ · หัวตารางแถวเดียว (ขึ้นบรรทัดด้วย <br>) */
+  .doc table{border-collapse:separate;border-spacing:0;width:100%;font-size:11.5px;border:0 solid #000;border-width:1px 0 0 1px}
+  .doc table+table{border-top-width:0}
+  .doc th,.doc td{border:0 solid #000;border-width:0 1px 1px 0;padding:2px 4px;vertical-align:middle;background:none;color:#000}
   .doc th{font-weight:700;text-align:center}
   .doc .co{text-align:center;font-weight:700;font-size:15px}
   .doc .ti{text-align:center;font-weight:700;font-size:16px;padding:5px}
   .doc .n{text-align:right;font-variant-numeric:tabular-nums}.doc .c{text-align:center}
   .doc .red{color:#c00}
-  .doc .ft td{border:0;font-size:10.5px}
+  .doc table.ft{border-width:0}
+  .doc .ft td{border-width:0;font-size:10.5px}
   @media print{
     @page{size:A4 landscape;margin:8mm}
     html,body{background:#fff!important}
@@ -392,7 +396,7 @@ function placeOf(p){
   const src=[p.dlvTxt].concat((p.notes||[]).filter(t=>/^ส่ง/.test(t)));
   for(const t of src){ if(!t) continue;
     const x=String(t).replace(/^ส่ง/,'').replace(/\+.*$/,'').replace(/\d{1,2}\s*\/\s*\d{1,2}(\s*\/\s*\d{2,4})?/g,'')
-      .replace(/(วัน)?(จันทร์|อังคาร|พุธ|พฤหัสบดี|พฤหัส|พฤ\.|ศุกร์|เสาร์|อาทิตย์)/g,'').replace(/พรุ่งนี้|มะรืน(นี้)?|วันนี้|ค่ะ|ครับ|คะ|นะ/g,'').replace(/ที่(?=\s|$)/g,'').replace(/\s+/g,' ').trim();
+      .replace(/(วัน)?(จันทร์|อังคาร|พุธ|พฤหัสบดี|พฤหัส|พฤ\.|ศุกร์|เสาร์|อาทิตย์)/g,'').replace(/รับเช็ค/g,'').replace(/พรุ่งนี้|มะรืน(นี้)?|วันนี้|ค่ะ|ครับ|คะ|นะ/g,'').replace(/ที่(?=\s|$)/g,'').replace(/\s+/g,' ').trim();
     if(x) return x; }
   return '';
 }
@@ -545,7 +549,7 @@ function docTable(rows,priced,numOf){
         +(priced?'<td class="'+(isNum(x.price)?'n':'c')+(x.red||/คืน|แถม/.test(x.price)&&!isNum(x.price)?' red':'')+'">'+esc(money(x.price))+'</td>':'')
         +(j?'':'<td class="c"'+rs+'>'+esc(o.trans)+'</td><td class="c'+(red(o.empty)?' red':'')+'"'+rs+'>'+esc(o.empty)+'</td><td class="c"'+rs+'>'+esc(o.so)+'</td><td class="c"'+rs+'>'+esc(o.plate)+'</td><td class="c"'+rs+'>'+esc(o.driver)+'</td><td class="c"'+rs+'>'+esc(o.wh)+'</td>')+'</tr>'; });
     if(o.red) b+='<tr><td></td><td colspan="'+(nc-1)+'" class="red">'+esc(o.red)+'</td></tr>'; });
-  return '<table><thead><tr><th rowspan="2">ลำดับ</th><th rowspan="2">บริษัท</th><th rowspan="2">ชนิดน้ำมัน</th><th rowspan="2">จำนวน</th><th rowspan="2">หน่วย</th>'+(priced?'<th rowspan="2">ราคา</th>':'')+'<th rowspan="2">ขนส่ง</th><th>ลัง</th><th rowspan="2">หมายเหตุ</th><th>ทะเบียน</th><th>ชื่อคน</th><th>คลังสินค้า</th></tr><tr><th>เปล่า</th><th>รถ</th><th>ขับรถ</th><th>ระบุเวลา</th></tr></thead><tbody>'+b+'</tbody></table>';
+  return '<table><thead><tr><th>ลำดับ</th><th>บริษัท</th><th>ชนิดน้ำมัน</th><th>จำนวน</th><th>หน่วย</th>'+(priced?'<th>ราคา</th>':'')+'<th>ขนส่ง</th><th>ลัง<br>เปล่า</th><th>หมายเหตุ</th><th>ทะเบียน<br>รถ</th><th>ชื่อคน<br>ขับรถ</th><th>คลังสินค้า<br>ระบุเวลา</th></tr></thead><tbody>'+b+'</tbody></table>';
 }
 function docHtml(f){ const priced=f==='15';
   return '<div class="doc"><table><tr><td class="co">SSB</td></tr><tr><td class="ti">แผนการส่งมอบ รายการส่งสินค้า '+(priced?'ฝ่ายการตลาด':'ฝ่ายคลังสินค้า')+'&nbsp;&nbsp;'+esc(thLong(DATE))+'</td></tr></table>'
