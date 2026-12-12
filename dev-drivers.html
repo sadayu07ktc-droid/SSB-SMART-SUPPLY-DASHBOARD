@@ -789,9 +789,22 @@ function drawJobs(){
       <div class="r2">${esc(j.garden_name||'—')}${j.pickup_point&&j.pickup_point!==j.garden_name?' · 📍 '+esc(j.pickup_point):''}${j.extra_pickup?' · +ลาน '+esc(j.extra_pickup):''}</div>
       <div class="r3"><span>📅 ${esc(j.want_date||'—')} ${esc(j.want_time||'')}</span><span>🚚 ${esc(j.plate||'—')}</span>
         ${j.fee!=null?`<span>💰 ค่าแรง <b class="mono">${Number(j.fee).toLocaleString()}</b></span>`:''}${j.linked_job_id?`<span class="mono">${esc(j.linked_job_id)}</span>`:''}</div></button>`;
-  $('#jobs').innerHTML=(JOBS.length?'':'<div class="empty">ไม่มีงานค้าง และไม่มีงานใน 14 วัน</div>')
+  // 🔁 งานประจำวัน (12 ธ.ค. 69) — จอที่คนขับกดนับเที่ยว · ทุกคนขับเปิดดูได้ (ยังไม่ผูกงาน = ตัวอย่าง)
+  const dj=`<button class="job" onclick="openDailyJob()"><div class="r1"><span class="oid">🔁 งานประจำวัน</span><span style="margin-left:auto;font-size:11.5px;color:var(--ink-faint)">OT11</span></div>
+      <div class="r2">จอที่คนขับกดเลือกงาน + นับเที่ยว + ปิดวัน</div></button>`;
+  $('#jobs').innerHTML=dj+(JOBS.length?'':'<div class="empty">ไม่มีงานค้าง และไม่มีงานใน 14 วัน</div>')
     +(act.length?`<div class="jh">งานที่รับอยู่ · ${act.length}</div>`+act.map(one).join(''):'')
     +(rest.length?`<div class="jh">14 วันล่าสุด · ${rest.length}</div>`+rest.map(one).join(''):'');
+}
+function openDailyJob(){
+  if(!CUR_DRV) return; const jv=$('#jv'); jv.classList.add('on'); JOB=null;
+  const src=`/Driver_form/daily-job.html?asDriver=${encodeURIComponent(CUR_DRV.code)}&uid=${encodeURIComponent(MY_UID)}&v=${Date.now()}`;
+  jv.innerHTML=`<div class="jvhead"><button class="backbtn" onclick="closeJob()">← กลับ</button>
+    <div><h2>🔁 งานประจำวัน</h2><div class="sub">${esc(CUR_DRV.name)} · ${esc(CUR_DRV.code)}</div></div><div class="spacer"></div><span class="devtag">DEV</span></div>
+    <div class="jvbody"><div class="phone" id="phone"><div class="ph-bar">📱 จอคนขับจริง (ดูอย่างเดียว)<span class="spacer"></span><button class="ib" title="โหลดใหม่" onclick="openDailyJob()">↻</button></div><iframe src="${src}" title="งานประจำวัน"></iframe></div>
+    <div class="panel"><div class="f"><b>คนขับเห็นอะไร</b><div style="font-size:13px;color:var(--ink-soft);margin-top:4px;line-height:1.6">ปุ่มงานใหญ่ที่ผูกชื่อคนขับไว้ → กด +1 เที่ยว (ถ่ายใบชั่ง) → สิ้นวันกดปิดวัน ใส่เลขไมล์ + ลิตร (+ รูปเอกสารเซ็นรับ) → ได้ใบสรุป → แอดมินตรวจ</div></div>
+      <a class="btn" style="display:inline-block;margin-top:10px;text-decoration:none" href="daily-job.html?tab=tpl">⚙️ ตั้งค่างาน / ผูกคนขับ</a>
+      <a class="btn" style="display:inline-block;margin-top:10px;text-decoration:none" href="daily-job.html">🧾 ตรวจรายวัน</a></div></div>`;
 }
 function closeDw(){ $('#dw').classList.remove('on'); $('#scrim').classList.remove('on'); document.body.style.overflow=''; }
 $('#scrim').addEventListener('click',()=>{ if(!BUSY) closeDw(); });
