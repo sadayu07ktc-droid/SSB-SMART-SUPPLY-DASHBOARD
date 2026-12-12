@@ -575,11 +575,12 @@ function applyView(){
 function renderKpis(){
   const pay=VIEW.filter(r=>!r.paidBy);   // 📦 เที่ยวที่ค่าแรงจ่ายกลุ่มอื่น (PKR ใช้รถไร่) ไม่นับรวมค่าแรงหน้านี้
   const P=sumParts(pay), tot=P.w;
-  odo($('kWage'),tot); $('kWage').style.color=tot<0?'var(--danger)':'';
-  $('kWageBar').innerHTML=partsBar(P,'sbar',true); $('kWageLg').innerHTML=pay.length?partsLegend(P):'';
+  const DJP=djPayDays(), djAmt=DJP.reduce((s,d)=>s+(+d.sum.total||0),0), djTrips=DJP.reduce((s,d)=>s+(+d.sum.trips||0),0);   // 🔁 งานประจำที่ตรวจผ่าน
+  odo($('kWage'),tot+djAmt); $('kWage').style.color=tot+djAmt<0?'var(--danger)':'';
+  $('kWageBar').innerHTML=partsBar(P,'sbar',true); $('kWageLg').innerHTML=(pay.length?partsLegend(P):'')+(DJP.length?'<div class="m" style="margin-top:4px">รวม 🔁 งานประจำ '+money(djAmt)+' บ. ('+DJP.length+' วัน · '+djTrips+' เที่ยว)</div>':'');
   odo($('kTrips'),VIEW.length);
   const paid=pay.filter(r=>r.locked).length, other=VIEW.length-pay.length;
-  $('kTripsS').textContent='จ่ายแล้ว '+paid+' · ยังไม่จ่าย '+(pay.length-paid)+(other?' · จ่ายกลุ่มอื่น '+other:'');
+  $('kTripsS').textContent='จ่ายแล้ว '+paid+' · ยังไม่จ่าย '+(pay.length-paid)+(other?' · จ่ายกลุ่มอื่น '+other:'')+(djTrips?' · งานประจำแยก '+djTrips+' เที่ยว':'');
   $('kTripsB').innerHTML=pay.length?'<div class="seg" style="width:'+(paid/pay.length*100).toFixed(1)+'%;background:var(--pri2)"></div>':'';
   odo($('kAvg'),pay.length?tot/pay.length:0);
   const byDay={}; pay.forEach(r=>{const d=String(r.date||'').slice(0,10);byDay[d]=(byDay[d]||0)+(+r.wage||0);});
@@ -849,7 +850,8 @@ function pickDest(name){ ACTIVE_DEST=(ACTIVE_DEST===name)?'':name; applyView(); 
 function renderDrvSummary(rows){
   const g={};
   rows.forEach(r=>{const k=r.driver||'—';(g[k]=g[k]||[]).push(r);});
-  const list=Object.keys(g).map(k=>{const rs=g[k],pay=rs.filter(r=>!r.paidBy);return{name:k,rows:rs,amt:pay.reduce((s,r)=>s+(+r.wage||0),0),n:pay.length,un:pay.filter(r=>!r.locked).length,km:rs.reduce((s,r)=>s+(+r.distActual||0),0)};}).sort((a,b)=>b.amt-a.amt);
+  const dj={}; djPayDays(true).forEach(d=>{const k=d.driver_name||'—';(dj[k]=dj[k]||{amt:0,days:0,trips:0});dj[k].amt+=+d.sum.total||0;dj[k].days++;dj[k].trips+=+d.sum.trips||0;g[k]=g[k]||[];});   // 🔁 คนที่มีแต่งานประจำก็ขึ้นการ์ด
+  const list=Object.keys(g).map(k=>{const rs=g[k],pay=rs.filter(r=>!r.paidBy),w=pay.reduce((s,r)=>s+(+r.wage||0),0),j=dj[k];return{name:k,rows:rs,w,dj:j,amt:w+(j?j.amt:0),n:pay.length,un:pay.filter(r=>!r.locked).length,km:rs.reduce((s,r)=>s+(+r.distActual||0),0)};}).sort((a,b)=>b.amt-a.amt);
   const mx=Math.max(1,...list.map(x=>Math.abs(x.amt)));
   let h='';
   if(ACTIVE_DRV)h+=`<div class="sumfilter" data-clear="drv">กรองคนขับ: ${_escS(ACTIVE_DRV)} <b aria-label="ล้าง">✕</b></div>`;
@@ -859,7 +861,8 @@ function renderDrvSummary(rows){
     const on=ACTIVE_DRV===x.name;
     h+=`<div class="sumcard ${on?'on':''}" data-drv="${_escS(x.name)}" role="button" tabindex="0" aria-pressed="${on}">
       <div class="sumtitle"><span>${x.name==='—'?'(ไม่มีชื่อคนขับ)':_escS(x.name)}</span><span class="v tn"${x.amt<0?' style="color:var(--danger)"':''}>${money(x.amt)}</span></div>
-      <div class="sumsub"><span>${x.rows.length} เที่ยว${x.un?' · <span style="color:var(--warn)">ยังไม่จ่าย '+x.un+'</span>':''}</span><span class="tn">${x.km.toLocaleString('th-TH',{maximumFractionDigits:0})} กม. · เฉลี่ย ${x.n?money(x.amt/x.n):0}</span></div>
+      ${x.rows.length?`<div class="sumsub"><span>${x.rows.length} เที่ยว${x.un?' · <span style="color:var(--warn)">ยังไม่จ่าย '+x.un+'</span>':''}</span><span class="tn">${x.km.toLocaleString('th-TH',{maximumFractionDigits:0})} กม. · เฉลี่ย ${x.n?money(x.w/x.n):0}</span></div>`:''}
+      ${x.dj?`<div class="sumsub"><span>🔁 งานประจำ ${x.dj.days} วัน · ${x.dj.trips} เที่ยว</span><span class="tn">${money(x.dj.amt)}${x.rows.length?' · ค่าเที่ยวปกติ '+money(x.w):''}</span></div>`:''}
       <div class="sumtr"><i style="width:${(Math.max(0,x.amt)/mx*100).toFixed(1)}%"></i></div></div>`;
   });
   $('summary').innerHTML=h;
@@ -1398,10 +1401,19 @@ async function djApi(b){
 async function loadDJ(){
   const box=$('djBox'); if(!box)return;
   if(window.WAGE_GROUP!=='ไร่'){DJ=null;box.style.display='none';box.innerHTML='';return;}
+  DJ=null;   // ช่วงใหม่ → ไม่เอายอดช่วงเก่ามาบวกระหว่างรอ
   const seq=++DJ_SEQ, d=await djApi({action:'adm',from:$('from').value,to:$('to').value});
   if(seq!==DJ_SEQ)return;
-  DJ=d&&d.ok?d:null; renderDJ();
+  DJ=d&&d.ok?d:null; applyView();   // 12 ธ.ค. "รวมเลย": ยอดงานประจำเข้าการ์ดค่าแรงรวม + สรุปตามคนขับ → วาดใหม่ทั้งหน้า
   if(DJ_OPEN&&$('dr').classList.contains('on')&&String($('drOid').textContent).startsWith('🔁'))djOpen(DJ_OPEN);
+}
+/* วันที่นับเงิน = ตรวจผ่าน + ไม่ใช่วันทดสอบ · ไม่มีปลายทาง/สถานะจ่าย → กรองปลายทาง / ⚠️ DEV ปิดแทน / ⛽ น้ำมัน / งาน Packing = ไม่นับ
+ *   ค้นหา = ชื่อคนขับ หรือคำว่า "งานประจำ" · allDrv = ไม่สนการ์ดคนขับที่เลือก (ใช้ในสรุปตามคนขับ) */
+function djPayDays(allDrv){
+  if(!DJ||window.WAGE_GROUP!=='ไร่'||ACTIVE_DEST||ONLY_DC||ONLY_FUEL||JOB_F==='pk')return [];
+  const q=SEARCH.trim().toLowerCase(), drv=$('driver').value;
+  return DJ.days.filter(d=>d.status==='approved'&&!d.is_test&&(!drv||d.driver_name===drv)&&(allDrv||!ACTIVE_DRV||d.driver_name===ACTIVE_DRV)
+    &&(!q||String(d.driver_name||'').toLowerCase().includes(q)||'งานประจำวัน'.includes(q)));
 }
 const djAdj=a=>a==null?'—':'<span style="color:'+(a>0?'#127A2E':a<0?'var(--danger,#A32D2D)':'inherit')+'">'+(a>0?'+':a<0?'−':'')+money(Math.abs(a))+'</span>';
 const djTime=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'});};
@@ -1748,7 +1760,7 @@ perInit();
   }catch(e){gpMsg('LIFF error: '+e);}
 })();
 </script>
-<script src="wage-export.js?v=20261208a"></script>
+<script src="wage-export.js?v=20261212a"></script>
 <script>
 /* ===== กันหน้าต่างปิดเมื่อกด/ลากเมาส์ไปโดนพื้นหลัง (static backdrop) — 2026-12-01 =====
    ปิดได้ด้วยปุ่ม ✕ / ปิด / ยกเลิก เท่านั้น. ทำงานแบบ capture ที่ document → ไม่ต้องแก้หน้าต่างทีละอัน

@@ -23,7 +23,25 @@
   /* ── ข้อมูลรายงาน: แถวเดียวกับตาราง · ก้อนเงินบวกครบ = สุทธิ ── */
   function num(v) { v = Number(v); return isFinite(v) ? v : 0; }
   function r1(v) { return Math.round(num(v) * 10) / 10; }
-  var CTX = null;   // { rows, from, to, driver, label } จาก popup เลือกรอบ
+  var CTX = null;   // { rows, dj, from, to, driver, label } จาก popup เลือกรอบ
+  /* 🔁 งานประจำวัน (12 ธ.ค. 2569 คุณน้อง "รวมเลย") — กลุ่มไร่ · เฉพาะวันที่ตรวจผ่าน ไม่ใช่วันทดสอบ · ดึงจาก Edge daily-job ตามช่วงรอบจ่าย */
+  var DJ_URL = 'https://abihhdjcrbvwlkzwvjio.supabase.co/functions/v1/daily-job';
+  function djFetch(from, to) {   // → [] / null (ดึงไม่ได้)
+    if (window.WAGE_GROUP !== 'ไร่') return Promise.resolve([]);
+    return fetch(DJ_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'adm', userId: MY_UID, from: from, to: to }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { return d && d.ok ? d.days.filter(function (x) { return x.status === 'approved' && !x.is_test; }) : null; })
+      .catch(function () { return null; });
+  }
+  function djRows() {
+    return ((CTX && CTX.dj) || []).map(function (d) {
+      var s = d.sum || {};
+      return { date: d.work_date, driver: d.driver_name || '—', plate: d.plate || '', trips: num(s.trips),
+        jobs: (s.groups || []).map(function (g) { return g.name + ' ×' + g.trips; }).join(' · '),
+        amount: Math.round(num(s.amount)), km: s.km == null ? null : r1(s.km), liters: d.fuel_l == null ? null : r1(d.fuel_l),
+        bench: s.benchL == null ? null : r1(s.benchL), fuel: Math.round(num(s.fuelAdj)), net: Math.round(num(s.total)), by: d.approved_by || '' };
+    }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : String(a.driver).localeCompare(String(b.driver), 'th'); });
+  }
   function rows() {
     return (CTX ? CTX.rows : VIEW).map(function (r) {
       var via = !!r.via, other = num(r.tarp) + num(r.wait) + num(r.hardship) + num(r.bonus) + (via ? 0 : num(r.hooklift) + num(r.give));
@@ -43,18 +61,21 @@
       };
     });
   }
-  function byDriver(R) {
-    var m = {};
+  function byDriver(R, J) {
+    var m = {}, mk = function (k) { return m[k] || (m[k] = { driver: k, trips: 0, actual: 0, used: 0, liters: 0, run: 0, load: 0, other: 0, fuel: 0, net: 0, paid: 0, unpaid: 0, djTrips: 0, dj: 0, grand: 0 }); };
     R.forEach(function (r) {
-      var k = r.driver || '—', a = m[k] || (m[k] = { driver: k, trips: 0, actual: 0, used: 0, liters: 0, run: 0, load: 0, other: 0, fuel: 0, net: 0, paid: 0, unpaid: 0 });
+      var a = mk(r.driver || '—');
       a.trips++; a.actual += r.actual; a.used += r.used; a.liters += r.liters; a.run += r.run; a.load += r.load;
       a.other += r.other; a.fuel += r.fuel; a.net += r.net; if (r.locked) a.paid += r.net; else a.unpaid += r.net;
     });
-    return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.net - a.net; });
+    (J || []).forEach(function (j) { var a = mk(j.driver); a.djTrips += j.trips; a.dj += j.net; });   // 🔁 งานประจำ = ก้อนแยก ไม่ปนค่าวิ่ง/น้ำมันของเที่ยวปกติ
+    return Object.keys(m).map(function (k) { var a = m[k]; a.grand = a.net + a.dj; return a; }).sort(function (a, b) { return b.grand - a.grand; });
   }
-  function totals(R) {
-    var t = { trips: R.length, actual: 0, used: 0, liters: 0, run: 0, load: 0, other: 0, fuel: 0, net: 0, neg: 0 };
+  function totals(R, J) {
+    var t = { trips: R.length, actual: 0, used: 0, liters: 0, run: 0, load: 0, other: 0, fuel: 0, net: 0, neg: 0, djDays: 0, djTrips: 0, dj: 0 };
     R.forEach(function (r) { t.actual += r.actual; t.used += r.used; t.liters += r.liters; t.run += r.run; t.load += r.load; t.other += r.other; t.fuel += r.fuel; t.net += r.net; if (r.net < 0) t.neg++; });
+    (J || []).forEach(function (j) { t.djDays++; t.djTrips += j.trips; t.dj += j.net; });
+    t.grand = t.net + t.dj;
     return t;
   }
   function dmy(iso) { return iso ? fmtD(iso).replace(/-/g, '/') : ''; }
@@ -87,7 +108,7 @@
   var F_BAHT = '#,##0;[Red]-#,##0;0', F_KM = '#,##0.0;[Red]-#,##0.0;0', F_KMPL = '0.00';
   function xlsx() {
     return loadLib(LIB.xlsx).then(function () {
-      var R = rows(), T = totals(R), wb = new ExcelJS.Workbook(); wb.creator = 'SSB Smart Supply'; wb.created = new Date();
+      var R = rows(), J = djRows(), T = totals(R, J), wb = new ExcelJS.Workbook(); wb.creator = 'SSB Smart Supply'; wb.created = new Date();
       var font = { name: 'Tahoma', size: 10 };
       var thin = { style: 'thin', color: { argb: LINE } }, box = { top: thin, left: thin, bottom: thin, right: thin };
 
@@ -109,7 +130,8 @@
       ws.columns = cols.map(function (c) { return { key: c[1], width: c[2] }; });
       ws.mergeCells('A1:' + last + '1'); ws.mergeCells('A2:' + last + '2');
       var t1 = ws.getCell('A1'); t1.value = 'รายงานค่าแรงคนขับ · SSB Smart Supply'; t1.font = { name: 'Tahoma', size: 15, bold: true, color: { argb: GREEN } };
-      var t2 = ws.getCell('A2'); t2.value = info() + ' · ' + T.trips + ' เที่ยว · ค่าแรงรวม ' + T.net.toLocaleString('th-TH') + ' บ. · ออกรายงาน ' + stamp();
+      var t2 = ws.getCell('A2'); t2.value = info() + ' · ' + T.trips + ' เที่ยว · ค่าแรงรวม ' + T.net.toLocaleString('th-TH') + ' บ.'
+        + (J.length ? ' · งานประจำ ' + T.dj.toLocaleString('th-TH') + ' บ. (ชีต "งานประจำวัน") · รวมรับ ' + T.grand.toLocaleString('th-TH') + ' บ.' : '') + ' · ออกรายงาน ' + stamp();
       t2.font = { name: 'Tahoma', size: 10, color: { argb: 'FF6B7785' } };
       ws.getRow(1).height = 24;
       var hr = ws.getRow(4); hr.values = cols.map(function (c) { return c[0]; }); hr.height = 30;
@@ -162,10 +184,11 @@
       ws.getCell('A' + (tr + 2)).font = { name: 'Tahoma', size: 9, color: { argb: 'FF6B7785' } };
 
       /* ชีต 2: สรุปรายคนขับ */
-      var S = byDriver(R), ss = wb.addWorksheet('สรุปรายคนขับ', { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { orientation: 'portrait', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+      var S = byDriver(R, J), ss = wb.addWorksheet('สรุปรายคนขับ', { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { orientation: 'portrait', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
       var sc = [['คนขับ', 'driver', 26], ['เที่ยว', 'trips', 8, '#,##0'], ['ระยะจริง (กม.)', 'actual', 12, F_KM], ['ระยะที่ใช้คิด (กม.)', 'used', 13, F_KM], ['น้ำมันเติม (ล.)', 'liters', 12, F_KM],
         ['ค่าวิ่ง', 'run', 11, F_BAHT], ['ขึ้น-ลง', 'load', 10, F_BAHT], ['อื่นๆ', 'other', 10, F_BAHT], ['ปรับน้ำมัน (บ.)', 'fuel', 12, F_BAHT],
         ['ค่าแรงสุทธิ', 'net', 13, F_BAHT], ['จ่ายแล้ว', 'paid', 12, F_BAHT], ['ค้างจ่าย', 'unpaid', 12, F_BAHT]];
+      if (J.length) sc = sc.concat([['งานประจำ (เที่ยว)', 'djTrips', 10, '#,##0'], ['งานประจำ (บ.)', 'dj', 12, F_BAHT], ['รวมรับ', 'grand', 13, F_BAHT]]);   // 🔁 ตรวจผ่านแล้วเท่านั้น
       var sl = String.fromCharCode(64 + sc.length);
       ss.columns = sc.map(function (c) { return { key: c[1], width: c[2] }; });
       ss.mergeCells('A1:' + sl + '1'); ss.mergeCells('A2:' + sl + '2');
@@ -181,6 +204,7 @@
           if (typeof c.value === 'number' && c.value < 0) c.font = { name: 'Tahoma', size: 10, color: { argb: RED } };
         });
         row.getCell('net').font = { name: 'Tahoma', size: 10, bold: true, color: { argb: a.net < 0 ? RED : 'FF1A2530' } };
+        if (J.length) row.getCell('grand').font = { name: 'Tahoma', size: 10, bold: true, color: { argb: a.grand < 0 ? RED : GREEN } };
       });
       var st2 = 5 + S.length, sRow = ss.getRow(st2); sRow.getCell(1).value = 'รวม ' + S.length + ' คน';
       sc.forEach(function (c, i) {
@@ -192,7 +216,41 @@
         c.font = { name: 'Tahoma', size: 10.5, bold: true, color: { argb: neg ? RED : GREEN } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8F3EC' } };
         c.border = { top: { style: 'medium', color: { argb: GREEN } }, bottom: { style: 'medium', color: { argb: GREEN } } };
       });
-      /* ชีต 3: 👷 ค่าแรงเด็กรถใน (หน้า Packing · ตามรอบจ่าย) — จาก window.HELPER_PAY (wage.html helperPay(VIEW)) */
+      /* ชีต 3: 🔁 งานประจำวัน (ไร่ · ตรวจผ่านแล้ว) — 1 แถว/คน/วัน */
+      if (J.length) {
+        var js = wb.addWorksheet('งานประจำวัน', { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+        var jc = [['วันที่', 'date', 11], ['คนขับ', 'driver', 22], ['ทะเบียน', 'plate', 14], ['งาน (ชื่อ × เที่ยว)', 'jobs', 46], ['เที่ยว', 'trips', 7, '#,##0'], ['ค่าเที่ยว', 'amount', 10, F_BAHT],
+          ['ระยะ (กม.)', 'km', 9, F_KM], ['เติม (ล.)', 'liters', 9, F_KM], ['เกณฑ์ (ล.)', 'bench', 9, F_KM], ['ปรับน้ำมัน (บ.)', 'fuel', 11, F_BAHT], ['รวมรับ', 'net', 11, F_BAHT], ['ตรวจโดย', 'by', 18]];
+        var jl = String.fromCharCode(64 + jc.length);
+        js.columns = jc.map(function (c) { return { key: c[1], width: c[2] }; });
+        js.mergeCells('A1:' + jl + '1'); js.mergeCells('A2:' + jl + '2');
+        js.getCell('A1').value = '🔁 งานประจำวัน (รถไร่)'; js.getCell('A1').font = { name: 'Tahoma', size: 15, bold: true, color: { argb: GREEN } };
+        js.getCell('A2').value = info() + ' · เฉพาะวันที่แอดมินตรวจผ่าน · ปรับน้ำมัน = (ลิตรเกณฑ์ − ลิตรเติม) × ราคา/ลิตร ติดลบ = หัก · ออกรายงาน ' + stamp();
+        js.getCell('A2').font = { name: 'Tahoma', size: 10, color: { argb: 'FF6B7785' } };
+        var jh = js.getRow(4); jh.values = jc.map(function (c) { return c[0]; }); jh.height = 26;
+        jh.eachCell(function (c) { c.font = { name: 'Tahoma', size: 10, bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GREEN } }; c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; });
+        J.forEach(function (j, i) {
+          var row = js.getRow(5 + i); row.values = jc.map(function (c) { return c[1] === 'date' ? dmy(j.date) : j[c[1]]; });
+          row.eachCell({ includeEmpty: true }, function (c, ci) {
+            c.font = font; c.border = box; if (jc[ci - 1] && jc[ci - 1][3]) c.numFmt = jc[ci - 1][3];
+            c.alignment = { vertical: 'top', wrapText: ci === 4 };
+            if (i % 2) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: ZEBRA } };
+            if (typeof c.value === 'number' && c.value < 0) c.font = { name: 'Tahoma', size: 10, color: { argb: RED } };
+          });
+          row.getCell('net').font = { name: 'Tahoma', size: 10, bold: true, color: { argb: j.net < 0 ? RED : 'FF1A2530' } };
+        });
+        var jt = 5 + J.length, jRow = js.getRow(jt); jRow.getCell(1).value = 'รวม ' + J.length + ' วัน';
+        ['trips', 'amount', 'fuel', 'net'].forEach(function (k) {
+          var ci = jc.findIndex(function (c) { return c[1] === k; }) + 1, L = String.fromCharCode(64 + ci), sum = J.reduce(function (a, j) { return a + num(j[k]); }, 0);
+          jRow.getCell(ci).value = { formula: 'SUM(' + L + '5:' + L + (jt - 1) + ')', result: sum }; jRow.getCell(ci).numFmt = jc[ci - 1][3];
+        });
+        jRow.eachCell({ includeEmpty: true }, function (c, ci) {
+          if (ci > jc.length) return;
+          c.font = { name: 'Tahoma', size: 10.5, bold: true, color: { argb: GREEN } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8F3EC' } };
+          c.border = { top: { style: 'medium', color: { argb: GREEN } }, bottom: { style: 'medium', color: { argb: GREEN } } };
+        });
+      }
+      /* ชีต 4: 👷 ค่าแรงเด็กรถใน (หน้า Packing · ตามรอบจ่าย) — จาก window.HELPER_PAY (wage.html helperPay(VIEW)) */
       var HP = !CTX && window.WAGE_GROUP === 'Packing' && window.HELPER_PAY;
       if (HP && HP.rounds && HP.rounds.length) {
         var hs = wb.addWorksheet('ค่าแรงเด็กรถ', { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { orientation: 'portrait', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
@@ -235,8 +293,16 @@
     { k: 'liters', t: 'น้ำมัน ล.', w: 105, n: 1 }, { k: 'run', t: 'ค่าวิ่ง', w: 110, n: 0 }, { k: 'load', t: 'ขึ้น-ลง', w: 100, n: 0 }, { k: 'other', t: 'อื่นๆ', w: 95, n: 0 },
     { k: 'fuel', t: 'ปรับน้ำมัน', w: 115, n: 0 }, { k: 'net', t: 'ค่าแรงสุทธิ', w: 130, n: 0, b: 1 }, { k: 'unpaid', t: 'ค้างจ่าย', w: 115, n: 0 }
   ];
+  // 🔁 มีงานประจำในรอบ → สรุปรายคนขับเพิ่ม 2 คอลัมน์ (ค้างจ่าย = เฉพาะเที่ยวปกติ) + ตารางงานประจำวัน
+  var SCOLS_DJ = SCOLS.map(function (c) { return { k: c.k, t: c.t, w: c.w, n: c.n, b: c.k === 'net' ? 0 : c.b }; }).filter(function (c) { return c.k !== 'used'; })
+    .concat([{ k: 'dj', t: 'งานประจำ', w: 110, n: 0 }, { k: 'grand', t: 'รวมรับ', w: 125, n: 0, b: 1 }]);
+  var JCOLS = [
+    { k: 'date', t: 'วันที่', w: 112 }, { k: 'driver', t: 'คนขับ', w: 200 }, { k: 'plate', t: 'ทะเบียน', w: 130 }, { k: 'jobs', t: 'งาน (ชื่อ × เที่ยว)', w: 0 },
+    { k: 'trips', t: 'เที่ยว', w: 70, n: 0 }, { k: 'amount', t: 'ค่าเที่ยว', w: 100, n: 0 }, { k: 'km', t: 'ระยะ กม.', w: 90, n: 0 }, { k: 'liters', t: 'เติม ล.', w: 85, n: 1 },
+    { k: 'bench', t: 'เกณฑ์ ล.', w: 90, n: 1 }, { k: 'fuel', t: 'ปรับน้ำมัน', w: 105, n: 0 }, { k: 'net', t: 'รวมรับ', w: 105, n: 0, b: 1 }
+  ];
   function fit(cols) { var fixed = cols.reduce(function (a, c) { return a + c.w; }, 0), flex = cols.filter(function (c) { return !c.w; }); flex.forEach(function (c) { c.w = Math.max(120, (W - 2 * M - fixed) / flex.length); }); return cols; }
-  fit(DCOLS); fit(SCOLS);
+  fit(DCOLS); fit(SCOLS); fit(SCOLS_DJ); fit(JCOLS);
   function fmtN(v, dp) { if (v == null || v === '') return '—'; return Number(v).toLocaleString('th-TH', { minimumFractionDigits: dp, maximumFractionDigits: dp }); }
   function ell(x, s, w) { s = String(s == null ? '' : s); if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
   function page(h) { var c = document.createElement('canvas'); c.width = W; c.height = h || H; var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, c.height); x.textBaseline = 'middle'; return { c: c, x: x }; }
@@ -249,13 +315,13 @@
     x.textAlign = 'left'; return 138;
   }
   function kpis(x, T, y) {
-    var items = [['จำนวนเที่ยว', fmtN(T.trips, 0), ''], ['ค่าแรงรวม', fmtN(T.net, 0), ' บ.'], ['เฉลี่ย/เที่ยว', fmtN(T.trips ? T.net / T.trips : 0, 0), ' บ.'],
+    var items = [['จำนวนเที่ยว', fmtN(T.trips, 0), ''], [T.dj ? 'ค่าแรงรวม (+งานประจำ ' + fmtN(T.dj, 0) + ')' : 'ค่าแรงรวม', fmtN(T.grand, 0), ' บ.'], ['เฉลี่ย/เที่ยว', fmtN(T.trips ? T.net / T.trips : 0, 0), ' บ.'],
       ['ระยะทางรวม (จริง)', fmtN(T.actual, 1), ' กม.'], ['น้ำมันรวม', fmtN(T.liters, 1), ' ล.'], ['เที่ยวติดลบ', fmtN(T.neg, 0), ' เที่ยว']];
     var gap = 14, w = (W - 2 * M - gap * (items.length - 1)) / items.length;
     items.forEach(function (it, i) {
       var bx = M + i * (w + gap); x.fillStyle = C.zebra; x.fillRect(bx, y, w, 84); x.fillStyle = i === 1 ? C.ok : C.line; x.fillRect(bx, y, 4, 84);
       x.fillStyle = C.mute; x.font = '400 17px ' + FONT; x.fillText(it[0], bx + 18, y + 24);
-      var neg = (i === 1 && T.net < 0) || (i === 5 && T.neg > 0);
+      var neg = (i === 1 && T.grand < 0) || (i === 5 && T.neg > 0);
       x.fillStyle = neg ? C.red : C.ink; x.font = '700 30px ' + FONT; x.fillText(it[1], bx + 18, y + 58);
       var vw = x.measureText(it[1]).width; x.font = '400 17px ' + FONT; x.fillStyle = C.mute; x.fillText(it[2], bx + 18 + vw, y + 60);
     });
@@ -292,17 +358,26 @@
     x.fillStyle = C.mute; x.font = '400 14px ' + FONT;
     x.fillText('สุทธิ = ค่าวิ่ง + ขึ้น-ลง + อื่นๆ (ผ้าใบ/ค่ารอ/Hardship/โบนัส) + ปรับน้ำมัน · ฮุคลิฟท์/ให้เพิ่มแปลงเป็นลิตรอยู่ในปรับน้ำมันแล้ว · สีแดง = ติดลบ', M, h - 28);
   }
-  function sumTotalRow(S) { var t = { driver: 'รวม ' + S.length + ' คน' }; SCOLS.forEach(function (c) { if (c.n != null) t[c.k] = S.reduce(function (a, s) { return a + num(s[c.k]); }, 0); }); return t; }
+  function sumTotalRow(S, SC) { var t = { driver: 'รวม ' + S.length + ' คน' }; (SC || SCOLS).forEach(function (c) { if (c.n != null) t[c.k] = S.reduce(function (a, s) { return a + num(s[c.k]); }, 0); }); return t; }
+  function djTotalRow(J) { var t = { date: '', driver: 'รวม ' + J.length + ' วัน' }; ['trips', 'amount', 'fuel', 'net'].forEach(function (k) { t[k] = J.reduce(function (a, j) { return a + num(j[k]); }, 0); }); return t; }
   function detTotalRow(R, T) { return { date: '', orderId: 'รวม ' + T.trips + ' เที่ยว', actual: T.actual, liters: T.liters, run: T.run, load: T.load, other: T.other, fuel: T.fuel, net: T.net }; }
 
   // PDF: หน้า 1 = KPI + สรุปรายคนขับ (+เริ่มรายเที่ยวถ้าเหลือที่) · หน้าต่อไป = รายเที่ยว
   function buildPages() {
-    var R = rows(), T = totals(R), S = byDriver(R), pages = [], cur, y, bottom = H - 60;
+    var R = rows(), J = djRows(), T = totals(R, J), S = byDriver(R, J), SC = J.length ? SCOLS_DJ : SCOLS, pages = [], cur, y, bottom = H - 60;
     function newPage() { cur = page(); pages.push(cur); y = head(cur.x, T, pages.length, 0); }
     newPage(); y = kpis(cur.x, T, y);
-    y = title(cur.x, 'สรุปรายคนขับ', y); y = thead(cur.x, SCOLS, y);
-    S.forEach(function (s, i) { if (y + ROWH > bottom) { newPage(); y = title(cur.x, 'สรุปรายคนขับ (ต่อ)', y); y = thead(cur.x, SCOLS, y); } y = trow(cur.x, SCOLS, s, y, i); });
-    y = trow(cur.x, SCOLS, sumTotalRow(S), y, 0, true) + 26;
+    y = title(cur.x, 'สรุปรายคนขับ', y); y = thead(cur.x, SC, y);
+    S.forEach(function (s, i) { if (y + ROWH > bottom) { newPage(); y = title(cur.x, 'สรุปรายคนขับ (ต่อ)', y); y = thead(cur.x, SC, y); } y = trow(cur.x, SC, s, y, i); });
+    y = trow(cur.x, SC, sumTotalRow(S, SC), y, 0, true) + 26;
+    if (J.length) {   // 🔁 งานประจำวัน
+      if (y + 34 + ROWH * 3 > bottom) newPage();
+      y = title(cur.x, 'งานประจำวัน (ตรวจผ่านแล้ว)', y); y = thead(cur.x, JCOLS, y);
+      J.forEach(function (j, i) { if (y + ROWH > bottom) { newPage(); y = title(cur.x, 'งานประจำวัน (ต่อ)', y); y = thead(cur.x, JCOLS, y); } y = trow(cur.x, JCOLS, j, y, i); });
+      if (y + ROWH + 4 > bottom) { newPage(); y = thead(cur.x, JCOLS, y); }
+      y = trow(cur.x, JCOLS, djTotalRow(J), y, 0, true) + 26;
+    }
+    if (!R.length) { pages.forEach(function (p, i) { head(p.x, T, i + 1, pages.length); foot(p.x, H); }); return pages; }
     if (y + 34 + ROWH * 4 > bottom) newPage();
     y = title(cur.x, 'รายละเอียดทุกเที่ยว', y); y = thead(cur.x, DCOLS, y);
     R.forEach(function (r, i) { if (y + ROWH > bottom) { newPage(); y = title(cur.x, 'รายละเอียดทุกเที่ยว (ต่อ)', y); y = thead(cur.x, DCOLS, y); } y = trow(cur.x, DCOLS, r, y, i); });
@@ -321,14 +396,16 @@
   // JPEG: รูปเดียวยาว (ไม่แบ่งหน้า) · สูงเกิน 32,000 px (≈ 1,000 เที่ยว) ให้ใช้ PDF แทน
   function jpeg() {
     return (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
-      var R = rows(), T = totals(R), S = byDriver(R);
-      var h = 138 + 110 + 34 + (ROWH + 4) + S.length * ROWH + (ROWH + 4) + 26 + 34 + (ROWH + 4) + R.length * ROWH + (ROWH + 4) + 70;
+      var R = rows(), J = djRows(), T = totals(R, J), S = byDriver(R, J), SC = J.length ? SCOLS_DJ : SCOLS;
+      var h = 138 + 110 + 34 + (ROWH + 4) + S.length * ROWH + (ROWH + 4) + 26 + (J.length ? 34 + (ROWH + 4) + J.length * ROWH + (ROWH + 4) + 26 : 0)
+        + (R.length ? 34 + (ROWH + 4) + R.length * ROWH + (ROWH + 4) : 0) + 70;
       if (h > 32000) throw new Error('เที่ยวเยอะเกินรูปเดียว (' + R.length + ' เที่ยว) — ใช้ PDF แทน หรือกรองให้น้อยลง');
       var p = page(h), x = p.x, y = head(x, T, 0, 0);
-      y = kpis(x, T, y); y = title(x, 'สรุปรายคนขับ', y); y = thead(x, SCOLS, y);
-      S.forEach(function (s, i) { y = trow(x, SCOLS, s, y, i); }); y = trow(x, SCOLS, sumTotalRow(S), y, 0, true) + 26;
-      y = title(x, 'รายละเอียดทุกเที่ยว', y); y = thead(x, DCOLS, y);
-      R.forEach(function (r, i) { y = trow(x, DCOLS, r, y, i); }); trow(x, DCOLS, detTotalRow(R, T), y, 0, true);
+      y = kpis(x, T, y); y = title(x, 'สรุปรายคนขับ', y); y = thead(x, SC, y);
+      S.forEach(function (s, i) { y = trow(x, SC, s, y, i); }); y = trow(x, SC, sumTotalRow(S, SC), y, 0, true) + 26;
+      if (J.length) { y = title(x, 'งานประจำวัน (ตรวจผ่านแล้ว)', y); y = thead(x, JCOLS, y); J.forEach(function (j, i) { y = trow(x, JCOLS, j, y, i); }); y = trow(x, JCOLS, djTotalRow(J), y, 0, true) + 26; }
+      if (R.length) { y = title(x, 'รายละเอียดทุกเที่ยว', y); y = thead(x, DCOLS, y);
+        R.forEach(function (r, i) { y = trow(x, DCOLS, r, y, i); }); trow(x, DCOLS, detTotalRow(R, T), y, 0, true); }
       foot(x, h);
       return new Promise(function (res) { p.c.toBlob(function (b) { save(b, fname('jpg')); res(); }, 'image/jpeg', 0.92); });
     });
@@ -337,7 +414,7 @@
   /* ── ปุ่ม ⬇️ ดาวน์โหลด ▾ ── */
   var busy = false;
   function run(kind, btn) {
-    if (busy) return Promise.resolve(false); if (!(CTX ? CTX.rows : VIEW).length) { (window.uiAlert||window.alert)('ไม่มีเที่ยวในรอบที่เลือก'); return Promise.resolve(false); }
+    if (busy) return Promise.resolve(false); if (!(CTX ? CTX.rows : VIEW).length && !(CTX && CTX.dj && CTX.dj.length)) { (window.uiAlert||window.alert)('ไม่มีเที่ยวในรอบที่เลือก'); return Promise.resolve(false); }
     var b = btn || $('dlBtn'), label = b.textContent; busy = true; b.disabled = true;
     b.textContent = { xlsx: 'กำลังสร้าง Excel…', pdf: 'กำลังสร้าง PDF…', jpg: 'กำลังสร้างรูป…' }[kind];
     var job = kind === 'xlsx' ? xlsx().catch(function (e) { if (/ไลบรารี/.test(e.message)) { csv(); (window.uiAlert||window.alert)('โหลดตัวสร้าง Excel ไม่ได้ — ดาวน์โหลดเป็น CSV แทน'); return; } throw e; })
@@ -350,7 +427,7 @@
    *   ดึงรายงานช่วงนั้นเอง (ไม่ขึ้นกับตัวกรองบนหน้า) · แคชต่อช่วง · โชว์ยอดก่อนกดดาวน์โหลด */
   var TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   var FMT = { xlsx: '📊 Excel', pdf: '📄 PDF', jpg: '🖼️ JPEG' };
-  var XM = { fmt: 'xlsx', month: '', round: 'h1', driver: '', cache: {}, seq: 0, data: null };
+  var XM = { fmt: 'xlsx', month: '', round: 'h1', driver: '', cache: {}, seq: 0, data: null, dj: [], djCache: {}, djErr: false };
   function pad(n) { return ('0' + n).slice(-2); }
   function lastDay(ym) { var p = ym.split('-'); return new Date(+p[0], +p[1], 0).getDate(); }
   function range() {
@@ -420,14 +497,19 @@
   }
   function fetchRange() {
     var r = range(), key = r.from + '|' + r.to + '|' + (window.WAGE_GROUP || ''), my = ++XM.seq;   // แยกแคชตามกลุ่ม (api ใส่ group ให้เอง)
-    if (XM.cache[key]) { XM.data = XM.cache[key]; $('xmDrv').disabled = false; fillDrivers(); preview(); return; }
-    XM.data = null; $('xmGo').disabled = true; $('xmDrv').disabled = true;
+    if (XM.cache[key]) { XM.data = XM.cache[key]; XM.dj = XM.djCache[key] || []; XM.djErr = false; $('xmDrv').disabled = false; fillDrivers(); preview(); return; }
+    XM.data = null; XM.dj = []; XM.djErr = false; $('xmGo').disabled = true; $('xmDrv').disabled = true;
     $('xmPv').innerHTML = '<div class="xm-bar" aria-hidden="true"><i></i></div><span style="color:var(--txt2)">กำลังดึงข้อมูล ' + r.label + '…</span>';
+    var djP = djFetch(r.from, r.to);   // 🔁 งานประจำ (ไร่) ดึงคู่กัน
     // GAS บางครั้งตอบหน้า HTML แทน JSON → อ่านซ้ำได้ 3 รอบ (อ่านอย่างเดียว ปลอดภัย)
     (function tryGet(n) { return api({ action: 'getWageReport', userId: MY_UID, from: r.from, to: r.to, driver: '' }).catch(function (e) { if (n >= 3 || my !== XM.seq) throw e; return new Promise(function (z) { setTimeout(z, 1500 * n); }).then(function () { return tryGet(n + 1); }); }); })(1).then(function (d) {
+      return djP.then(function (dj) { return { d: d, dj: dj }; });
+    }).then(function (o) {
+      var d = o.d;
       if (my !== XM.seq) return;   // เปลี่ยนรอบไปแล้ว ทิ้งผลเก่า
       if (!d || !d.ok) throw new Error(d && (d.error || (d.denied ? 'ไม่มีสิทธิ์' : '')) || 'หลังบ้านตอบผิดพลาด');
-      XM.cache[key] = XM.data = d.rows || []; $('xmDrv').disabled = false; fillDrivers(); preview();
+      XM.djErr = o.dj === null; XM.dj = o.dj || []; if (!XM.djErr) XM.djCache[key] = XM.dj;   // ดึงงานประจำไม่ได้ = ไม่แคช (เปิดใหม่ลองอีกรอบ)
+      XM.data = d.rows || []; if (!XM.djErr) XM.cache[key] = XM.data; $('xmDrv').disabled = false; fillDrivers(); preview();
     }).catch(function (e) {
       if (my !== XM.seq) return;
       $('xmPv').innerHTML = '<span class="neg">ดึงข้อมูลไม่สำเร็จ (' + (e && e.name === 'AbortError' ? 'หลังบ้านไม่ตอบใน 90 วินาที' : (e && e.message || e)) + ')</span> <button class="xm-chip" id="xmRetry" style="margin-top:6px;align-self:flex-start">↻ ลองใหม่</button>';
@@ -436,20 +518,25 @@
   }
   function fillDrivers() {
     var cnt = {}; (XM.data || []).forEach(function (r) { var k = r.driver || '—'; cnt[k] = (cnt[k] || 0) + 1; });
+    (XM.dj || []).forEach(function (d) { var k = d.driver_name || '—'; cnt[k] = (cnt[k] || 0) + num(d.sum && d.sum.trips); });   // 🔁 คนที่มีแต่งานประจำก็เลือกได้
     var names = Object.keys(cnt).sort(function (a, b) { return a === '—' ? 1 : b === '—' ? -1 : a.localeCompare(b, 'th'); });   // ไม่มีชื่อคนขับ ไว้ท้าย
     if (XM.driver && !cnt[XM.driver]) XM.driver = '';
     $('xmDrv').innerHTML = '<option value="">ทุกคน (' + names.length + ' คน)</option>' + names.map(function (n) { return '<option value="' + n.replace(/"/g, '&quot;') + '"' + (n === XM.driver ? ' selected' : '') + '>' + (n === '—' ? '(ไม่มีชื่อคนขับ)' : n) + ' · ' + cnt[n] + ' เที่ยว</option>'; }).join('');
   }
   function picked() { return (XM.data || []).filter(function (r) { return !XM.driver || (r.driver || '—') === XM.driver; }); }
+  function pickedDJ() { return (XM.dj || []).filter(function (d) { return !XM.driver || (d.driver_name || '—') === XM.driver; }); }
   function preview() {
     if (XM.data === null) return;   // ยังโหลดอยู่/โหลดพัง — อย่าทับสถานะด้วย "ไม่มีเที่ยว"
-    var R = picked(), r = range(), tot = 0, neg = 0, unpaid = 0;
+    var R = picked(), D = pickedDJ(), r = range(), tot = 0, neg = 0, unpaid = 0, dj = 0;
     R.forEach(function (x) { var w = num(x.wage); tot += w; if (w < 0) neg++; if (!x.locked) unpaid++; });
-    $('xmGo').disabled = !R.length;
-    $('xmPv').innerHTML = !R.length ? '<span style="color:var(--txt2)">ไม่มีเที่ยวใน ' + r.label + (XM.driver ? ' ของ ' + XM.driver : '') + '</span>'
+    D.forEach(function (d) { dj += num(d.sum && d.sum.total); });
+    $('xmGo').disabled = !R.length && !D.length;
+    $('xmPv').innerHTML = (!R.length && !D.length) ? '<span style="color:var(--txt2)">ไม่มีเที่ยวใน ' + r.label + (XM.driver ? ' ของ ' + XM.driver : '') + '</span>'
       : '<span style="color:var(--txt2)">' + r.label + ' · ' + (XM.driver === '—' ? '(ไม่มีชื่อคนขับ)' : (XM.driver || 'ทุกคน')) + '</span>'
-      + '<span><span class="xm-big">' + R.length + '</span> เที่ยว · ค่าแรงรวม <span class="xm-big' + (tot < 0 ? ' neg' : '') + '">' + Math.round(tot).toLocaleString('th-TH') + '</span> บ.</span>'
-      + '<span style="font-size:12px;color:var(--txt2)">ยังไม่จ่าย ' + unpaid + ' เที่ยว' + (neg ? ' · <span class="neg">ติดลบ ' + neg + ' เที่ยว</span>' : '') + '</span>';
+      + '<span><span class="xm-big">' + R.length + '</span> เที่ยว · ค่าแรงรวม <span class="xm-big' + (tot + dj < 0 ? ' neg' : '') + '">' + Math.round(tot + dj).toLocaleString('th-TH') + '</span> บ.</span>'
+      + (D.length ? '<span style="font-size:12px">รวม 🔁 งานประจำ ' + Math.round(dj).toLocaleString('th-TH') + ' บ. (' + D.length + ' วัน ตรวจผ่านแล้ว)</span>' : '')
+      + '<span style="font-size:12px;color:var(--txt2)">ยังไม่จ่าย ' + unpaid + ' เที่ยว' + (neg ? ' · <span class="neg">ติดลบ ' + neg + ' เที่ยว</span>' : '') + '</span>'
+      + (XM.djErr ? '<span style="font-size:12px;color:var(--warn)">⚠ ดึงงานประจำวันไม่ได้ — ไฟล์นี้จะไม่มีงานประจำ (ปิดแล้วเปิดใหม่เพื่อลองอีกครั้ง)</span>' : '');
   }
   var lastFocus = null;
   function openModal(fmt) {
@@ -460,8 +547,8 @@
   }
   function closeModal() { var o = $('xmOv'); if (!o || o.hidden) return; o.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   function go() {
-    var R = picked(), r = range(); if (!R.length) return;
-    CTX = { rows: R, from: r.from, to: r.to, driver: XM.driver, label: r.label };
+    var R = picked(), D = pickedDJ(), r = range(); if (!R.length && !D.length) return;
+    CTX = { rows: R, dj: D, from: r.from, to: r.to, driver: XM.driver, label: r.label };
     run(XM.fmt, $('xmGo')).then(function (ok) { CTX = null; if (ok) closeModal(); });
   }
 
