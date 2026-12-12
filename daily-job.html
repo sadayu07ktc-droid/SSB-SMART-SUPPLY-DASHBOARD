@@ -155,7 +155,7 @@ function openDay(id){
       :t.ocr_status==='pending'?'<span class="pill">กำลังอ่าน…</span>':'<span class="pill w">อ่านไม่ได้ — ตรวจจากรูป</span>';
     const warn=(t.ocr_warn||[]).length&&t.ocr_status!=='pending'?'<div class="sm" style="color:var(--warn)">'+esc(t.ocr_warn.join(' · '))+'</div>':'';
     h+='<div class="trip'+(t.voided?' void':'')+'">'+(t.photo_url?'<a href="'+esc(t.photo_url)+'" target="_blank" rel="noopener"><img src="'+esc(t.photo_url)+'" alt="ใบชั่ง"></a>':'<div class="noimg">ไม่มีรูป</div>')
-      +'<div><b>#'+t.seq+' '+esc(t.tpl_name)+'</b> <span class="muted sm">'+hhmm(t.at)+' · '+money(t.rate)+' ฿</span><div>'+o+'</div>'+warn+(t.voided?'<div class="sm" style="color:var(--bad)">ยกเลิกโดย '+esc(t.voided_by||'')+(t.note?' · '+esc(t.note):'')+'</div>':'')+'</div>'
+      +'<div><b>#'+t.seq+' '+esc(t.tpl_name)+'</b> <span class="muted sm">'+hhmm(t.at)+' · '+money(t.rate)+' ฿</span>'+(t.note&&!t.voided?'<div class="sm">📝 '+esc(t.note)+'</div>':'')+'<div>'+o+'</div>'+warn+(t.voided?'<div class="sm" style="color:var(--bad)">ยกเลิกโดย '+esc(t.voided_by||'')+(t.note?' · '+esc(t.note):'')+'</div>':'')+'</div>'
       +'<div class="noprint" style="display:flex;flex-direction:column;gap:4px">'+(canEdit?(t.voided?'<button class="btn sm" onclick="voidTrip('+t.id+',true)">คืนเที่ยว</button>':'<button class="btn sm red" onclick="voidTrip('+t.id+')">ไม่นับ</button>'):'')
       +(me.approve&&t.photo_url&&!t.voided?'<button class="btn sm" onclick="rerun('+t.id+',this)">อ่านใหม่</button>':'')+'</div></div>';
   }
@@ -189,7 +189,7 @@ function tplHTML(){
   for(const t of D.templates){
     h+='<div class="tpl'+(t.active?'':' off')+'"><div style="font-size:24px">'+(t.proof==='slip'?'⚖️':t.proof==='doc'?'📝':'🚚')+'</div><div style="flex:1"><b>'+esc(t.name)+'</b> <span class="pill">'+esc(t.other_job_code)+'</span>'+(t.active?'':' <span class="pill b">ปิด</span>')
       +'<div class="sm muted">'+esc([t.material,[t.pickup,t.dest].filter(Boolean).join(' → ')].filter(Boolean).join(' · '))+' · '+esc(PROOF[t.proof])+(t.km?' · '+esc(t.km)+' กม./รอบ':'')+'</div>'
-      +'<div class="sm">คนขับ: '+((t.driver_codes||[]).map(c=>esc(name(c))).join(', ')||'<span style="color:var(--bad)">ยังไม่เลือก</span>')+'</div>'+(t.note?'<div class="sm muted">'+esc(t.note)+'</div>':'')+'</div>'
+      +'<div class="sm">คนขับ: '+((t.driver_codes||[]).map(c=>esc(name(c))).join(', ')||'<span style="color:var(--bad)">ยังไม่เลือก</span>')+'</div>'+(t.ask_note?'<div class="sm">📝 ถาม: '+esc(t.ask_note)+((t.note_opts||[]).length?' — '+esc(t.note_opts.join(' / ')):'')+'</div>':'')+(t.note?'<div class="sm muted">'+esc(t.note)+'</div>':'')+'</div>'
       +'<div class="r"><div style="font-size:18px;font-weight:700">'+money(t.rate)+' ฿</div><div class="sm muted">ต่อเที่ยว</div></div>'
       +(dev?'<div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm" onclick="editTpl('+t.id+')">แก้ไข</button><button class="btn sm '+(t.active?'red':'')+'" onclick="setActive('+t.id+','+!t.active+')">'+(t.active?'ปิด':'เปิด')+'</button></div>':'')+'</div>';
   }
@@ -198,8 +198,8 @@ function tplHTML(){
 }
 let FORM=null;
 function editTpl(id){
-  const t=id?D.templates.find(x=>x.id===id):{name:'',material:'',pickup:'',dest:'',rate:50,proof:'slip',driver_codes:[],km:'',note:'',sort:100};
-  FORM={...t,driver_codes:[...(t.driver_codes||[])]};
+  const t=id?D.templates.find(x=>x.id===id):{name:'',material:'',pickup:'',dest:'',rate:50,proof:'slip',driver_codes:[],km:'',note:'',sort:100,ask_note:'',note_opts:[]};
+  FORM={...t,driver_codes:[...(t.driver_codes||[])],note_opts:(t.note_opts||[]).join(', ')};
   drawForm();
 }
 function drawForm(){
@@ -213,12 +213,14 @@ function drawForm(){
     +'<div><label>หลักฐานแต่ละรอบ *</label><select id="fProof">'+opt('slip','ใบชั่ง SSB (ถ่ายทุกเที่ยว)')+opt('doc','เอกสารเซ็นรับ (ถ่ายตอนปิดวัน)')+opt('none','ไม่มีหลักฐาน')+'</select></div>'
     +'<div><label>ระยะต่อรอบ ไป-กลับ (กม.)</label><input id="fKm" type="number" min="0" step="0.1" value="'+esc(t.km||'')+'"></div>'
     +'<div><label>ลำดับปุ่ม (น้อย = บนสุด)</label><input id="fSort" type="number" value="'+esc(t.sort)+'"></div>'
+    +'<div><label>ให้คนขับบอกว่าไปทำอะไร (หัวคำถาม · ว่าง = ไม่ถาม)</label><input id="fAsk" value="'+esc(t.ask_note||'')+'" placeholder="ไปส่งที่ไหน / ทำอะไร"></div>'
+    +'<div><label>ตัวเลือกให้กด (คั่นด้วย ,)</label><input id="fOpts" value="'+esc(t.note_opts||'')+'" placeholder="สระ, ชากนา, คลองสิบแปด"></div>'
     +'<div style="grid-column:1/-1"><label>คนขับที่เห็นปุ่มนี้ ('+t.driver_codes.length+')</label><div class="drvs">'
       +ds.map(d=>{ const on=t.driver_codes.includes(d.code); return '<label class="'+(on?'on':'')+'"><input type="checkbox" style="display:none" '+(on?'checked':'')+' onchange="togDrv(\''+esc(d.code)+'\')">'+esc(d.code)+' '+esc(d.name)+(d.is_test?' 🧪':'')+'</label>'; }).join('')+'</div></div>'
     +'<div style="grid-column:1/-1"><label>หมายเหตุ (เช่น ทำไมได้ 50/100)</label><textarea id="fNote" rows="2">'+esc(t.note||'')+'</textarea></div>'
     +'</div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn pri" onclick="saveTpl(this)">บันทึก</button><button class="btn" onclick="closeModal()">ยกเลิก</button></div></div></div>';
 }
-function readForm(){ Object.assign(FORM,{name:$('fName').value,material:$('fMat').value,pickup:$('fPick').value,dest:$('fDest').value,rate:$('fRate').value,proof:$('fProof').value,km:$('fKm').value,sort:$('fSort').value,note:$('fNote').value}); }
+function readForm(){ Object.assign(FORM,{name:$('fName').value,material:$('fMat').value,pickup:$('fPick').value,dest:$('fDest').value,rate:$('fRate').value,proof:$('fProof').value,km:$('fKm').value,sort:$('fSort').value,note:$('fNote').value,ask_note:$('fAsk').value,note_opts:$('fOpts').value}); }
 function togDrv(c){ readForm(); const i=FORM.driver_codes.indexOf(c); if(i>=0) FORM.driver_codes.splice(i,1); else FORM.driver_codes.push(c); drawForm(); }
 async function saveTpl(b){
   readForm(); if(!FORM.name.trim()) return toast('ใส่ชื่องาน',1);
