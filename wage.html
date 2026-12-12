@@ -1473,7 +1473,7 @@ async function djApprove(id,ok,btn){
 }
 async function djVoid(tripId,restore,btn){
   let note='';
-  if(!restore){ note=await uiPrompt({title:'ยกเลิกเที่ยวนี้',msg:'เที่ยวนี้จะไม่นับค่าเที่ยว และเกณฑ์น้ำมันคิดใหม่',placeholder:'เหตุผล',okText:'ยกเลิกเที่ยว',icon:'🗑️'}); if(note===null)return; }
+  if(!restore){ note=await uiPrompt({title:'ยกเลิกเที่ยวนี้',msg:'เที่ยวนี้จะไม่นับค่าเที่ยว และเกณฑ์น้ำมันคิดใหม่',placeholder:'เหตุผล',okText:'ยกเลิกเที่ยว',icon:'🗑️'}); if(note===null)return; if(!String(note).trim()){uiAlert('ใส่เหตุผลก่อน');return;} }
   if(btn){btn.disabled=true;btn.textContent='…';}
   const r=await djApi({action:'voidTrip',tripId,restore:!!restore,note});
   if(!r.ok){uiAlert('❌ '+(r.error||'ผิดพลาด'));if(btn)btn.disabled=false;return;}

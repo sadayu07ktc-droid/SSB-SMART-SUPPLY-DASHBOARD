@@ -165,7 +165,7 @@ function openDay(id){
       :t.ocr_status==='pending'?'<span class="pill">กำลังอ่าน…</span>':'<span class="pill w">อ่านไม่ได้ — ตรวจจากรูป</span>';
     const warn=(t.ocr_warn||[]).length&&t.ocr_status!=='pending'?'<div class="sm" style="color:var(--warn)">'+esc(t.ocr_warn.join(' · '))+'</div>':'';
     h+='<div class="trip'+(t.voided?' void':'')+'">'+(t.photo_url?'<a href="'+esc(t.photo_url)+'" target="_blank" rel="noopener"><img src="'+esc(t.photo_url)+'" alt="ใบชั่ง"></a>':'<div class="noimg">ไม่มีรูป</div>')
-      +'<div><b>#'+t.seq+' '+esc(t.tpl_name)+'</b> <span class="muted sm">'+hhmm(t.at)+' · '+money(t.rate)+' ฿</span>'+(t.note&&!t.voided?'<div class="sm">📝 '+esc(t.note)+'</div>':'')+'<div>'+o+'</div>'+warn+(t.voided?'<div class="sm" style="color:var(--bad)">ยกเลิกโดย '+esc(t.voided_by||'')+(t.note?' · '+esc(t.note):'')+'</div>':'')+'</div>'
+      +'<div><b>#'+t.seq+' '+esc(t.tpl_name)+'</b> <span class="muted sm">'+hhmm(t.at)+' · '+money(t.rate)+' ฿</span>'+(t.note?'<div class="sm">📝 '+esc(t.note)+'</div>':'')+'<div>'+o+'</div>'+warn+(t.voided?'<div class="sm" style="color:var(--bad)">ยกเลิกโดย '+esc(t.voided_by||'')+'</div>':'')+'</div>'
       +'<div class="noprint" style="display:flex;flex-direction:column;gap:4px">'+(canEdit?(t.voided?'<button class="btn sm" onclick="voidTrip('+t.id+',true)">คืนเที่ยว</button>':'<button class="btn sm red" onclick="voidTrip('+t.id+')">ไม่นับ</button>'):'')
       +(me.approve&&t.photo_url&&!t.voided?'<button class="btn sm" onclick="rerun('+t.id+',this)">อ่านใหม่</button>':'')+'</div></div>';
   }
