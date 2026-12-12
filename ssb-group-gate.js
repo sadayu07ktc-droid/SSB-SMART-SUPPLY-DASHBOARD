@@ -45,6 +45,8 @@
       '.gg-i{width:56px;height:56px;border-radius:14px;background:var(--gg-tint);display:flex;align-items:center;justify-content:center;font-size:27px;margin-bottom:8px}' +
       '.gg-c b{font-size:19px;font-weight:700}.gg-c small{font-size:13px;color:var(--gg-mut)}' +
       '.gg-c em{font-style:normal;font-size:12px;font-weight:700;color:var(--gg-acc2);margin-top:auto;padding-top:6px}' +
+      '.gg-role{display:inline-block;font-size:11.5px;font-weight:600;color:#8a5a0b;background:#fef0d9;border-radius:999px;padding:3px 9px;margin-top:2px}' +
+      '@media(prefers-color-scheme:dark){.gg-role{color:#f5c26b;background:rgba(245,194,107,.14)}}' +
       '.gg-note{font-size:12px;color:var(--gg-mut);margin:16px 2px 0}.gg-msg{text-align:center;color:var(--gg-mut);padding:40px 16px;font-size:14px}' +
       '.gg-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--gg-acc2);background:var(--gg-card);color:var(--gg-acc2);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}' +
       '.gg-chip span{font-weight:400;color:var(--gg-mut)}.gg-chip:focus-visible{outline:2px solid var(--gg-acc2);outline-offset:2px}';
@@ -82,14 +84,21 @@
     if (!info || !info.ok) { grid.innerHTML = '<div class="gg-msg">ตรวจสิทธิ์ไม่สำเร็จ — ลองเปิดหน้านี้ใหม่</div>'; return null; }
     if (!info.isAdmin) { grid.innerHTML = '<div class="gg-msg">🔒 เมนูนี้สำหรับแอดมินเท่านั้น</div>'; return null; }
     var allow = info.groups || [], off = (typeof opts.off === 'function' ? opts.off(info) : opts.off) || {}, last = lastOf(opts.key || 'x');
+    var playing = !!(info.isDev && info.playing), roleG = info.roleGroups || [];
     return await new Promise(function (resolve) {
       grid.innerHTML = ORDER.map(function (k) {
         var g = G[k], ok = allow.indexOf(k) >= 0 && !off[k], isLast = ok && k === last;
         var sub = allow.indexOf(k) < 0 ? '🔒 ไม่มีสิทธิ์กลุ่มนี้' : off[k] ? '⏳ ' + esc(off[k]) : esc((opts.desc && opts.desc[k]) || g.d);
+        // 🎭 12 ธ.ค. 69: DEV เล่นโรลอยู่ → กดเข้าได้เหมือน DEV ปกติ แค่ป้ายบอกว่าโรลที่เล่นไม่มีสิทธิ์กลุ่มนี้
+        var roleNo = ok && playing && roleG.indexOf(k) < 0;
         return '<button type="button" class="gg-c' + (ok ? '' : ' lock') + (isLast ? ' last' : '') + '" data-g="' + k + '"' + (ok ? '' : ' disabled aria-disabled="true"') + '>' +
-          '<span class="gg-i" aria-hidden="true">' + g.ic + '</span><b>' + g.t + '</b><small>' + sub + '</small>' + (isLast ? '<em>ใช้ล่าสุด</em>' : '') + '</button>';
+          '<span class="gg-i" aria-hidden="true">' + g.ic + '</span><b>' + g.t + '</b><small>' + sub + '</small>' +
+          (roleNo ? '<span class="gg-role">🎭 โรล' + esc(info.roleLabel) + 'ไม่มีสิทธิ์ · ใช้ได้ในฐานะ DEV</span>' : '') +
+          (isLast ? '<em>ใช้ล่าสุด</em>' : '') + '</button>';
       }).join('');
-      w.querySelector('#gg-note').textContent = allow.length === 3 ? 'คุณเข้าได้ทุกกลุ่ม' : 'คุณเข้าได้เฉพาะกลุ่ม ' + allow.join(', ') + ' (ตามประเภทแอดมิน)';
+      w.querySelector('#gg-note').textContent = playing
+        ? '🎭 กำลังเล่นโรล ' + info.roleLabel + ' (โรลนี้เข้าได้เฉพาะ ' + roleG.join(', ') + ') · ใช้งานได้ทุกกลุ่มในฐานะ DEV'
+        : allow.length === 3 ? 'คุณเข้าได้ทุกกลุ่ม' : 'คุณเข้าได้เฉพาะกลุ่ม ' + allow.join(', ') + ' (ตามประเภทแอดมิน)';
       grid.onclick = async function (e) {
         var b = e.target.closest('.gg-c'); if (!b || b.disabled) return;
         var k = b.getAttribute('data-g');
