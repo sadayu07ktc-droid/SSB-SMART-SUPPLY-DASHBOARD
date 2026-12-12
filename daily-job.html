@@ -107,7 +107,7 @@ async function load(){
   if(OPEN){ const d=D.days.find(x=>x.id===OPEN); if(d) openDay(d.id); else closeModal(); }
 }
 function tab(t){ TAB=t; $('tbDays').classList.toggle('on',t==='days'); $('tbTpl').classList.toggle('on',t==='tpl'); render(); }
-function render(){ $('body').innerHTML=TAB==='tpl'?tplHTML():daysHTML(); }
+function render(){ if(!D) return; $('body').innerHTML=TAB==='tpl'?tplHTML():daysHTML(); }
 
 function flags(d){
   const s=d.sum, f=[];
