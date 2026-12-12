@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>งานประจำวัน — SSB</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="ssb-read.js?v=20261016w"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* 🔁 งานประจำวัน (แอดมิน/DEV) · 12 ธ.ค. 2569 · ตรวจรายวัน + ตั้งค่างาน (DEV) · Edge daily-job */
+:root{--bg:#EDF1EE;--card:#fff;--sunken:#F3F6F3;--ink:#152019;--muted:#5D6B62;--line:#DCE4DE;--green:#1B4332;--green2:#2D6A4F;--gold:#C9A227;
+  --bad:#B42318;--badt:#FEECEB;--ok:#15803D;--okt:#DCFCE7;--warn:#8a5a0b;--warnt:#FEF3D9;--sans:"Noto Sans Thai","Sarabun","Segoe UI",sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans)}
+button,select,input,textarea{font:inherit}
+.top{background:var(--green);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top a{color:#fff;text-decoration:none;opacity:.85;font-size:13px}
+.top h1{font-size:17px;margin:0}
+.top .sp{flex:1}
+.top input,.top button{border:0;border-radius:8px;padding:6px 10px;background:#fff;color:var(--ink)}
+.top button{cursor:pointer}
+.main{max-width:1200px;margin:0 auto;padding:12px 16px 40px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 16px;cursor:pointer;font-weight:600;color:var(--muted)}
+.tab.on{background:var(--green);border-color:var(--green);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi .l{font-size:12px;color:var(--muted)} .kpi .v{font-size:22px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+table.t{width:100%;border-collapse:collapse}
+table.t th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line);background:var(--sunken)}
+table.t td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t tr.click{cursor:pointer} table.t tr.click:hover td{background:#f7faf8}
+.r{text-align:right;white-space:nowrap}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:#eef0ef;color:#4b5650;white-space:nowrap}
+.pill.ok{background:var(--okt);color:var(--ok)} .pill.w{background:var(--warnt);color:var(--warn)} .pill.b{background:var(--badt);color:var(--bad)} .pill.g{background:#e6f1fb;color:#185fa5}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;cursor:pointer;color:var(--green);font-weight:600}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn.red{color:var(--bad);border-color:#f0c4c0}
+.btn.sm{padding:3px 9px;font-size:12px}
+.muted{color:var(--muted)} .sm{font-size:12px}
+.mask{position:fixed;inset:0;background:rgba(15,25,20,.45);display:flex;align-items:flex-start;justify-content:center;z-index:30;overflow:auto;padding:24px 10px}
+.sheet{background:#fff;border-radius:16px;width:min(860px,100%);padding:16px 18px;position:relative}
+.sheet h2{margin:0 0 2px;font-size:18px}
+.x{position:absolute;right:12px;top:10px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)}
+.trip{display:grid;grid-template-columns:84px 1fr auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:start}
+.trip img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.trip.void{opacity:.45}
+.noimg{width:84px;height:84px;border-radius:8px;background:var(--sunken);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+.docs{display:flex;gap:8px;flex-wrap:wrap}.docs img{width:110px;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.fg label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.fg input,.fg select,.fg textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff}
+.drvs{display:flex;flex-wrap:wrap;gap:6px;max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px}
+.drvs label{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;color:var(--ink)}
+.drvs label.on{background:var(--green);border-color:var(--green);color:#fff}
+.tpl{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+.tpl:last-child{border-bottom:0}
+.tpl.off{opacity:.5}
+.msg{padding:30px;text-align:center;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--green);color:#fff;padding:10px 16px;border-radius:10px;z-index:60;display:none}
+#toast.err{background:var(--bad)}
+@media print{.top,.tabs,.kpis,.noprint,#toast{display:none!important}.mask{position:static;background:#fff;padding:0}.sheet{width:100%}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="dev-drivers.html">← Developer</a>
+  <h1>🔁 งานประจำวัน</h1>
+  <span class="sp"></span>
+  <span class="sm" style="opacity:.85">ช่วง</span><input type="date" id="from"><span>–</span><input type="date" id="to">
+  <button onclick="load()">โหลด</button>
+</div>
+<div class="main">
+  <div class="tabs"><button class="tab on" id="tbDays" onclick="tab('days')">ตรวจรายวัน</button><button class="tab" id="tbTpl" onclick="tab('tpl')">ตั้งค่างาน</button></div>
+  <div id="body"><div class="msg">กำลังโหลด…</div></div>
+</div>
+<div id="modal"></div>
+<div id="toast"></div>
+<script>
+'use strict';
+const EDGE='https://abihhdjcrbvwlkzwvjio.supabase.co/functions/v1/daily-job';
+const LIFF_ID='2010274217-Ot7vGhri';
+const DRV_PAGE='../Driver_form/daily-job.html';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>Math.round(+n||0).toLocaleString('th-TH');
+const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],TH_D=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+const thDate=ymd=>{ const d=new Date(ymd+'T00:00:00+07:00'); return TH_D[d.getUTCDay()]+' '+(+ymd.slice(8))+' '+TH_M[+ymd.slice(5,7)-1]+' '+(+ymd.slice(2,4)+43); };
+const hhmm=iso=>new Date(Date.parse(iso)+7*3600000).toISOString().slice(11,16);
+const bkk=(ms)=>new Date((ms||Date.now())+7*3600000).toISOString().slice(0,10);
+const ST={open:['กำลังวิ่ง',''],closed:['รอตรวจ','w'],approved:['ตรวจผ่าน','ok'],rejected:['ไม่ผ่าน','b']};
+const PROOF={slip:'ใบชั่ง SSB',doc:'เอกสารเซ็นรับ',none:'ไม่มีหลักฐาน'};
+let UID='', D=null, TAB='days', OPEN=null;
+function toast(m,e){ const t=$('toast'); t.textContent=m; t.className=e?'err':''; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',e?4500:2500); }
+async function api(o){ try{ const r=await fetch(EDGE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:UID,...o})}); return await r.json(); }catch(e){ return {ok:false,error:'ต่อเน็ตไม่ได้'}; } }
+
+async function load(){
+  const j=await api({action:'adm',from:$('from').value,to:$('to').value});
+  if(!j.ok){ $('body').innerHTML='<div class="msg">'+esc(j.error||'โหลดไม่สำเร็จ')+'</div>'; return; }
+  D=j; $('from').value=j.from; $('to').value=j.to;
+  $('tbTpl').textContent=j.me.dev?'ตั้งค่างาน':'งานที่ตั้งไว้';
+  render();
+  if(OPEN){ const d=D.days.find(x=>x.id===OPEN); if(d) openDay(d.id); else closeModal(); }
+}
+function tab(t){ TAB=t; $('tbDays').classList.toggle('on',t==='days'); $('tbTpl').classList.toggle('on',t==='tpl'); render(); }
+function render(){ $('body').innerHTML=TAB==='tpl'?tplHTML():daysHTML(); }
+
+function flags(d){
+  const s=d.sum, f=[];
+  if(s.slipBad) f.push('<span class="pill w">ใบชั่งอ่านไม่ได้ '+s.slipBad+'</span>');
+  if(s.dupSlip&&s.dupSlip.length) f.push('<span class="pill b">เลขใบซ้ำ</span>');
+  if(s.needDoc&&!(d.doc_photos||[]).length&&d.status!=='open') f.push('<span class="pill b">ไม่มีรูปเอกสาร</span>');
+  if(d.is_test) f.push('<span class="pill g">ทดสอบ</span>');
+  return f.join(' ');
+}
+function daysHTML(){
+  const ds=D.days.filter(d=>!d.is_test||D.me.dev), wait=ds.filter(d=>d.status==='closed');
+  const real=ds.filter(d=>!d.is_test);
+  let h='<div class="kpis"><div class="kpi"><div class="l">รอตรวจ</div><div class="v" style="color:'+(wait.length?'var(--warn)':'inherit')+'">'+wait.length+' วัน</div></div>'
+    +'<div class="kpi"><div class="l">เที่ยวทั้งช่วง</div><div class="v">'+real.reduce((s,d)=>s+d.sum.trips,0)+'</div></div>'
+    +'<div class="kpi"><div class="l">ค่าเที่ยวทั้งช่วง</div><div class="v">'+money(real.reduce((s,d)=>s+d.sum.amount,0))+' ฿</div></div>'
+    +'<div class="kpi"><div class="l">ตรวจผ่านแล้ว</div><div class="v">'+money(real.filter(d=>d.status==='approved').reduce((s,d)=>s+d.sum.amount,0))+' ฿</div></div></div>';
+  if(!ds.length) return h+'<div class="card msg">ยังไม่มีงานประจำในช่วงนี้</div>';
+  h+='<div class="card" style="padding:0;overflow:auto"><table class="t"><thead><tr><th>วันที่</th><th>คนขับ</th><th>สถานะ</th><th class="r">เที่ยว</th><th class="r">ค่าเที่ยว</th><th class="r">กม.</th><th class="r">น้ำมัน</th><th>ต้องดู</th></tr></thead><tbody>';
+  for(const d of ds){ const st=ST[d.status]||[d.status,''];
+    h+='<tr class="click" onclick="openDay('+d.id+')"><td>'+esc(thDate(d.work_date))+'</td><td>'+esc(d.driver_name)+'<div class="sm muted">'+esc(d.driver_code)+' · '+esc(d.plate||'')+'</div></td>'
+      +'<td><span class="pill '+st[1]+'">'+st[0]+'</span></td><td class="r">'+d.sum.trips+'</td><td class="r">'+money(d.sum.amount)+'</td>'
+      +'<td class="r">'+(d.sum.km!=null?money(d.sum.km):'-')+'</td><td class="r">'+(d.fuel_l!=null?esc(d.fuel_l)+' ล.':'-')+'</td><td>'+flags(d)+'</td></tr>';
+  }
+  return h+'</tbody></table></div>';
+}
+function openDay(id){
+  const d=D.days.find(x=>x.id===id); if(!d) return; OPEN=id;
+  const s=d.sum, st=ST[d.status]||[d.status,''], me=D.me;
+  let h='<div class="mask" onclick="if(event.target===this)closeModal()"><div class="sheet"><button class="x noprint" onclick="closeModal()" aria-label="ปิด">✕</button>'
+    +'<h2>🧾 ใบสรุปงานประจำ · '+esc(thDate(d.work_date))+'</h2><div class="muted">'+esc(d.driver_name)+' ('+esc(d.driver_code)+') · '+esc(d.plate||'')+' · <span class="pill '+st[1]+'">'+st[0]+'</span> '+flags(d)+'</div>';
+  h+='<table class="t" style="margin-top:10px"><thead><tr><th>งาน</th><th class="r">เที่ยว</th><th class="r">ค่าเที่ยว/รอบ</th><th class="r">สุทธิรวม (กก.)</th><th class="r">รวม</th></tr></thead><tbody>';
+  for(const g of s.groups) h+='<tr><td>'+esc(g.name)+'<div class="sm muted">'+esc(PROOF[g.proof]||'')+'</div></td><td class="r">'+g.trips+'</td><td class="r">'+money(g.rate)+'</td><td class="r">'+(g.slips?money(g.netKg):'-')+'</td><td class="r">'+money(g.amount)+'</td></tr>';
+  h+='<tr><td><b>รวม</b></td><td class="r"><b>'+s.trips+'</b></td><td></td><td></td><td class="r"><b>'+money(s.amount)+' ฿</b></td></tr></tbody></table>';
+  h+='<div class="fg" style="margin-top:10px"><div><span class="muted sm">เลขไมล์</span><div>'+(d.odo_start!=null?money(d.odo_start):'-')+' → '+(d.odo_end!=null?money(d.odo_end):'-')+(s.km!=null?' ('+money(s.km)+' กม.)':'')+'</div></div>'
+    +'<div><span class="muted sm">น้ำมันเติมสิ้นวัน</span><div>'+(d.fuel_l!=null?esc(d.fuel_l)+' ลิตร':'-')+(d.fuel_where?' · '+esc(d.fuel_where):'')+(s.km&&d.fuel_l?' · '+(s.km/d.fuel_l).toFixed(2)+' กม./ล.':'')+'</div></div>'
+    +'<div><span class="muted sm">ปิดวัน</span><div>'+(d.closed_at?esc(d.closed_by||'')+' '+esc(thDate(bkk(Date.parse(d.closed_at))))+' '+hhmm(d.closed_at):'ยังไม่ปิด')+'</div></div>'
+    +(d.approved_by?'<div><span class="muted sm">ตรวจโดย</span><div>'+esc(d.approved_by)+(d.approve_note?' · '+esc(d.approve_note):'')+'</div></div>':'')
+    +(d.note?'<div><span class="muted sm">หมายเหตุคนขับ</span><div>'+esc(d.note)+'</div></div>':'')+'</div>';
+  if((d.doc_photos||[]).length) h+='<h3 style="font-size:15px;margin:14px 0 6px">เอกสารเซ็นรับ</h3><div class="docs">'+d.doc_photos.map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" alt="เอกสาร"></a>').join('')+'</div>';
+  h+='<h3 style="font-size:15px;margin:14px 0 4px">รายเที่ยว ('+d.trips.length+')</h3>';
+  const canEdit=me.approve&&d.status!=='approved';
+  for(const t of d.trips){
+    const o=t.proof!=='slip'?'<span class="pill">'+esc(PROOF[t.proof]||'')+'</span>'
+      :t.ocr_status==='ok'?'<span class="pill ok">ใบ '+esc(t.slip_no||'?')+'</span> '+(t.slip_net_kg!=null?'สุทธิ <b>'+money(t.slip_net_kg)+'</b> กก.':'')+(t.slip_tare_kg!=null?' <span class="sm muted">(เข้า/ออก '+money(t.slip_tare_kg)+' / '+money(t.slip_gross_kg)+')</span>':'')
+      :t.ocr_status==='pending'?'<span class="pill">กำลังอ่าน…</span>':'<span class="pill w">อ่านไม่ได้ — ตรวจจากรูป</span>';
+    const warn=(t.ocr_warn||[]).length&&t.ocr_status!=='pending'?'<div class="sm" style="color:var(--warn)">'+esc(t.ocr_warn.join(' · '))+'</div>':'';
+    h+='<div class="trip'+(t.voided?' void':'')+'">'+(t.photo_url?'<a href="'+esc(t.photo_url)+'" target="_blank" rel="noopener"><img src="'+esc(t.photo_url)+'" alt="ใบชั่ง"></a>':'<div class="noimg">ไม่มีรูป</div>')
+      +'<div><b>#'+t.seq+' '+esc(t.tpl_name)+'</b> <span class="muted sm">'+hhmm(t.at)+' · '+money(t.rate)+' ฿</span><div>'+o+'</div>'+warn+(t.voided?'<div class="sm" style="color:var(--bad)">ยกเลิกโดย '+esc(t.voided_by||'')+(t.note?' · '+esc(t.note):'')+'</div>':'')+'</div>'
+      +'<div class="noprint" style="display:flex;flex-direction:column;gap:4px">'+(canEdit?(t.voided?'<button class="btn sm" onclick="voidTrip('+t.id+',true)">คืนเที่ยว</button>':'<button class="btn sm red" onclick="voidTrip('+t.id+')">ไม่นับ</button>'):'')
+      +(me.approve&&t.photo_url&&!t.voided?'<button class="btn sm" onclick="rerun('+t.id+',this)">อ่านใหม่</button>':'')+'</div></div>';
+  }
+  h+='<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">';
+  if(me.approve&&(d.status==='closed'||d.status==='rejected')) h+='<button class="btn pri" onclick="approve(true)">✅ ตรวจผ่าน '+money(s.amount)+' ฿</button><button class="btn red" onclick="approve(false)">ไม่ผ่าน</button>';
+  if(me.dev&&d.status!=='open') h+='<button class="btn" onclick="reopen()">เปิดวันให้คนขับแก้</button>';
+  if(me.dev) h+='<a class="btn" href="'+DRV_PAGE+'?asDriver='+enc(d.driver_code)+'" target="_blank" rel="noopener">ดูหน้าคนขับ</a>';
+  h+='<button class="btn" onclick="window.print()">🖨️ พิมพ์</button><span style="flex:1"></span><button class="btn" onclick="closeModal()">ปิด</button></div></div></div>';
+  $('modal').innerHTML=h;
+}
+const enc=encodeURIComponent;
+function closeModal(){ OPEN=null; $('modal').innerHTML=''; }
+async function approve(ok){
+  let note='';
+  if(!ok){ note=prompt('เหตุผลที่ไม่ผ่าน (คนขับจะเห็น)')||''; if(!note.trim()) return; }
+  else if(!confirm('ยืนยันตรวจผ่านวันนี้?')) return;
+  const j=await api({action:'approveDay',dayId:OPEN,ok,note}); if(!j.ok) return toast(j.error,1); toast(ok?'ตรวจผ่านแล้ว':'บันทึกไม่ผ่านแล้ว'); load();
+}
+async function reopen(){ if(!confirm('เปิดวันนี้ให้คนขับแก้/เพิ่มเที่ยวได้อีกครั้ง?')) return; const j=await api({action:'reopenDay',dayId:OPEN}); if(!j.ok) return toast(j.error,1); toast('เปิดวันแล้ว'); load(); }
+async function voidTrip(id,restore){
+  let note=''; if(!restore){ note=prompt('เหตุผลที่ไม่นับเที่ยวนี้')||''; if(!note.trim()) return; }
+  const j=await api({action:'voidTrip',tripId:id,restore:!!restore,note}); if(!j.ok) return toast(j.error,1); toast(restore?'คืนเที่ยวแล้ว':'ไม่นับเที่ยวนี้แล้ว'); load();
+}
+async function rerun(id,b){ b.disabled=true; b.textContent='กำลังอ่าน…'; const j=await api({action:'rerunOcr',tripId:id}); if(!j.ok){ b.disabled=false; b.textContent='อ่านใหม่'; return toast(j.error,1); } toast('อ่านใหม่แล้ว'); load(); }
+
+// ───── ตั้งค่างาน ─────
+function tplHTML(){
+  const dev=D.me.dev, name=c=>{ const x=D.drivers.find(d=>d.code===c); return x?x.name.replace(/^นาย|^นาง(สาว)?/,'').split(' ')[0]:c; };
+  let h='<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="font-size:15px">งานประจำ (ปุ่มใหญ่ที่คนขับเห็น)</b><span class="sp" style="flex:1"></span>'+(dev?'<button class="btn pri" onclick="editTpl(0)">+ เพิ่มงาน</button>':'<span class="muted sm">แก้ไขได้เฉพาะ DEV</span>')+'</div>';
+  if(!D.templates.length) h+='<div class="msg">ยังไม่มีงาน</div>';
+  for(const t of D.templates){
+    h+='<div class="tpl'+(t.active?'':' off')+'"><div style="font-size:24px">'+(t.proof==='slip'?'⚖️':t.proof==='doc'?'📝':'🚚')+'</div><div style="flex:1"><b>'+esc(t.name)+'</b> <span class="pill">'+esc(t.other_job_code)+'</span>'+(t.active?'':' <span class="pill b">ปิด</span>')
+      +'<div class="sm muted">'+esc([t.material,[t.pickup,t.dest].filter(Boolean).join(' → ')].filter(Boolean).join(' · '))+' · '+esc(PROOF[t.proof])+(t.km?' · '+esc(t.km)+' กม./รอบ':'')+'</div>'
+      +'<div class="sm">คนขับ: '+((t.driver_codes||[]).map(c=>esc(name(c))).join(', ')||'<span style="color:var(--bad)">ยังไม่เลือก</span>')+'</div>'+(t.note?'<div class="sm muted">'+esc(t.note)+'</div>':'')+'</div>'
+      +'<div class="r"><div style="font-size:18px;font-weight:700">'+money(t.rate)+' ฿</div><div class="sm muted">ต่อเที่ยว</div></div>'
+      +(dev?'<div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm" onclick="editTpl('+t.id+')">แก้ไข</button><button class="btn sm '+(t.active?'red':'')+'" onclick="setActive('+t.id+','+!t.active+')">'+(t.active?'ปิด':'เปิด')+'</button></div>':'')+'</div>';
+  }
+  h+='</div><div class="card sm muted">ค่าเที่ยวคิด = จำนวนเที่ยว × ค่าเที่ยวต่อรอบ ณ เวลาที่คนขับกด (แก้ค่าเที่ยวทีหลังไม่ย้อนไปเปลี่ยนเที่ยวที่บันทึกแล้ว) · ชนิดงานในระบบ = OT11 งานทอย/ขนในโรงงาน</div>';
+  return h;
+}
+let FORM=null;
+function editTpl(id){
+  const t=id?D.templates.find(x=>x.id===id):{name:'',material:'',pickup:'',dest:'',rate:50,proof:'slip',driver_codes:[],km:'',note:'',sort:100};
+  FORM={...t,driver_codes:[...(t.driver_codes||[])]};
+  drawForm();
+}
+function drawForm(){
+  const t=FORM, ds=D.drivers.filter(d=>!d.is_test||D.me.dev||t.driver_codes.includes(d.code));
+  const opt=(v,l)=>'<option value="'+v+'"'+(String(t.proof)===v?' selected':'')+'>'+l+'</option>';
+  $('modal').innerHTML='<div class="mask"><div class="sheet"><button class="x" onclick="closeModal()" aria-label="ปิด">✕</button><h2>'+(t.id?'แก้ไขงาน':'เพิ่มงานประจำ')+'</h2><div class="fg" style="margin-top:10px">'
+    +'<div style="grid-column:1/-1"><label>ชื่องาน (ที่คนขับเห็นบนปุ่ม) *</label><input id="fName" value="'+esc(t.name)+'" placeholder="ทอยกะลา → กรีน"></div>'
+    +'<div><label>ของที่ขน</label><input id="fMat" list="mats" value="'+esc(t.material||'')+'"><datalist id="mats"><option>กาก</option><option>ใย</option><option>กะลา</option><option>กาก+ใย</option><option>ดิน</option><option>ปูนขาว</option></datalist></div>'
+    +'<div><label>จุดขึ้นของ</label><input id="fPick" value="'+esc(t.pickup||'')+'"></div><div><label>จุดส่ง</label><input id="fDest" value="'+esc(t.dest||'')+'"></div>'
+    +'<div><label>ค่าเที่ยวต่อรอบ (บาท) *</label><input id="fRate" type="number" min="0" max="5000" step="1" value="'+esc(t.rate)+'"></div>'
+    +'<div><label>หลักฐานแต่ละรอบ *</label><select id="fProof">'+opt('slip','ใบชั่ง SSB (ถ่ายทุกเที่ยว)')+opt('doc','เอกสารเซ็นรับ (ถ่ายตอนปิดวัน)')+opt('none','ไม่มีหลักฐาน')+'</select></div>'
+    +'<div><label>ระยะต่อรอบ ไป-กลับ (กม.)</label><input id="fKm" type="number" min="0" step="0.1" value="'+esc(t.km||'')+'"></div>'
+    +'<div><label>ลำดับปุ่ม (น้อย = บนสุด)</label><input id="fSort" type="number" value="'+esc(t.sort)+'"></div>'
+    +'<div style="grid-column:1/-1"><label>คนขับที่เห็นปุ่มนี้ ('+t.driver_codes.length+')</label><div class="drvs">'
+      +ds.map(d=>{ const on=t.driver_codes.includes(d.code); return '<label class="'+(on?'on':'')+'"><input type="checkbox" style="display:none" '+(on?'checked':'')+' onchange="togDrv(\''+esc(d.code)+'\')">'+esc(d.code)+' '+esc(d.name)+(d.is_test?' 🧪':'')+'</label>'; }).join('')+'</div></div>'
+    +'<div style="grid-column:1/-1"><label>หมายเหตุ (เช่น ทำไมได้ 50/100)</label><textarea id="fNote" rows="2">'+esc(t.note||'')+'</textarea></div>'
+    +'</div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn pri" onclick="saveTpl(this)">บันทึก</button><button class="btn" onclick="closeModal()">ยกเลิก</button></div></div></div>';
+}
+function readForm(){ Object.assign(FORM,{name:$('fName').value,material:$('fMat').value,pickup:$('fPick').value,dest:$('fDest').value,rate:$('fRate').value,proof:$('fProof').value,km:$('fKm').value,sort:$('fSort').value,note:$('fNote').value}); }
+function togDrv(c){ readForm(); const i=FORM.driver_codes.indexOf(c); if(i>=0) FORM.driver_codes.splice(i,1); else FORM.driver_codes.push(c); drawForm(); }
+async function saveTpl(b){
+  readForm(); if(!FORM.name.trim()) return toast('ใส่ชื่องาน',1);
+  b.disabled=true; const j=await api({action:'saveTemplate',tpl:FORM}); b.disabled=false;
+  if(!j.ok) return toast(j.error,1); toast('บันทึกแล้ว'); closeModal(); load();
+}
+async function setActive(id,on){ if(!on&&!confirm('ปิดงานนี้? คนขับจะไม่เห็นปุ่มนี้ (เที่ยวเดิมยังอยู่)')) return; const j=await api({action:'setActive',id,active:on}); if(!j.ok) return toast(j.error,1); load(); }
+
+(async function init(){
+  const q=new URLSearchParams(location.search);
+  $('to').value=bkk(); $('from').value=bkk(Date.now()-13*86400000);
+  if(q.get('tab')==='tpl') tab('tpl');
+  try{ await liff.init({liffId:LIFF_ID}); if(!liff.isLoggedIn()){ liff.login({redirectUri:location.href}); return; } const p=await liff.getProfile(); UID=p.userId||''; }
+  catch(e){ $('body').innerHTML='<div class="msg">เข้าระบบ LINE ไม่สำเร็จ</div>'; return; }
+  await load();
+})();
+</script>
+</body>
+</html>
