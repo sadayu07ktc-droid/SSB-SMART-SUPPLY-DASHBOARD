@@ -1420,7 +1420,8 @@ function renderDJ(){
   const ok=ds.filter(d=>d.status==='approved'&&!d.is_test), wait=ds.filter(d=>d.status==='closed');
   let h='<div class="djh"><b>🔁 งานประจำวัน</b><span class="m">'+ds.length+' วัน</span>'
     +(wait.length?'<span class="djp w">รอตรวจ '+wait.length+' วัน</span>':'')
-    +'<span class="djsum">ตรวจผ่านแล้ว <b class="tn">'+money(ok.reduce((s,d)=>s+d.sum.total,0))+'</b> บาท</span></div>';
+    +'<span class="djsum">ตรวจผ่านแล้ว <b class="tn">'+money(ok.reduce((s,d)=>s+d.sum.total,0))+'</b> บาท</span>'
+    +'<a class="m" href="daily-job.html" style="white-space:nowrap">หน้าตรวจเต็ม ›</a></div>';
   h+='<table><thead><tr><th>วันที่</th><th>คนขับ</th><th class="num">เที่ยว</th><th class="num">ค่าเที่ยว</th><th class="num">ระยะ / น้ำมัน</th><th class="num">ปรับน้ำมัน</th><th class="num">รวม (บ.)</th><th>สถานะ</th></tr></thead><tbody>';
   ds.forEach(d=>{ const s=d.sum, st=DJ_ST[d.status]||[d.status,''];
     h+='<tr class="row djr'+(d.status==='approved'?'':' djdim')+'" tabindex="0" onclick="djOpen('+d.id+')" onkeydown="if(event.key===\'Enter\')djOpen('+d.id+')">'

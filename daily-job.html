@@ -68,12 +68,14 @@ table.t tr.click{cursor:pointer} table.t tr.click:hover td{background:#f7faf8}
 </head>
 <body>
 <div class="top">
-  <a href="dev-drivers.html">← Developer</a>
-  <h1>🔁 งานประจำวัน</h1>
+  <a id="backLnk" href="index.html">← เมนู</a>
+  <h1>🔁 ตรวจงานประจำวัน · รถไร่</h1>
   <span class="sp"></span>
   <span class="sm" style="opacity:.85">ช่วง</span><input type="date" id="from"><span>–</span><input type="date" id="to">
   <button onclick="load()">โหลด</button>
 </div>
+<script>/* 12 ธ.ค.: เมนูหลัก › ค่าแรง / ต้นทุน › ตรวจงานประจำวัน รถไร่ · เข้าจากหน้า Developer = ปุ่มกลับไป Developer · จากหน้าค่าแรง = กลับหน้าค่าแรง */
+(function(){var r=document.referrer||'',a=document.getElementById('backLnk');if(/dev-drivers\.html/.test(r)){a.href='dev-drivers.html';a.textContent='← Developer';}else if(/wage\.html/.test(r)){a.href='wage.html';a.textContent='← ค่าแรง';}})();</script>
 <div class="main">
   <div class="tabs"><button class="tab on" id="tbDays" onclick="tab('days')">ตรวจรายวัน</button><button class="tab" id="tbTpl" onclick="tab('tpl')">ตั้งค่างาน</button></div>
   <div id="body"><div class="msg">กำลังโหลด…</div></div>
