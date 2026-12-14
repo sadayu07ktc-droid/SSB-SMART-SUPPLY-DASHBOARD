@@ -43,7 +43,26 @@
   .q{margin-top:10px;display:grid;gap:6px}
   .qi{display:flex;gap:8px;align-items:center;font-size:13px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2)}
   .x{background:none;border:0;font-size:20px;color:var(--txt2);cursor:pointer;padding:2px 8px;border-radius:8px}
-  .qbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--okbg);border:1px solid var(--line);color:var(--txt);font-size:13.5px}
+  .mask{position:fixed;inset:0;background:rgba(10,20,30,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px}
+  .sheet{background:var(--card);color:var(--txt);border-radius:16px;max-width:860px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+  .sheet .hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
+  .sheet .hd b{font-size:16px;flex:1}
+  .sheet .bd{padding:14px 18px;overflow:auto}
+  .sheet .ft{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+  .vt{width:100%;border-collapse:collapse;font-size:13px}
+  .vt th,.vt td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  .vt th{font-size:11.5px;color:var(--txt2);font-weight:600}
+  .vt .c{font-variant-numeric:tabular-nums;font-weight:600}
+  .vform{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:14px;background:var(--card2)}
+  .vform .wide{grid-column:1/-1}
+  .sumt{width:100%;border-collapse:collapse;font-size:14px}
+  .sumt th{font-size:11.5px;color:var(--txt2);font-weight:600;text-align:left;padding:4px 8px}
+  .sumt td{padding:6px 8px;border-top:1px solid var(--line)}
+  .sumt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sumt tfoot td{font-weight:700}
+  @media(max-width:640px){.qbar{padding:8px}.sumt{font-size:12.5px}.sumt th,.sumt td{padding:5px 4px}.sumt th.n{white-space:normal}}
+  .qact{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;width:100%;margin-top:8px}
+  .qbar{display:block;margin-bottom:12px;padding:10px 12px;border-radius:12px;background:var(--okbg);border:1px solid var(--line);color:var(--txt);font-size:13.5px}
   .qbar[hidden]{display:none}
   .qbar .wn{color:var(--warn)} .qbar .bd{color:var(--danger)}
   .qi .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -90,6 +109,7 @@
   <div class="bar">
     <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13l2.5 3L9 19M15 13l-2.5 3 2.5 3"/></svg></div>
     <div class="grow"><h1>PDF → Excel · ใบสั่งซื้อ (PO)</h1><div class="sub">อัปโหลด PO ของห้าง/บริษัท (PDF / รูป / Excel) → ระบบอ่านให้ → ตรวจแล้วดาวน์โหลด Excel แบบเดียวกันทุกห้าง</div></div>
+    <button class="btn ghost" id="bVen" type="button" hidden>⚙️ ฐาน Vendor</button>
     <a class="btn ghost" href="pk-daily.html">← แพลนรถ Packing</a>
   </div>
   <div class="msg">กำลังเข้าสู่ระบบ…</div>
@@ -104,6 +124,7 @@ let MY_UID='';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(v,d=2)=>v==null||v===''||isNaN(+v)?'':(+v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:d});
+const money=v=>(Math.round((+v||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const r2=v=>Math.round((+v||0)*100)/100;
 function toast(t,err){const e=$('toast');e.textContent=String(t);e.className='toast on'+(err?' err':'');clearTimeout(toast._t);toast._t=setTimeout(()=>e.className='toast',3600);}
 async function api(body){
@@ -121,7 +142,7 @@ const OUT=[
   {k:'po_date',h:'PO Date',lv:'po',date:1,w:11},
   {k:'due_date',h:'Delivery Date',lv:'po',date:1,w:12},
   {k:'buyer',h:'Buyer',lv:'po',w:30},
-  {k:'vendor_code',h:'Vendor Code',lv:'po',w:12},
+  {k:'vsap',h:'Vendor Code',lv:'po',w:12},   /* จากฐาน Vendor ไม่ใช่รหัสผู้จำหน่ายที่พิมพ์ใน PO */
   {k:'line',h:'Line',lv:'it',num:'0',w:6},
   {k:'barcode',h:'Barcode',lv:'it',w:16},
   {k:'item_code',h:'Buyer Item Code',lv:'it',w:15},
@@ -145,6 +166,7 @@ let POS=[], QUEUE=[], RUNNING=0, PID=0;
 function shell(){
   $('body').innerHTML=$('body').querySelector('.bar').outerHTML+`
   <div class="card">
+    <div class="qbar" id="qbar" hidden><div id="qtab"></div><div class="qact"><span id="qsum"></span><button class="btn" type="button" id="bAll2">⬇ Excel รวมทุก PO</button></div></div>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="เลือกไฟล์ใบสั่งซื้อ PDF รูป หรือ Excel">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--primary)"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
       <b>ลากไฟล์ PO มาวางที่นี่ หรือกดเพื่อเลือกไฟล์</b>
@@ -152,7 +174,6 @@ function shell(){
     </div>
     <input type="file" id="fin" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.xlsx,.xlsm,.xls,.csv" multiple hidden>
     <div class="q" id="q"></div>
-    <div class="qbar" id="qbar" hidden><span id="qsum"></span><button class="btn" type="button" id="bAll2">⬇ Excel รวมทุก PO</button></div>
   </div>
   <div id="pos"></div>
   <div class="foot" id="foot" hidden><span class="sum" id="fsum"></span><button class="btn ghost" type="button" id="bClear">ล้างทั้งหมด</button><button class="btn" type="button" id="bAll">⬇ Excel รวมทุก PO</button></div>`;
@@ -198,7 +219,7 @@ async function readOne(q){
     const j=q.xls?await api({action:'xls_read',name:q.name,mime:'text/csv',b64:await xlsText(q.f)}):await api({action:'xls_read',name:q.name,mime:q.f.type||'',b64:await b64Of(q.f)});
     if(!j.pos.length){ q.st='bad'; q.msg='ไม่พบใบสั่งซื้อในไฟล์'+(j.issues&&j.issues.length?' · '+j.issues.join(' · '):''); }
     else{
-      j.pos.forEach(p=>{ p.uid=++PID; p.file=q.name; p.issues=j.issues||[]; p.quality=j.quality||''; p.src=q.xls?'xls':'pdf'; p.qid=q.id; POS.push(p); });
+      j.pos.forEach(p=>{ p.uid=++PID; p.file=q.name; p.issues=j.issues||[]; p.quality=j.quality||''; p.src=q.xls?'xls':'pdf'; p.qid=q.id; applyVendor(p); POS.push(p); });
       q.st='ok'; q.msg=j.pos.length+' ใบ · '+j.pos.reduce((s,p)=>s+p.items.length,0)+' รายการ · '+Math.round((j.ms||0)/1000)+' วิ';
       drawPos();
     }
@@ -214,17 +235,77 @@ function drawQ(){
   $('q').querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>{ QUEUE=QUEUE.filter(x=>x.id!=b.dataset.qx); drawQ(); });
   drawBar();
 }
+/* ===== ฐาน Vendor (คุณน้อง 14 ธ.ค.: "ผู้จำหน่าย คือ ซีเจ ไม่ใช่รหัสพืช ดังนั้นต้องมีปุ่มตั้งค่า ฐาน Vendor")
+   รหัสผู้จำหน่ายที่พิมพ์ใน PO (เช่น CJ พิมพ์ 100209) = รหัสที่ห้างตั้งให้ SSB ไม่ใช้ → Vendor Code ใน Excel = รหัสของห้างจากตาราง pk_po_vendors
+   จับคู่: เลขผู้เสียภาษีตรง → ไม่งั้นชื่อ/คำค้นอยู่ในชื่อผู้ซื้อหรือ Bill to (คำยาวสุดชนะ) · พิมพ์ทับในการ์ด = ใช้ค่านั้น (vman) */
+let VENDORS=[];
+const vkey=s=>String(s||'').toLowerCase().replace(/บริษัท|บจก\.?|หจก\.?|จำกัด|\(มหาชน\)|มหาชน|สำนักงานใหญ่|ประเทศไทย|co\.?,?\s*ltd\.?|public|company|limited/g,'').replace(/[\s.,\-()\/&]+/g,'');
+function vendorOf(p){
+  const tax=String(p.tax_id||'').replace(/\D/g,'');
+  if(tax.length===13){ const v=VENDORS.find(v=>v.tax_id===tax); if(v) return v; }
+  const hay=vkey([p.buyer,p.bill_to,p.buyer_short].join(' '));
+  let best=null, bl=0;
+  VENDORS.forEach(v=>[v.name].concat(String(v.match||'').split(/[,\n]/)).map(vkey).filter(t=>t.length>=2).forEach(t=>{ if(t.length>bl&&hay.includes(t)){ best=v; bl=t.length; } }));
+  return best;
+}
+function applyVendor(p){ if(p.vman) return; const v=vendorOf(p); p.vsap=v?v.sap_code:''; p.vname=v?v.name:''; p.vid=v?v.id:0; }
+const custOf=p=>p.vname||p.buyer_short||p.buyer||'ไม่ทราบลูกค้า';
+async function loadVendors(){ try{ VENDORS=(await api({action:'xls_vendors'})).rows||[]; POS.forEach(applyVendor); if(POS.length) drawPos(); }catch(e){ toast('โหลดฐาน Vendor ไม่ได้: '+e.message,1); } }
+function modal(html){ const m=document.createElement('div'); m.className='mask'; m.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>'; document.body.appendChild(m); m.close=()=>m.remove(); m.onclick=e=>{ if(e.target===m) m.close(); }; m.querySelectorAll('[data-x]').forEach(b=>b.onclick=m.close); return m; }
+function vendorDlg(pre){
+  let ed=pre||null;
+  const m=modal('<div class="hd"><b>⚙️ ฐาน Vendor · รหัสของห้าง/ลูกค้าในระบบ SAP</b><button class="x" type="button" data-x aria-label="ปิด">×</button></div><div class="bd" id="vbd"></div><div class="ft"><button class="btn ghost" type="button" data-x>ปิด</button></div>');
+  const draw=()=>{
+    const f=ed||{};
+    m.querySelector('#vbd').innerHTML='<div class="vform">'
+      +'<div class="f"><label>ชื่อห้าง / ลูกค้า *</label><input id="vn" value="'+esc(f.name)+'" placeholder="เช่น ซี.เจ. เอ็กซ์เพรส กรุ๊ป"></div>'
+      +'<div class="f"><label>Vendor Code (SAP) *</label><input id="vc" value="'+esc(f.sap_code)+'"></div>'
+      +'<div class="f"><label>เลขผู้เสียภาษี (13 หลัก)</label><input id="vt" inputmode="numeric" value="'+esc(f.tax_id)+'"></div>'
+      +'<div class="f wide"><label>คำค้นเพิ่ม (คั่นด้วย ,) · ถ้าชื่อใน PO เขียนไม่เหมือนกัน เช่น CJ MORE, ซีเจ</label><input id="vm" value="'+esc(f.match)+'"></div>'
+      +'<div class="f wide"><label>หมายเหตุ</label><input id="vo" value="'+esc(f.note)+'"></div>'
+      +'<div class="wide" style="display:flex;gap:8px;justify-content:flex-end">'+(f.id?'<button class="btn ghost" type="button" id="vnew">+ เพิ่มรายการใหม่แทน</button>':'')+'<button class="btn" type="button" id="vsave">'+(f.id?'บันทึกการแก้ไข':'+ เพิ่มลงฐาน')+'</button></div></div>'
+      +(VENDORS.length?'<table class="vt"><thead><tr><th>ห้าง / ลูกค้า</th><th>Vendor Code</th><th>เลขผู้เสียภาษี</th><th>คำค้นเพิ่ม</th><th></th></tr></thead><tbody>'
+        +VENDORS.map(v=>'<tr><td>'+esc(v.name)+(v.note?'<div class="sub" style="font-size:11.5px;color:var(--txt2)">'+esc(v.note)+'</div>':'')+'</td><td class="c">'+esc(v.sap_code)+'</td><td>'+esc(v.tax_id||'')+'</td><td>'+esc(v.match||'')+'</td>'
+          +'<td style="white-space:nowrap"><button class="btn ghost sm" type="button" data-ve="'+v.id+'">แก้</button> <button class="btn danger sm" type="button" data-vd="'+v.id+'">ลบ</button></td></tr>').join('')+'</tbody></table>'
+        :'<div style="color:var(--txt2);font-size:13px;text-align:center;padding:14px">ยังไม่มีห้างในฐาน · เพิ่มด้านบน หรือกด "➕ เพิ่มลงฐาน Vendor" ในการ์ด PO (ชื่อและเลขผู้เสียภาษีกรอกให้เอง)</div>');
+    const q=id=>m.querySelector('#'+id);
+    if(q('vnew')) q('vnew').onclick=()=>{ ed=null; draw(); };
+    q('vsave').onclick=async e=>{
+      const b=e.currentTarget, v={id:f.id||0,name:q('vn').value.trim(),sap_code:q('vc').value.trim(),tax_id:q('vt').value.trim(),match:q('vm').value.trim(),note:q('vo').value.trim()};
+      if(!v.name||!v.sap_code) return toast('ใส่ชื่อห้างและ Vendor Code',1);
+      b.disabled=true;
+      try{ const j=await api({action:'xls_vendor_save',v}); VENDORS=VENDORS.filter(x=>x.id!==j.row.id).concat(j.row).sort((a,c)=>a.name.localeCompare(c.name,'th'));
+        POS.forEach(p=>{ if(p.vid===j.row.id) p.vid=0; applyVendor(p); }); drawPos(); toast('บันทึก '+j.row.name+' แล้ว'); ed=null; draw(); }
+      catch(err){ toast(err.message,1); b.disabled=false; }
+    };
+    m.querySelectorAll('[data-ve]').forEach(b=>b.onclick=()=>{ ed=VENDORS.find(v=>v.id==b.dataset.ve); draw(); q('vc')&&m.querySelector('#vc').focus(); });
+    m.querySelectorAll('[data-vd]').forEach(b=>b.onclick=async()=>{
+      const v=VENDORS.find(x=>x.id==b.dataset.vd); if(!confirm('ลบ '+v.name+' ('+v.sap_code+') ออกจากฐาน Vendor?')) return;
+      b.disabled=true;
+      try{ await api({action:'xls_vendor_del',id:v.id}); VENDORS=VENDORS.filter(x=>x.id!==v.id); POS.forEach(applyVendor); drawPos(); toast('ลบแล้ว'); if(ed&&ed.id===v.id) ed=null; draw(); }
+      catch(err){ toast(err.message,1); b.disabled=false; }
+    });
+  };
+  draw(); setTimeout(()=>{ const i=m.querySelector(pre&&pre.name?'#vc':'#vn'); i&&i.focus(); },30);
+}
+
 /* คุณน้อง 14 ธ.ค. "ต้องการดึงมา Excel ทุก PO ที่เราแนบ" → แถบใต้รายการไฟล์: ปุ่มเดียวได้ Excel ไฟล์เดียว รวมทุก PO (เรียงตามลำดับไฟล์ที่แนบ) */
 function drawBar(){
   const b=$('qbar'); if(!b) return;
   const n=POS.length, it=POS.reduce((s,p)=>s+p.items.length,0), busy=QUEUE.filter(q=>q.st==='wait'||q.st==='run').length, bad=QUEUE.filter(q=>q.st==='bad').length;
   b.hidden=!n&&!busy;
+  /* คุณน้อง 14 ธ.ค.: "ส่วนมากเขาจะโยนไฟล์ทีละห้าง ดังนั้นแถวบนควรแจ้ง ชื่อลูกค้า | จำนวนใบ | รายการ | มูลค่า" · มูลค่า = รวมจำนวนเงินทุกบรรทัด */
+  const g=new Map(); POS.forEach(p=>{ const k=p.vid?'v'+p.vid:String(p.tax_id||'').replace(/\D/g,'').length===13?'t'+String(p.tax_id).replace(/\D/g,''):'n'+vkey(custOf(p)); if(!g.has(k)) g.set(k,{nm:custOf(p),n:0,it:0,amt:0,nv:0}); const x=g.get(k); x.n++; x.it+=p.items.length; x.amt+=p.items.reduce((s,i)=>s+(+i.amount||0),0); if(!p.vsap) x.nv++; });
+  const T={n:0,it:0,amt:0}; g.forEach(x=>{ T.n+=x.n; T.it+=x.it; T.amt+=x.amt; });
+  $('qtab').innerHTML=n?'<table class="sumt"><thead><tr><th>ลูกค้า</th><th class="n">จำนวนใบ</th><th class="n">รายการ</th><th class="n">มูลค่า (บาท)</th></tr></thead><tbody>'
+    +[...g.values()].map(x=>'<tr><td><b>'+esc(x.nm)+'</b>'+(x.nv?' <span class="chip wn">ยังไม่มีรหัส Vendor</span>':'')+'</td><td class="n">'+x.n+'</td><td class="n">'+x.it+'</td><td class="n">'+money(x.amt)+'</td></tr>').join('')+'</tbody>'
+    +(g.size>1?'<tfoot><tr><td>รวม '+g.size+' ลูกค้า</td><td class="n">'+T.n+'</td><td class="n">'+T.it+'</td><td class="n">'+money(T.amt)+'</td></tr></tfoot>':'')+'</table>':'';
   $('qsum').innerHTML='<b>'+n+' ใบ PO</b> · '+it+' รายการ'+(busy?' · <span class="wn">ยังอ่านอยู่ '+busy+' ไฟล์</span>':'')+(bad?' · <span class="bd">อ่านไม่สำเร็จ '+bad+' ไฟล์</span>':'');
   $('bAll2').disabled=!n; $('bAll2').textContent='⬇ Excel รวมทุก PO'+(n?' ('+n+' ใบ)':'');
 }
 
 /* ===== การ์ดใบ PO ===== */
-const HF=[['po_no','เลขที่ PO'],['po_date','วันที่ PO','date'],['due_date','วันที่ส่ง/รับของ','date'],['vendor_code','รหัสผู้ขาย (Vendor)'],['buyer','ผู้ซื้อ'],['bill_to','Bill to'],['tax_id','เลขผู้เสียภาษีผู้ซื้อ'],['ship_to','Ship to'],['ship_code','รหัสสาขา/คลัง'],['ship_addr','ที่อยู่ส่งของ'],['payment','เงื่อนไขชำระ'],['remark','หมายเหตุ']];
+const HF=[['po_no','เลขที่ PO'],['po_date','วันที่ PO','date'],['due_date','วันที่ส่ง/รับของ','date'],['vsap','Vendor Code (SAP)'],['buyer','ผู้ซื้อ'],['bill_to','Bill to'],['tax_id','เลขผู้เสียภาษีผู้ซื้อ'],['ship_to','Ship to'],['ship_code','รหัสสาขา/คลัง'],['ship_addr','ที่อยู่ส่งของ'],['payment','เงื่อนไขชำระ'],['remark','หมายเหตุ']];
 const IF=[['line','#',0,'w:38px'],['barcode','บาร์โค้ด'],['item_code','รหัสห้าง'],['pc','รหัส SAP (SSB)'],['name','รายละเอียด'],['qty','จำนวน',1],['free','แถม',1],['unit','หน่วย'],['price','ราคา/หน่วย',1],['amount','จำนวนเงิน',1]];
 function checks(p){
   const w=[], bad=new Set();
@@ -235,7 +316,7 @@ function checks(p){
   const near=x=>x!=null&&Math.abs(sum-x)<=1, ref=[p.subtotal,p.total,p.total!=null?r2(p.total/1.07):null].filter(x=>x!=null);
   if(sum&&ref.length&&!ref.some(near)) w.push('รวมจำนวนเงินทุกแถว '+fmt(sum)+' ไม่ตรง'+(p.subtotal!=null?'ยอดก่อน VAT '+fmt(p.subtotal)+' / ':'')+'ยอดสุทธิ '+fmt(p.total));
   const unk=p.items.filter(it=>!it.pc).length; if(unk) w.push(unk+' รายการยังไม่มีรหัส SAP ของ SSB · พิมพ์ในช่อง "รหัส SAP (SSB)" ได้');
-  if(!p.vendor_code) w.push('ไม่พบรหัสผู้ขาย (Vendor Code) ใน PO · ใส่ในช่องรหัสผู้ขายก่อนดาวน์โหลด');
+  if(!p.vsap) w.push('ยังไม่มี "'+(p.buyer_short||p.buyer||'ห้างนี้')+'" ในฐาน Vendor · กด "➕ เพิ่มลงฐาน Vendor" ใส่ครั้งเดียว ใบต่อไปจับให้เอง');
   (p.issues||[]).forEach(s=>w.push('ตัวอ่าน: '+s));
   return {w,bad,sum};
 }
@@ -247,7 +328,8 @@ function drawPos(){
     if(dup.length) ck.w.unshift('PO เลขนี้ซ้ำกับไฟล์ '+dup.map(x=>x.file).join(', ')+' · ถ้าเป็นใบเดียวกัน (PDF + Excel ของห้าง) ให้ลบใบที่ไม่ใช้ออก ไม่งั้นใน Excel จะซ้ำ');
     return '<div class="card po" data-p="'+p.uid+'">'
       +'<div class="poh"><div class="grow"><h2>'+esc(p.buyer_short||p.buyer||'ไม่ทราบผู้ซื้อ')+(p.po_no?' · '+esc(p.po_no):'')+'</h2>'
-      +'<div class="meta">📄 '+esc(p.file)+' · '+p.items.length+' รายการ · ยอดรวม '+fmt(p.total!=null?p.total:ck.sum)+' บาท</div></div>'
+      +'<div class="meta">📄 '+esc(p.file)+' · '+p.items.length+' รายการ · มูลค่า '+fmt(ck.sum)+' บาท'+(p.vendor_code?' · รหัสที่ห้างตั้งให้ SSB ใน PO: '+esc(p.vendor_code):'')+'</div></div>'
+      +(p.vid?'<span class="chip gr" title="จับจากฐาน Vendor">Vendor: '+esc(p.vname)+' · '+esc(p.vsap)+'</span>':p.vman&&p.vsap?'<span class="chip wn">Vendor ใส่เอง</span>':'<button class="btn ghost sm" type="button" data-addv>➕ เพิ่มลงฐาน Vendor</button>')
       +(p.src==='xls'?'<span class="chip gr">จากไฟล์ Excel ของห้าง</span>':'')+(dup.length?'<span class="chip bd">PO ซ้ำ</span>':'')
       +'<button class="btn sm" type="button" data-dl>⬇ Excel ใบนี้</button><button class="btn danger sm" type="button" data-rm title="เอาใบนี้ออกจากจอ">ลบ</button></div>'
       +'<div class="flds">'+HF.map(([k,l,t])=>'<div class="f"><label>'+l+'</label><input data-h="'+k+'"'+(t==='date'?' type="date"':'')+' value="'+esc(p[k])+'"></div>').join('')+'</div>'
@@ -263,7 +345,10 @@ function drawPos(){
     const p=POS.find(x=>x.uid==card.dataset.p);
     card.querySelector('[data-dl]').onclick=e=>dl([p],e.currentTarget);
     card.querySelector('[data-rm]').onclick=()=>{ POS=POS.filter(x=>x!==p); drawPos(); };
-    card.querySelectorAll('[data-h]').forEach(inp=>inp.onchange=()=>{ p[inp.dataset.h]=inp.value.trim(); });
+    card.querySelectorAll('[data-h]').forEach(inp=>inp.onchange=()=>{ const k=inp.dataset.h; p[k]=inp.value.trim();
+      if(k==='vsap'){ p.vman=!!p.vsap; p.vid=0; p.vname=''; if(!p.vman) applyVendor(p); redraw(); }
+      else if(/^(buyer|bill_to|tax_id)$/.test(k)&&!p.vman){ applyVendor(p); redraw(); } });
+    const av=card.querySelector('[data-addv]'); if(av) av.onclick=()=>vendorDlg({name:(p.buyer||p.bill_to||'').replace(/^(บริษัท|บจก\.?)\s*|\s*จำกัด.*$/g,'').replace(/\(\s+/g,'(').replace(/\s+\)/g,')').trim(),tax_id:String(p.tax_id||'').replace(/\D/g,''),match:p.buyer_short&&p.buyer_short!==p.buyer?p.buyer_short:''});
     card.querySelectorAll('[data-i]').forEach(inp=>inp.onchange=()=>{
       const it=p.items[+inp.dataset.i], k=inp.dataset.k, num=IF.find(c=>c[0]===k)[2];
       if(num){ const v=inp.value.replace(/[,\s฿]/g,''); it[k]=v===''?null:(isNaN(+v)?it[k]:+v); }
@@ -315,8 +400,8 @@ function sheetOf(list){
 const safe=s=>String(s||'').replace(/[\\\/:*?"<>|\[\]]+/g,'-').replace(/\s+/g,' ').trim().slice(0,60);
 function thStamp(){ const d=new Date(Date.now()+7*3600e3); return d.toISOString().slice(0,10).replace(/-/g,''); }
 async function dl(list,btn){
-  const nv=list.filter(p=>!p.vendor_code).length;
-  if(nv&&!confirm(nv+' ใบยังไม่มีรหัสผู้ขาย (Vendor Code) · ช่องนี้ใน Excel จะว่าง\nดาวน์โหลดต่อไหม?')) return;
+  const nv=list.filter(p=>!p.vsap).length;
+  if(nv&&!confirm(nv+' ใบยังไม่มี Vendor Code (ห้างยังไม่อยู่ในฐาน Vendor) · ช่องนี้ใน Excel จะว่าง\nดาวน์โหลดต่อไหม?')) return;
   const old=btn&&btn.innerHTML; if(btn){ btn.disabled=true; btn.innerHTML='<span class="spin"></span> กำลังสร้าง'; }
   try{
     await loadXlsx();
@@ -336,7 +421,7 @@ function dlAll(){
   dl(POS.map((p,i)=>[p,i]).sort((a,b)=>(a[0].qid-b[0].qid)||(a[1]-b[1])).map(x=>x[0]),$('bAll2'));
 }
 
-function boot(){ shell(); }
+function boot(){ shell(); const b=$('bVen'); if(b){ b.hidden=false; b.onclick=()=>vendorDlg(); } loadVendors(); }
 (async function(){
   try{
     await liff.init({liffId:LIFF_ID});
