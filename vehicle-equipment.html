@@ -168,6 +168,46 @@ a.lk{color:var(--green2);font-weight:600}
 .rq:not(.on) b{color:var(--muted);font-weight:500}.rq.ch{border-left-color:var(--gold);background:#FFFBF0}
 .rq-n{flex:1;min-width:0}.rq-n .sm{font-size:12px;color:var(--muted)}
 .rq-st{display:flex;align-items:center;gap:6px}.rq .af-b{width:44px;height:44px;font-size:24px}.rq .af-num{min-width:40px;font-size:22px}
+/* 📋 ชุดมาตรฐาน แบบ Bento (14 ธ.ค.) · กล่องบน = hero + Excel + ตัวเลือก · ล่าง = การ์ดหมวดหัวสี (--c) เรียงแบบ dense */
+.bnt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.bnt>*{border-radius:16px;border:1px solid var(--line);background:var(--card);padding:14px 16px;min-width:0}
+.bnt .hero{grid-column:span 3;position:relative;overflow:hidden;color:#fff;border:0;background:linear-gradient(135deg,var(--green),var(--green2) 70%,#3F7D5C)}
+.bnt .hero::after{content:'';position:absolute;right:-50px;top:-70px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.08);pointer-events:none}
+.bnt .hero .lb{font-size:12px;opacity:.85;letter-spacing:.3px}
+.bnt .hero .nm{font-size:21px;font-weight:700;line-height:1.3;margin-top:2px}
+.bnt .hero .sb{font-size:12.5px;opacity:.9;margin-top:3px;max-width:640px}
+.bnt .hero .kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;max-width:520px;position:relative;z-index:1}
+.bnt .hero .kp>div{padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24)}
+.bnt .hero .kp b{display:block;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.bnt .hero .kp small{font-size:11.5px;opacity:.88}
+.bnt .hero .ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;position:relative;z-index:1}
+.bnt .hero .ac .btn{background:#fff;color:var(--green);border-color:#fff}.bnt .hero .ac .btn.gl{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.4)}
+.bnt .hero .warnb{display:inline-block;margin-top:10px;background:var(--goldtint);color:#7A5A12;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.bnt .xl{display:flex;flex-direction:column;gap:8px;background:#EAF4EE}
+.bnt .xl .t{font-weight:700;font-size:14px}.bnt .xl .note{flex:1}
+.bnt .xl .btn{width:100%;justify-content:center}
+.bnt .pick{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center}
+.bnt .pick .rpl{margin:0;white-space:nowrap}.bnt .pick .chips{margin:0}
+.bnbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 2px 10px}.bnbar .chips{margin:0}
+.bng{columns:290px;column-gap:12px;margin-bottom:12px}
+.bnc{display:inline-block;width:100%;break-inside:avoid;margin-bottom:12px;vertical-align:top;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 26px -22px rgba(15,23,42,.35)}
+.bnh{display:flex;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 15%,#fff),color-mix(in srgb,var(--c) 4%,#fff));border-bottom:1px solid color-mix(in srgb,var(--c) 22%,transparent)}
+.bnh .ic{width:34px;height:34px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:17px;background:var(--c);box-shadow:0 6px 14px -6px var(--c)}
+.bnh b{display:block;font-size:14.5px}.bnh small{display:block;font-size:12px;color:var(--muted)}
+.bnh .tot{margin-left:auto;text-align:right;font-size:20px;font-weight:700;color:var(--c);font-variant-numeric:tabular-nums;line-height:1}
+.bnh .tot small{font-size:10.5px;font-weight:600;color:var(--muted)}
+.bnb{padding:4px 10px 8px}
+.bni{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px dashed var(--line);border-left:3px solid transparent;min-height:46px}
+.bnb .bni:last-child{border-bottom:0}
+.bni .nm{flex:1;min-width:0}.bni .nm b{display:block;font-size:13.5px;line-height:1.35}.bni .nm .sm{font-size:11.5px;color:var(--muted)}
+.bni:not(.on) .nm b{color:var(--faint);font-weight:500}
+.bni.ch{border-left-color:var(--gold);background:#FFFBF0;padding-left:6px}
+.bni .q{min-width:34px;text-align:right;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.bni:not(.on) .q{color:var(--faint);font-weight:500}
+.bni .st{display:flex;align-items:center;gap:4px}.bni .st .q{min-width:30px;text-align:center}
+.bni .st .af-b{width:34px;height:34px;font-size:19px;border-radius:9px}
+@media (max-width:900px){.bnt{grid-template-columns:repeat(2,minmax(0,1fr))}.bnt .hero{grid-column:1/-1}.bnt .xl{grid-column:1/-1}}
+@media (max-width:640px){.bnt .xl{flex-direction:row;flex-wrap:wrap;align-items:center}.bnt .xl .note{display:none}.bnt .xl .btn{width:auto;flex:1}.bnt .pick{grid-template-columns:1fr}.bnt .hero .kp{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .rq-note{width:100%;max-width:340px;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}
 /* 📊 Excel รถทั้งหมด */
 .xa-c{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-left:4px solid #1d6f42}.xa-t{flex:1;min-width:200px}
@@ -1363,12 +1403,21 @@ function tpPick() {
 const tpItems = () => TP.d.items.filter((i) => (i.groups || []).indexOf(TP.grp) >= 0 || TP.q[i.code] != null || TP.orig[i.code] != null);
 const tpChanged = (k) => (TP.q[k] || 0) !== (TP.orig[k] || 0);
 const tpNChg = () => tpItems().filter((i) => tpChanged(i.code)).length;
+const TP_CAT = { 'ความปลอดภัย': ['#DC2626', '🦺'], 'PPE': ['#DB2777', '🧤'], 'เครื่องมือ': ['#475569', '🧰'], 'เอกสาร/บัตร': ['#2563EB', '📄'], 'อิเล็กทรอนิกส์': ['#7C3AED', '📡'],
+  'ยาง/ล้อ': ['#334155', '🛞'], 'ผ้าใบ': ['#D97706', '⛺'], 'Bulk โหลด': ['#1F7A5A', '🛢️'], 'อุปกรณ์ห้องโดยสาร': ['#0284C7', '💺'], 'ตรวจสภาพ': ['#0F766E', '🔍'], 'FM-TR-10': ['#0891B2', '📋'] };
+const TP_ORD = Object.keys(TP_CAT);
+const tpCatOf = (c) => TP_CAT[c] || ['#64748B', '📦'];
 function tpRow(i, ed) {
   const k = i.code, q = TP.q[k] || 0, ch = ed && tpChanged(k);
-  return '<div class="rq' + (q > 0 ? ' on' : '') + (ch ? ' ch' : '') + '" id="tp-' + esc(k) + '"><div class="rq-n"><b>' + esc(i.name) + '</b><div class="sm">' + esc(i.unit || '') +
+  return '<div class="bni' + (q > 0 ? ' on' : '') + (ch ? ' ch' : '') + '" id="tp-' + esc(k) + '"><div class="nm"><b>' + esc(i.name) + '</b><div class="sm">' + esc(i.unit || '') +
     (ch ? ' <span class="b warn">แก้ จาก ' + nf(TP.orig[k] || 0) + '</span>' : '') + '</div></div>' +
-    (ed ? '<div class="rq-st"><button class="af-b" data-tq="' + esc(k) + '|-1"' + (q <= 0 ? ' disabled' : '') + '>−</button><span class="af-num' + (q ? '' : ' em') + '">' + nf(q) + '</span><button class="af-b" data-tq="' + esc(k) + '|1">+</button></div>'
-      : '<div class="af-num' + (q ? '' : ' em') + '">' + nf(q) + '</div>') + '</div>';
+    (ed ? '<div class="st"><button class="af-b" data-tq="' + esc(k) + '|-1"' + (q <= 0 ? ' disabled' : '') + ' aria-label="ลด">−</button><span class="q">' + nf(q) + '</span><button class="af-b" data-tq="' + esc(k) + '|1" aria-label="เพิ่ม">+</button></div>'
+      : '<div class="q">' + nf(q) + '</div>') + '</div>';
+}
+// หัวการ์ดหมวด: จำนวนรายการในชุด + ชิ้นรวม (อัปเดตเองตอนกด + −)
+function tpCatHead(cat, codes) {
+  const [c, ic] = tpCatOf(cat), on = codes.filter((k) => (TP.q[k] || 0) > 0), tot = on.reduce((t, k) => t + (TP.q[k] || 0), 0);
+  return '<div class="ic">' + ic + '</div><div><b>' + esc(cat) + '</b><small>' + on.length + ' จาก ' + codes.length + ' รายการ</small></div><div class="tot">' + nf(tot) + '<br><small>ชิ้นรวม</small></div>';
 }
 function tpBar() {
   const n = tpNChg();
@@ -1379,32 +1428,43 @@ function renderTpl() {
   const d = TP.d, ed = canEdit() && TP.own, kinds = tpKinds(), name = TP.kind || 'ชุดตั้งต้นของกลุ่ม';
   const chip = (on, attr, txt) => '<button class="chip' + (on ? ' on' : '') + '" ' + attr + '>' + txt + '</button>';
   const its = tpItems(), inSet = its.filter((i) => (TP.q[i.code] || 0) > 0);
-  const show = (TP.all || !inSet.length ? its : its.filter((i) => (TP.q[i.code] || 0) > 0 || tpChanged(i.code)))
-    .sort((a, b) => String(a.category || '').localeCompare(String(b.category || ''), 'th') || (a.sort || 0) - (b.sort || 0));
-  let cat = null; const list = show.map((i) => { const h = i.category !== cat ? '<div class="rq-cat">' + esc(i.category || 'อื่นๆ') + '</div>' : ''; cat = i.category; return h + tpRow(i, ed); }).join('');
-  const using = tpUsing(TP.kind), base = tpRows(TP.grp, '').length;
-  const head = '<div class="card"><h3 style="margin:0 0 4px;font-size:16px">📋 ชุดมาตรฐาน</h3><div class="note">แยกตามกลุ่มงาน → ชนิดรถ · ชนิดที่ตั้งชุดของตัวเอง ใช้ชุดนั้นทั้งชุด · ชนิดที่ยังไม่ตั้ง ใช้ชุดตั้งต้นของกลุ่ม · ใช้เป็นแม่แบบตอนกด "เติมที่ขาดจากมาตรฐาน" ของแต่ละคัน</div>' +
-    (d.groups.length > 1 ? '<div class="rpl" style="margin-top:12px">กลุ่มงาน</div><div class="chips" style="margin:0">' + d.groups.map((g) => chip(g === TP.grp, 'data-tg="' + esc(g) + '"', (GICON[g] || '') + ' ' + esc(g))).join('') + '</div>' : '') +
-    '<div class="rpl" style="margin-top:12px">ชนิดรถของ ' + esc(TP.grp) + '</div><div class="chips" style="margin:0">' +
-    chip(!TP.kind, 'data-tk=""', '⭐ ชุดตั้งต้นของกลุ่ม' + (base ? ' (' + base + ')' : ' (ยังไม่ตั้ง)')) +
+  const show = TP.all || !inSet.length ? its : its.filter((i) => (TP.q[i.code] || 0) > 0 || tpChanged(i.code));
+  const cats = {}; show.forEach((i) => (cats[i.category || 'อื่นๆ'] = cats[i.category || 'อื่นๆ'] || []).push(i));
+  const rank = (c) => { const x = TP_ORD.indexOf(c); return x < 0 ? 99 : x; };
+  const cards = Object.keys(cats).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'th')).map((cat) => {
+    const list = cats[cat].sort((a, b) => (a.sort || 0) - (b.sort || 0)), codes = list.map((i) => i.code);
+    return '<section class="bnc" style="--c:' + tpCatOf(cat)[0] + '" data-tpcat="' + esc(codes.join('|')) + '"><div class="bnh">' + tpCatHead(cat, codes) + '</div>' +
+      '<div class="bnb">' + list.map((i) => tpRow(i, ed)).join('') + '</div></section>';
+  }).join('');
+  const using = tpUsing(TP.kind), base = tpRows(TP.grp, '').length, ownN = kinds.filter((k) => tpRows(TP.grp, k).length).length;
+  const pcs = inSet.reduce((t, i) => t + (TP.q[i.code] || 0), 0);
+  const act = !TP.own
+    ? (canEdit() ? '<button class="btn" id="tpNew">✚ สร้างชุดของ ' + esc(TP.kind) + ' (เริ่มจากชุดตั้งต้น)</button>' : '')
+    : (canEdit() && using.length && !tpNChg() && inSet.length ? '<button class="btn" id="tpFill" title="ไม่ลด/ไม่ลบของที่คันมีอยู่แล้ว · ดูรายการก่อนบันทึก">➕ เติมที่ขาดให้รถที่ใช้ชุดนี้ (' + using.length + ' คัน)</button>' : '') +
+      (TP.kind && tpRows(TP.grp, TP.kind).length && canEdit() ? '<button class="btn gl" id="tpDrop">↩ เลิกชุดเฉพาะ กลับไปใช้ชุดตั้งต้น</button>' : '');
+  const hero = '<div class="hero"><div class="lb">📋 ชุดมาตรฐาน · ' + (GICON[TP.grp] || '') + ' ' + esc(TP.grp) + '</div><div class="nm">' + esc(name) + '</div>' +
+    '<div class="sb">' + (!TP.own ? 'ชนิดนี้ยังไม่มีชุดของตัวเอง — ตอนนี้ใช้ชุดตั้งต้นของ ' + esc(TP.grp) + ' (ด้านล่าง)' : TP.kind ? 'ชุดของชนิดนี้โดยเฉพาะ · ใช้แทนชุดตั้งต้นทั้งชุด' : 'ใช้กับทุกชนิดรถที่ยังไม่ได้ตั้งชุดของตัวเอง') +
+    ' · เป็นแม่แบบตอนกด "เติมที่ขาดจากมาตรฐาน" ของแต่ละคัน</div>' + (!TP.own ? '<span class="warnb">ใช้ชุดตั้งต้นอยู่</span>' : '') +
+    '<div class="kp"><div><b>' + inSet.length + '</b><small>รายการในชุด</small></div><div><b>' + nf(pcs) + '</b><small>ชิ้นรวม</small></div><div><b>' + (TP.own ? using.length : tpVeh(TP.kind).length) + '</b><small>ใช้กับรถ (คัน)</small></div></div>' +
+    (act ? '<div class="ac">' + act + '</div>' : '') + '</div>';
+  const xl = '<div class="xl"><div class="t">📊 Excel</div><div class="note">ทุกกลุ่ม ทุกชนิดรถ — แก้ในไฟล์แล้วอัปโหลดกลับ</div>' +
+    '<button class="btn" id="tpxDl" style="background:#1d6f42;color:#fff;border-color:#1d6f42">⬇ ดาวน์โหลด Excel</button>' + (canEdit() ? '<button class="btn gh" id="tpxUp">⬆ อัปโหลด</button>' : '') + '</div>';
+  const pick = '<div class="pick">' + (d.groups.length > 1 ? '<div class="rpl">กลุ่มงาน</div><div class="chips">' + d.groups.map((g) => chip(g === TP.grp, 'data-tg="' + esc(g) + '"', (GICON[g] || '') + ' ' + esc(g))).join('') + '</div>' : '') +
+    '<div class="rpl">ชนิดรถ</div><div class="chips">' + chip(!TP.kind, 'data-tk=""', '⭐ ชุดตั้งต้นของกลุ่ม' + (base ? ' (' + base + ')' : ' (ยังไม่ตั้ง)')) +
     kinds.map((k) => { const own = tpRows(TP.grp, k).length; return chip(TP.kind === k, 'data-tk="' + esc(k) + '"', esc(k) + ' · ' + tpVeh(k).length + ' คัน' + (own ? ' ✓' : '')); }).join('') + '</div>' +
-    '<div class="note" style="margin-top:6px">✓ = มีชุดของตัวเองแล้ว · ไม่มี ✓ = ใช้ชุดตั้งต้นของกลุ่ม</div>' +
-    '<div class="xa-up" style="background:#EAF4EE"><span>📊 Excel ทุกกลุ่ม ทุกชนิดรถ — แก้ในไฟล์แล้วอัปโหลดกลับ</span><button class="btn" id="tpxDl" style="background:#1d6f42;color:#fff;border-color:#1d6f42">⬇ ดาวน์โหลด Excel</button>' +
-    (canEdit() ? '<button class="btn gh" id="tpxUp">⬆ อัปโหลด</button>' : '') + '</div></div>';
-  const info = !TP.own
-    ? '<div class="card rq-tpl" style="display:block"><b>' + esc(TP.kind) + '</b> (' + tpVeh(TP.kind).length + ' คัน) ยังไม่มีชุดของตัวเอง — ตอนนี้ใช้<b>ชุดตั้งต้นของ ' + esc(TP.grp) + '</b> ' + inSet.length + ' รายการ (ด้านล่าง)' +
-      (canEdit() ? '<div style="margin-top:8px"><button class="btn pri" id="tpNew">✚ สร้างชุดของ ' + esc(TP.kind) + ' (เริ่มจากชุดตั้งต้น)</button></div>' : '') + '</div>'
-    : '<div class="card"><b>' + esc(TP.grp) + ' · ' + esc(name) + '</b> · ' + inSet.length + ' รายการ · ใช้กับรถ ' + using.length + ' คัน' +
-      (TP.kind && tpRows(TP.grp, TP.kind).length && canEdit() ? ' <button class="btn gh sm" id="tpDrop" style="margin-left:6px">↩ เลิกชุดเฉพาะ กลับไปใช้ชุดตั้งต้น</button>' : '') +
-      (canEdit() && using.length && !tpNChg() && inSet.length ? '<div style="margin-top:8px"><button class="btn gh" id="tpFill">➕ เติมที่ขาดให้รถที่ใช้ชุดนี้ (' + using.length + ' คัน)</button> <span class="note">ไม่ลด/ไม่ลบของที่คันมีอยู่แล้ว · ดูรายการก่อนบันทึก</span></div>' : '') +
-      '<div class="chips" style="margin:10px 0 0">' + chip(!TP.all, 'data-tall="0"', 'เฉพาะที่อยู่ในชุด (' + inSet.length + ')') + chip(TP.all, 'data-tall="1"', '＋ อุปกรณ์ทั้งหมดของกลุ่ม (' + its.length + ')') + '</div></div>';
-  $('main').innerHTML = head + info + '<div class="card rq-list">' + (list || '<div class="msg">ยังไม่มีรายการ — กด "อุปกรณ์ทั้งหมดของกลุ่ม" แล้วกด + ที่รายการที่ต้องมี</div>') + '</div>' +
+    '<div></div><div class="note">✓ = มีชุดของตัวเองแล้ว (' + ownN + '/' + kinds.length + ' ชนิด) · ไม่มี ✓ = ใช้ชุดตั้งต้นของกลุ่ม</div></div>';
+  const bar = '<div class="bnbar"><div class="chips">' + chip(!TP.all, 'data-tall="0"', 'เฉพาะที่อยู่ในชุด (' + inSet.length + ')') + chip(TP.all, 'data-tall="1"', '＋ อุปกรณ์ทั้งหมดของกลุ่ม (' + its.length + ')') + '</div>' +
+    (ed ? '<span class="note">กด + / − ที่การ์ดได้เลย แล้วกด 💾 บันทึกด้านล่าง</span>' : '') + '</div>';
+  $('main').innerHTML = '<div class="bnt">' + hero + xl + pick + '</div>' + bar +
+    (cards ? '<div class="bng">' + cards + '</div>' : '<div class="card"><div class="msg">ยังไม่มีรายการ — กด "อุปกรณ์ทั้งหมดของกลุ่ม" แล้วกด + ที่รายการที่ต้องมี</div></div>') +
     (ed ? '<div class="af-bar" id="tpBar">' + tpBar() + '</div>' : '');
   history.replaceState(null, '', '?view=tpl');
 }
 function tpRedraw(k) {
   const i = tpItems().find((x) => x.code === k), el = $('tp-' + k);
+  const card = el && el.closest('[data-tpcat]');
   if (i && el) el.outerHTML = tpRow(i, canEdit() && TP.own);
+  if (card) { const h = card.querySelector('.bnh'), cat = (h.querySelector('b') || {}).textContent || ''; h.innerHTML = tpCatHead(cat, card.dataset.tpcat.split('|')); }
   if ($('tpBar')) $('tpBar').innerHTML = tpBar();
 }
 // PIN drawer ใช้ร่วม: run(pin) → ผล api · ok → done(r)
