@@ -375,19 +375,19 @@ function redraw(){
 /* ===== สร้าง Excel ===== */
 let _xl=null;
 function loadXlsx(){ return _xl||(_xl=new Promise((res,rej)=>{ if(window.XLSX) return res(); const s=document.createElement('script'); s.src=XLSX_LIB; s.onload=()=>res(); s.onerror=()=>{ _xl=null; rej(new Error('โหลดตัวสร้าง Excel ไม่ได้ · ตรวจอินเทอร์เน็ต')); }; document.head.appendChild(s); })); }
-function cellOf(c,p,it){
-  let v=c.lv==='it'?(it?it[c.k]:''):p[c.k];
+function cellOf(c,p,it,n){
+  let v=c.k==='line'?(it?n:''):c.lv==='it'?(it?it[c.k]:''):p[c.k];   /* คุณน้อง 14 ธ.ค.: Line = ลำดับจริงในใบ 1,2,3 (CJ พิมพ์ 10,20,30 → ดูเหมือนมี 10 รายการ) */
   if(c.date){ if(/^\d{4}-\d{2}-\d{2}$/.test(v||'')){ const [y,mo,d]=v.split('-').map(Number); return {v:(Date.UTC(y,mo-1,d)-Date.UTC(1899,11,30))/864e5,t:'n',z:'dd/mm/yyyy'}; } return {v:'',t:'s'}; }
   if(c.num){ if(v==null||v===''||isNaN(+v)) return {v:'',t:'s'}; const x=Math.round(+v*10000)/10000; return {v:x,t:'n',z:c.num==='#,##0.##'&&Number.isInteger(x)?'#,##0':c.num}; }
   return {v:v==null?'':String(v),t:'s'};
 }
 function sheetOf(list){
-  const rows=[]; list.forEach(p=>{ if(!p.items.length) rows.push([p,null]); else p.items.forEach(it=>rows.push([p,it])); });
+  const rows=[]; list.forEach(p=>{ if(!p.items.length) rows.push([p,null,0]); else p.items.forEach((it,i)=>rows.push([p,it,i+1])); });
   const B={style:'thin',color:{rgb:'B8C2CC'}}, BR={top:B,bottom:B,left:B,right:B}, ws={}, R=rows.length;
   OUT.forEach((c,j)=>{
     ws[XLSX.utils.encode_cell({r:0,c:j})]={v:c.h,t:'s',s:{font:{bold:true,color:{rgb:'FFFFFF'},name:'Tahoma',sz:10},fill:{fgColor:{rgb:'1B4332'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:BR}};
-    rows.forEach(([p,it],i)=>{
-      const x=cellOf(c,p,it), cell={v:x.v,t:x.t,s:{font:{name:'Tahoma',sz:10},border:BR,alignment:{vertical:'center',horizontal:x.t==='n'?'right':'left'}}};
+    rows.forEach(([p,it,ln],i)=>{
+      const x=cellOf(c,p,it,ln), cell={v:x.v,t:x.t,s:{font:{name:'Tahoma',sz:10},border:BR,alignment:{vertical:'center',horizontal:x.t==='n'?'right':'left'}}};
       if(i%2) cell.s.fill={fgColor:{rgb:'F4F7F5'}};
       if(x.z){ cell.z=x.z; cell.s.numFmt=x.z; }
       ws[XLSX.utils.encode_cell({r:i+1,c:j})]=cell;
