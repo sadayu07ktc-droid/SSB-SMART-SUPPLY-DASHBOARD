@@ -94,6 +94,7 @@
   td.n input{text-align:right;font-variant-numeric:tabular-nums}
   td.pm{font-size:11px;color:var(--txt2);white-space:nowrap}
   tr.bad td{background:var(--dangerbg)}
+  td.bcx input{border-color:var(--danger);background:var(--dangerbg);color:var(--danger);font-weight:600}
   tfoot td{font-weight:600;background:var(--card2)}
   .warn{font-size:12.5px;background:var(--warnbg);color:var(--warn);border-radius:8px;padding:6px 10px;margin-top:8px}
   .empty{text-align:center;color:var(--txt2);padding:26px 10px;font-size:14px}
@@ -344,7 +345,16 @@ function drawBar(){
 
 /* ===== การ์ดใบ PO ===== */
 const HF=[['po_no','เลขที่ PO'],['po_date','วันที่ PO','date'],['due_date','วันที่ส่ง/รับของ','date'],['vsap','Vendor Code (SAP)'],['buyer','ผู้ซื้อ'],['bill_to','Bill to'],['tax_id','เลขผู้เสียภาษีผู้ซื้อ'],['ship_to','Ship to'],['ship_code','รหัสสาขา/คลัง'],['ship_addr','ที่อยู่ส่งของ'],['payment','เงื่อนไขชำระ'],['remark','หมายเหตุ']];
-const IF=[['line','#',0,'w:38px'],['barcode','บาร์โค้ด'],['item_code','รหัสห้าง'],['pc','รหัส SAP (SSB)'],['name','รายละเอียด'],['qty','จำนวน',1],['free','แถม',1],['unit','หน่วย'],['price','ราคา/หน่วย',1],['amount','จำนวนเงิน',1]];
+const IF=[['line','#',0,'w:38px'],['barcode','บาร์โค้ด'],['item_code','รหัสห้าง'],['pc','รหัสสินค้า SSB (รีเช็ค)'],['name','รายละเอียด'],['qty','จำนวน',1],['free','แถม',1],['unit','หน่วย'],['price','ราคา/หน่วย',1],['amount','จำนวนเงิน',1]];
+/* 14 ธ.ค. คุณน้อง: "item … โปรแกรมเขาจะอ่านจากบาร์โค้ด แล้วไปแมชที่ฐาน SAP เอง … รหัสสินค้าโชว์ไว้ให้คนแปลงไฟล์รีเช็คเฉยๆ"
+   → บาร์โค้ดคือช่องที่ต้องถูกที่สุด: ว่าง = แดง · เลขตรวจหลักสุดท้าย (GTIN 8/12/13/14) ไม่ผ่าน = แดง (อ่านเลขผิด) · ไม่มีในฐานสินค้า SSB = ป้ายเหลือง */
+const bcDigits=v=>String(v==null?'':v).replace(/\s/g,'');
+function bcOk(v){
+  const d=bcDigits(v); if(!/^(\d{8}|\d{12,14})$/.test(d)) return false;
+  let t=0; for(let i=d.length-2,k=3;i>=0;i--,k=4-k) t+=(+d[i])*k;
+  return (10-t%10)%10===+d[d.length-1];
+}
+function bcState(it){ const d=bcDigits(it.barcode); return !d?'none':!bcOk(d)?'bad':(it.pid&&it.pm!=='บาร์โค้ด')?'nodb':'ok'; }
 function checks(p){
   const w=[], bad=new Set();
   p.items.forEach((it,i)=>{ if(it.qty!=null&&it.price!=null&&it.amount!=null){ const c=r2(it.qty*it.price-(+it.disc||0)); if(Math.abs(c-it.amount)>Math.max(1,it.amount*0.002)) bad.add(i); } });
@@ -353,10 +363,14 @@ function checks(p){
   /* บางห้างราคาต่อหน่วยรวม VAT แล้ว (ทวีกิจ: แถวรวม = ยอดสุทธิ) → ตรงยอดก่อน VAT หรือยอดสุทธิอย่างใดอย่างหนึ่งก็ผ่าน */
   const near=x=>x!=null&&Math.abs(sum-x)<=1, ref=[p.subtotal,p.total,p.total!=null?r2(p.total/1.07):null].filter(x=>x!=null);
   if(sum&&ref.length&&!ref.some(near)) w.push('รวมจำนวนเงินทุกแถว '+fmt(sum)+' ไม่ตรง'+(p.subtotal!=null?'ยอดก่อน VAT '+fmt(p.subtotal)+' / ':'')+'ยอดสุทธิ '+fmt(p.total));
-  const unk=p.items.filter(it=>!it.pc).length; if(unk) w.push(unk+' รายการยังไม่มีรหัส SAP ของ SSB · พิมพ์ในช่อง "รหัส SAP (SSB)" ได้');
+  const bs=p.items.map(bcState), bn=bs.filter(x=>x==='none').length, bb=bs.filter(x=>x==='bad').length, bd=bs.filter(x=>x==='nodb').length;
+  if(bn) w.push(bn+' รายการไม่มีบาร์โค้ด · โปรแกรมเข้า SAP จับสินค้าจากบาร์โค้ด ต้องใส่ก่อนดาวน์โหลด (ช่องสีแดง)');
+  if(bb) w.push(bb+' รายการบาร์โค้ดเลขตรวจไม่ผ่าน (หลักสุดท้ายไม่สัมพันธ์กับหลักอื่น = น่าจะอ่านเลขผิด) · เทียบกับ PDF (ช่องสีแดง)');
+  if(bd) w.push(bd+' รายการบาร์โค้ดไม่ตรงกับที่เก็บในฐานสินค้า SSB (จับสินค้าจากชื่อแทน) · ถ้า SAP ไม่ได้ผูกบาร์โค้ดนี้ จะจับสินค้าไม่ได้');
+  const unk=p.items.filter(it=>!it.pc).length; if(unk) w.push(unk+' รายการไม่ตรงฐานสินค้า SSB (ช่องรหัสสินค้าไว้รีเช็คเท่านั้น · SAP จับจากบาร์โค้ด)');
   if(!p.vsap) w.push('ยังไม่มี "'+(p.buyer_short||p.buyer||'ห้างนี้')+'" ในฐาน Vendor · กด "➕ เพิ่มลงฐาน Vendor" ใส่ครั้งเดียว ใบต่อไปจับให้เอง');
   (p.issues||[]).forEach(s=>w.push('ตัวอ่าน: '+s));
-  return {w,bad,sum};
+  return {w,bad,sum,bs};
 }
 function drawPos(){
   const box=$('pos'); if(!box) return;
@@ -372,7 +386,7 @@ function drawPos(){
       +'<button class="btn sm" type="button" data-dl>⬇ Excel ใบนี้</button><button class="btn danger sm" type="button" data-rm title="เอาใบนี้ออกจากจอ">ลบ</button></div>'
       +'<div class="flds">'+HF.map(([k,l,t])=>'<div class="f"><label>'+l+'</label><input data-h="'+k+'"'+(t==='date'?' type="date"':'')+' value="'+esc(p[k])+'"></div>').join('')+'</div>'
       +'<div class="tw"><table><thead><tr>'+IF.map(c=>'<th'+(c[2]?' style="text-align:right"':'')+'>'+c[1]+'</th>').join('')+'<th>สินค้าในฐาน SSB</th></tr></thead><tbody>'
-      +p.items.map((it,i)=>'<tr'+(ck.bad.has(i)?' class="bad"':'')+'>'+IF.map(c=>'<td'+(c[2]?' class="n"':'')+'><input data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(c[2]?(it[c[0]]==null?'':it[c[0]]):it[c[0]])+'"'+(c[0]==='line'?' style="min-width:34px;width:40px"':c[0]==='name'?' style="min-width:240px"':c[0]==='barcode'?' style="min-width:138px"':c[0]==='pc'?' style="min-width:168px"':'')   /* 14 ธ.ค. คุณน้อง "ขยายช่องนี้หน่อย" บาร์โค้ด 13-14 หลักโดนตัด · รหัส SAP 19 ตัวก็ยาว */+' aria-label="'+c[1]+' แถว '+(i+1)+'"></td>').join('')
+      +p.items.map((it,i)=>'<tr'+(ck.bad.has(i)?' class="bad"':'')+'>'+IF.map(c=>'<td'+(c[2]?' class="n"':c[0]==='barcode'&&(ck.bs[i]==='none'||ck.bs[i]==='bad')?' class="bcx"':'')+'><input data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(c[2]?(it[c[0]]==null?'':it[c[0]]):it[c[0]])+'"'+(c[0]==='line'?' style="min-width:34px;width:40px"':c[0]==='name'?' style="min-width:240px"':c[0]==='barcode'?' style="min-width:138px"':c[0]==='pc'?' style="min-width:168px"':'')   /* 14 ธ.ค. คุณน้อง "ขยายช่องนี้หน่อย" บาร์โค้ด 13-14 หลักโดนตัด · รหัส SAP 19 ตัวก็ยาว */+' aria-label="'+c[1]+' แถว '+(i+1)+'"></td>').join('')
         +'<td class="pm" title="'+esc(it.pm?'จับจาก'+it.pm:'')+'">'+(it.pn?esc(it.pn)+(it.pm&&it.pm!=='บาร์โค้ด'?' <span class="chip wn">'+esc(it.pm)+'</span>':''):'<span class="chip bd">ไม่ตรงฐาน</span>')+'</td></tr>').join('')
       +'</tbody><tfoot><tr><td colspan="5" style="text-align:right">รวม</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.qty||0),0))+'</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.free||0),0))+'</td><td colspan="2"></td><td style="text-align:right">'+fmt(ck.sum)+'</td><td>'
       +(p.vat!=null?'VAT '+fmt(p.vat)+' · ':'')+(p.total!=null?'สุทธิ '+fmt(p.total):'')+'</td></tr></tfoot></table></div>'
@@ -438,6 +452,8 @@ function sheetOf(list){
 const safe=s=>String(s||'').replace(/[\\\/:*?"<>|\[\]]+/g,'-').replace(/\s+/g,' ').trim().slice(0,60);
 function thStamp(){ const d=new Date(Date.now()+7*3600e3); return d.toISOString().slice(0,10).replace(/-/g,''); }
 async function dl(list,btn){
+  const nb=list.reduce((s,p)=>s+p.items.filter(it=>{ const x=bcState(it); return x==='none'||x==='bad'; }).length,0);
+  if(nb&&!confirm(nb+' รายการบาร์โค้ดว่างหรือเลขไม่ถูกต้อง · โปรแกรมเข้า SAP จะจับสินค้าไม่ได้\nดาวน์โหลดต่อไหม? (แนะนำแก้ให้ครบก่อน)')) return;
   const nv=list.filter(p=>!p.vsap).length;
   if(nv&&!confirm(nv+' ใบยังไม่มี Vendor Code (ห้างยังไม่อยู่ในฐาน Vendor) · ช่องนี้ใน Excel จะว่าง\nดาวน์โหลดต่อไหม?')) return;
   const old=btn&&btn.innerHTML; if(btn){ btn.disabled=true; btn.innerHTML='<span class="spin"></span> กำลังสร้าง'; }
