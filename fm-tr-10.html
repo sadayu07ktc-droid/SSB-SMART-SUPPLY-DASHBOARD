@@ -550,13 +550,14 @@ const RKINDS = [
   { k: 'veh', ic: 'truck', clr: '#2D6A4F', t: 'สรุปรายคัน ทั้งกลุ่ม', d: 'วันวิ่ง · เที่ยว · เช็คกี่ครั้ง · ก่อน/หลังออกงาน · วิ่งแต่ไม่เช็ค · %' },
   { k: 'day', ic: 'cal', clr: '#1d4ed8', t: 'รายวัน รถ 1 คัน', d: 'ทุกวันในเดือน · เวลาออกงาน · เวลาส่งใบตรวจ · ทันไหม', veh: true },
   { k: 'drv', ic: 'user', clr: '#B45309', t: 'สรุปรายคนขับ', d: 'นับตามคนที่ขับ/ส่งใบตรวจวันนั้น · รถที่ขับ · %' },
-  { k: 'qr', ic: 'qr', clr: '#0F2A1E', t: 'QR ประจำคัน (สติ๊กเกอร์ติดหน้ารถ)', d: 'สแกนแล้วเปิดแชท LINE พิมพ์ "ช" ให้เลย · A4 แผ่นละ 6 ดวง · ทั้งกลุ่ม หรือคันเดียว' },
+  { k: 'qr', ic: 'qr', clr: '#0F2A1E', t: 'QR ประจำคัน (สติ๊กเกอร์ติดหน้ารถ)', d: 'สแกนแล้วเข้าหน้าเช็คก่อนออกรถใน LINE เลย · A4 แผ่นละ 6 ดวง · ทั้งกลุ่ม หรือคันเดียว' },
 ];
 // ── 🔳 QR ประจำคัน (14 ธ.ค. 2569) ──
-//   ยังไม่มี LIFF ของหน้าเช็ค (app_config VEQ_LIFF_URL ว่าง) → QR = ลิงก์ oaMessage เปิดแชท 1:1 กับ OA แล้วเติมคำว่า "ช" ให้ คนขับกดส่ง → การ์ดเช็คก่อนออกรถ (line-webhook VEQ_KEYWORDS)
-//   ทุกคันใช้ลิงก์เดียวกัน (ระบบรู้ว่าใครจาก LINE ของคนขับ) · ทะเบียนบนสติ๊กเกอร์ = ไว้ติดให้ถูกคัน · ถ้าสร้าง LIFF ทีหลัง เปลี่ยน QR_LINK ที่นี่ที่เดียว
-const VEQ_OA = '@686iqxah';   // LINE OA "SSB Smart Supply" (basicId จาก LINE /v2/bot/info)
-const QR_LINK = 'https://line.me/R/oaMessage/' + encodeURIComponent(VEQ_OA) + '/?' + encodeURIComponent('ช');
+//   QR = LIFF ฟอร์มคนขับเดิม (endpoint https://ssb-supply.pages.dev/Driver_form/) + path /veq-check → LIFF พาไป Driver_form/veq-check แล้ว
+//   veq-check ใช้ ?liff= ตัวเดียวกัน init → รู้ว่าใครจาก LINE · ทดสอบ 14 ธ.ค.: redirect ถูกหน้า (นอก LINE = หน้า "เปิดในแอป LINE")
+//   ทุกคันใช้ลิงก์เดียวกัน · ทะเบียนบนสติ๊กเกอร์ = ไว้ติดให้ถูกคัน · สำรอง: พิมพ์ "ช" ในแชท OA (line-webhook VEQ_KEYWORDS)
+const DRV_LIFF = '2010274217-SozYWeE5';   // LIFF ฟอร์มคนขับ (Driver_form/index.html LIFF_ID)
+const QR_LINK = 'https://liff.line.me/' + DRV_LIFF + '/veq-check?liff=' + DRV_LIFF + '&src=qr';
 function rQrList() {
   const vs = ((LIST && LIST.vehicles) || []).filter((v) => !RS.grp || v.job_group === RS.grp);
   return RS.qone ? vs.filter((v) => v.id === RS.vid) : vs;
@@ -584,7 +585,7 @@ async function rQrSpec() {
           '<div style="font-size:10.5px;color:#152019;margin-top:5px;line-height:1.35;max-height:29px;overflow:hidden">' + e(drv || 'รถสแปร์') + '</div>' +
         '</div></div>' +
       '<div style="background:#F6F9F7;border:1px solid #E1E8E3;border-radius:10px;padding:6px 10px;font-size:11px;line-height:1.6;color:#152019">' +
-        '<b style="color:' + RT.main + '">1</b> สแกนด้วยกล้องมือถือ หรือในแอป LINE<br><b style="color:' + RT.main + '">2</b> กด <b>ส่ง</b> ข้อความ “ช”<br><b style="color:' + RT.main + '">3</b> กดการ์ด <b>เช็คก่อนออกรถ</b> ติ๊กให้ครบแล้วส่ง</div>' +
+        '<b style="color:' + RT.main + '">1</b> สแกนด้วยกล้องมือถือ หรือในแอป LINE<br><b style="color:' + RT.main + '">2</b> หน้า <b>เช็คก่อนออกรถ</b> เปิดขึ้นมา (ถ้าถาม กดเปิดในแอป LINE)<br><b style="color:' + RT.main + '">3</b> ติ๊กให้ครบทุกข้อ แล้วกด <b>ส่ง</b></div>' +
       '<div style="font-size:9.5px;color:#8A968D;text-align:center;margin-top:5px">สแกนไม่ได้ → พิมพ์ ช ในแชท LINE SSB Smart Supply</div></div>';
   };
   const pages = [], per = 6, total = Math.ceil(list.length / per), sub = (RS.grp || 'ทุกกลุ่ม') + ' · ' + list.length + ' คัน';
@@ -648,7 +649,7 @@ function drawReport() {
     '<div class="rpl">3 · เลือกรูปแบบไฟล์</div><div class="rpf' + (isQ ? ' two' : '') + '">' +
     [['xlsx', 'XLS', '#1d6f42', '#e3f1e8', 'Excel', 'กรอง/เรียงต่อได้'], ['pdf', 'PDF', '#b91c1c', '#fdeaea', 'PDF', isQ ? 'A4 ปริ้นสติ๊กเกอร์' : 'A4 พร้อมพิมพ์'], ['jpg', 'JPG', '#0f766e', '#e6f4f1', 'JPEG', 'ภาพเดียว ส่งไลน์']]
       .filter((x) => !isQ || x[0] !== 'xlsx').map(([k, ic, c, bg, t, d]) => '<button data-rf="' + k + '"><span style="background:' + bg + ';color:' + c + '">' + ic + '</span><b>' + t + '</b><small>' + d + '</small></button>').join('') + '</div>' +
-    (isQ ? '<div class="rpn">สแกนแล้วเปิดแชท LINE <b>SSB Smart Supply</b> พร้อมคำว่า “ช” ให้ คนขับกด <b>ส่ง</b> → ได้การ์ดเช็คก่อนออกรถ · ทุกคันใช้ QR เดียวกัน (ระบบรู้จากบัญชี LINE ว่าใคร) ทะเบียนบนสติ๊กเกอร์ไว้ติดให้ถูกคัน · ปริ้น PDF ขนาดจริง 100% แผ่นละ 6 ดวง ดวงละ ~9 ซม.</div>' :
+    (isQ ? '<div class="rpn">สแกนแล้วเปิดหน้า <b>เช็คก่อนออกรถ</b> ใน LINE เลย (ผ่าน LIFF ฟอร์มคนขับ) · สแกนด้วยกล้องนอก LINE จะมีปุ่มให้กดเปิดในแอป LINE อีกที · ทุกคันใช้ QR เดียวกัน (ระบบรู้จากบัญชี LINE ว่าใคร) ทะเบียนบนสติ๊กเกอร์ไว้ติดให้ถูกคัน · ปริ้น PDF ขนาดจริง 100% แผ่นละ 6 ดวง ดวงละ ~9 ซม.</div>' :
     '<div class="rpn">วันที่รถวิ่ง ต้องเช็ค <b>1 ครั้ง ก่อนออกงาน</b> · เวลาออกงาน = GPS ออกจาก SSB (ไม่มี GPS ใช้เวลากดเริ่มงาน → ลงเวลาเข้างาน) · วันวิ่ง = มีออเดอร์ / ลงเวลา / GPS ≥ 20 กม.</div>');
 }
 function rScopeTxt() {
