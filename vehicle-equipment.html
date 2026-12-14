@@ -396,13 +396,14 @@ function openRev(id) {
 function closeDrw() { $('dim').classList.remove('open'); $('drw').classList.remove('open'); }
 function checksHTML() {
   const d14 = (V.days14 || []).map((d) => '<i title="' + esc(d.label || '') + '"><b>' + (d.emoji || DAY_IC[d.code] || '·') + '</b>' + (+String(d.date).slice(8, 10)) + '</i>').join('');
-  const ks = V.checks || [], kind = { daily: 'คนขับ', admin: 'แอดมินบันทึก', audit: 'สุ่มตรวจ' };
+  const ks = V.checks || [], kind = { daily: 'คนขับ', admin: 'แอดมินบันทึก', audit: 'สุ่มตรวจ', monthly: 'รายเดือน FM-TR-16' };
   return '<div class="card"><h3 style="margin:0 0 4px;font-size:15px">14 วันล่าสุด</h3><div class="d14">' + (d14 || '<span class="sm">–</span>') + '</div>' +
     '<div class="note">✅ ส่งแล้ว · 🟡 ส่งหลังออกรถ · 🔴 วิ่งแต่ไม่ส่ง · ⏳ รอส่งวันนี้ · ➖ ไม่ได้วิ่ง</div></div>' +
     '<div class="card tw"><h3 style="margin:0 0 8px;font-size:15px">เช็คลิสต์ / สุ่มตรวจ (' + ks.length + ' ครั้ง)</h3>' + (ks.length ? '<table class="t"><thead><tr><th>วันที่</th><th>แบบ</th><th>สถานะ</th><th>ปัญหา</th><th>คนขับ / ผู้บันทึก</th><th class="n">เลขไมล์</th><th></th></tr></thead><tbody>' +
     ks.map((k) => '<tr><td style="white-space:nowrap">' + dTxt(String(k.check_date).slice(0, 10)) + '</td><td>' + esc(kind[k.kind] || k.kind) + '</td><td>' + esc(k.status || '') + (k.on_time === false ? ' <span class="b gold">หลังออกรถ</span>' : '') + '</td>' +
       '<td>' + (k.problem_count ? '<span class="b bad">' + k.problem_count + ' ข้อ</span>' : '<span class="b ok">ไม่มี</span>') + '</td><td class="sm">' + esc(k.driver_name || '') + '</td><td class="n">' + (k.odometer != null ? nf(k.odometer) : '–') + (k.flag_odometer ? ' <span class="b bad">ถอยหลัง</span>' : '') + '</td>' +
-      '<td><a class="lk" href="fm-tr-10.html?vehicle=' + V.vehicle.id + '&month=' + String(k.check_date).slice(0, 7) + '">ดูใบ</a></td></tr>').join('') + '</tbody></table>' : '<div class="msg">ยังไม่มีเช็คลิสต์</div>') + '</div>';
+      '<td>' + (k.kind === 'monthly' || k.kind === 'audit' ? '<a class="lk" href="#" data-m16="' + V.vehicle.id + '|' + String(k.check_date).slice(0, 7) + '" title="ใบ FM-TR-16 ตรวจอุปกรณ์ติดรถรายเดือน">ดูใบ</a>'
+        : '<a class="lk" href="fm-tr-10.html?vehicle=' + V.vehicle.id + '&month=' + String(k.check_date).slice(0, 7) + '" title="ใบ FM-TR-10 ตรวจเช็ครถก่อนออกงาน">ดูใบ</a>') + '</td></tr>').join('') + '</tbody></table>' : '<div class="msg">ยังไม่มีเช็คลิสต์</div>') + '</div>';
 }
 
 // ── รายคัน → จิ้มรายการ: ลิ้นชักประวัติของรายการนี้ในคันนี้ (getVehicleItem · โหลดตอนจิ้ม · แคชจนกว่าจะโหลดคันใหม่) ──
@@ -574,24 +575,25 @@ function renderAud() {
         '<td>' + (v.audit ? (v.audit.mismatch ? '<span class="b bad">🚩 ไม่ตรง</span>' : '<span class="b ok">ตรงกัน</span>') + ' <span class="sm">' + dTxt(v.audit.date) + ' · ' + esc(v.audit.by) + '</span>' : '<span class="sm">–</span>') + '</td>' +
         '<td><button class="btn gh sm" data-aud="' + v.id + '|">' + (v.audit ? 'ดูผล' : canEdit() ? 'ตรวจ / ดูใบ' : 'ดูใบ') + '</button></td></tr>').join('') + '</tbody></table></div>';
 }
-async function openAudit(vid, auditId) {
+async function openAudit(vid, auditId, month, back) {
   $('main').innerHTML = '<div class="ldr"><i></i>กำลังโหลดใบ FM-TR-16</div>';
-  let d; try { d = await api({ action: 'fm16Sheet', vehicleId: vid, month: bkk().slice(0, 7) }); } catch (e) { d = { error: 'เน็ตมีปัญหา' }; }
+  let d; try { d = await api({ action: 'fm16Sheet', vehicleId: vid, month: month || bkk().slice(0, 7) }); } catch (e) { d = { error: 'เน็ตมีปัญหา' }; }
   if (!d.ok) { $('main').innerHTML = '<div class="msg">' + esc(d.error || 'โหลดไม่ได้') + '</div>'; return; }
-  AF = { sh: d, auditId: auditId || (d.audit && d.audit.audit_id) || '', odo: '', note: '', busy: false, errs: null, lines: {} };
+  AF = { sh: d, auditId: auditId || (d.audit && d.audit.audit_id) || '', odo: '', note: '', busy: false, errs: null, lines: {}, back: back || '', vid };
   d.rows.forEach((r) => (AF.lines[r.item_code] = { q: '', cond: 'ปกติ', note: '' }));
   renderAF();
 }
 function renderAF() {
-  const d = AF.sh, v = d.vehicle, a = d.audit, m = d.monthly, ro = !!a || !canEdit();
-  const head = '<div class="card"><div class="vh"><div><button class="btn gh sm" id="afBack">‹ กลับแผนสุ่มตรวจ</button>' +
+  const d = AF.sh, v = d.vehicle, a = d.audit, m = d.monthly, ro = !!a || !canEdit() || (d.month && d.month !== bkk().slice(0, 7));
+  const head = '<div class="card"><div class="vh"><div><button class="btn gh sm" id="afBack">' + (AF.back === 'veh' ? '‹ กลับประวัติเช็ค' : '‹ กลับแผนสุ่มตรวจ') + '</button>' +
     '<div class="pl" style="margin-top:6px">' + plateTxt(v) + '</div><div class="info">' + (GICON[v.job_group] || '') + ' ' + esc(v.job_group) + ' · 👤 ' + esc(v.driver_name || 'รถสแปร์') + ' · FM-TR-16 เดือน' + mFull(d.month) + '</div></div>' +
     '<div class="sp"></div><button class="btn gh" id="afPrint">🖨️ ปริ้นใบ FM-TR-16</button></div>' +
     '<div class="kp"><div class="' + (m ? 'ok' : '') + '"><b>' + (m ? '✅' : '–') + '</b><span>คนขับส่งรายเดือน' + (m ? ' ' + dTxt(m.date) : ' (ยังไม่ส่ง)') + '</span></div>' +
     (a ? '<div class="' + (a.mismatch ? 'bad' : 'ok') + '"><b>' + (a.mismatch ? '🚩' : '✅') + '</b><span>สุ่มตรวจ ' + dTxt(a.date) + ' · ' + esc(a.by) + '</span></div>' : '') + '</div>' +
     (!m && !a ? '<div class="note" style="margin-top:8px">⚠️ คนขับยังไม่ส่งรายเดือน — ตรวจได้ แต่จะเทียบได้แค่กับยอดในสมุด</div>' : '') + '</div>';
   const list = d.rows.map((r) => afRow(r, ro)).join('');
-  const form = (ro ? '<div class="card"><h3 style="margin:0 0 4px;font-size:15px">ผลสุ่มตรวจ</h3><div class="note">ในสมุด = ยอดเบิก-คืน · คนขับ = รายเดือนของคนขับ · ตรวจพบ = ที่แอดมินนับ</div></div>'
+  const form = (ro ? (a ? '<div class="card"><h3 style="margin:0 0 4px;font-size:15px">ผลสุ่มตรวจ</h3><div class="note">ในสมุด = ยอดเบิก-คืน · คนขับ = รายเดือนของคนขับ · ตรวจพบ = ที่แอดมินนับ</div></div>'
+      : '<div class="card"><h3 style="margin:0 0 4px;font-size:15px">ที่คนขับแจ้งรายเดือน</h3><div class="note">เดือนนี้ยังไม่ได้สุ่มตรวจ · ในสมุด = ยอดเบิก-คืน · คนขับ = จำนวน/สภาพที่คนขับนับได้' + (d.month !== bkk().slice(0, 7) ? ' · เดือนที่ผ่านมาแล้ว ดูได้อย่างเดียว' : '') + '</div></div>')
       : '<div class="card"><h3 style="margin:0 0 4px;font-size:15px">นับของจริงที่รถ ทีละข้อ</h3><div class="note">กด − / + หรือปุ่ม "= สมุด" ถ้านับได้เท่ากับในสมุด · เจอของเสียกด 🔧 ชำรุด แล้วพิมพ์อาการ</div>' +
         '<label class="lnh" style="margin-top:10px">เลขไมล์ (ถ้าดู)</label><input id="afOdo" class="af-odo" inputmode="numeric" placeholder="เช่น 254310" value="' + esc(AF.odo) + '"></div>') +
     '<div id="afList">' + list + '</div>' +
@@ -610,7 +612,7 @@ function afRow(r, ro) {
   const top = '<div class="af-h"><span class="mr-n">' + r.no + '</span><b>' + esc(r.name) + '</b><span class="af-u">' + esc(r.unit) + '</span>';
   if (ro) {
     const bad = au && dr && ((au.qty_found != null && dr.qty_found != null && Number(dr.qty_found) > Number(au.qty_found)) || ((au.condition || 'ปกติ') !== 'ปกติ' && (dr.condition || 'ปกติ') === 'ปกติ'));
-    return '<div class="card af' + (bad ? ' af-bad' : '') + '">' + top + '<span class="af-res">' + (bad ? '🚩 ' : '') + 'ตรวจพบ <b>' + qtyTxt(au) + '</b></span></div>' + info + (au && au.note ? '<div class="note">📝 ' + esc(au.note) + '</div>' : '') + '</div>';
+    return '<div class="card af' + (bad ? ' af-bad' : '') + '">' + top + (au ? '<span class="af-res">' + (bad ? '🚩 ' : '') + 'ตรวจพบ <b>' + qtyTxt(au) + '</b></span>' : '') + '</div>' + info + (au && au.note ? '<div class="note">📝 ' + esc(au.note) + '</div>' : '') + '</div>';
   }
   const k = r.item_code, has = ln.q !== '';
   const ctl = sc ? '<div class="af-sc">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => '<button class="af-c' + (String(ln.q) === String(n) ? ' on' : '') + '" data-asc="' + k + '|' + n + '">' + n + '</button>').join('') + '</div>'
@@ -1640,7 +1642,8 @@ $('main').addEventListener('click', (e) => {
   if (c('#aAdd')) { const vid = $('aAddV').value; if (!vid) { toast('เลือกรถก่อน', true); return; } audAct({ action: 'addAudit', vehicleId: +vid, week: AUD.plan.week }, () => '＋ เพิ่มเข้าแผนแล้ว'); return; }
   if (c('[data-askip]')) { const why = prompt('เหตุผลที่ข้ามคันนี้ (เช่น รถเข้าซ่อม / คนขับลา)'); if (!why || !why.trim()) return; audAct({ action: 'skipAudit', auditId: c('[data-askip]').dataset.askip, reason: why.trim() }, () => 'ข้ามแล้ว'); return; }
   if (c('[data-aud]')) { const [vid, aid] = c('[data-aud]').dataset.aud.split('|'); openAudit(+vid, aid); window.scrollTo({ top: 0 }); return; }
-  if (c('#afBack')) { loadAud(AUD && AUD.plan.week); return; }
+  if (c('#afBack')) { if (AF && AF.back === 'veh') { VTAB = 'ck'; openVeh(AF.vid, true); } else loadAud(AUD && AUD.plan.week); return; }
+  if (c('[data-m16]')) { e.preventDefault(); const [vid, mo] = c('[data-m16]').dataset.m16.split('|'); openAudit(+vid, '', mo, 'veh'); window.scrollTo({ top: 0 }); return; }
   if (c('#afPrint')) { printFm16(); return; }
   if (c('#afSave')) { saveAF(); return; }
   if (VIEW === 'aud' && AF && afTap(t)) return;
