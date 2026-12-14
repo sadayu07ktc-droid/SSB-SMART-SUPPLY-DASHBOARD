@@ -14,7 +14,9 @@
   📄 PDF → Excel ใบสั่งซื้อ (PO) · 14 ธ.ค. 2569
   คุณน้อง: "เพิ่มเมนู PDF to Excel … อัพโหลดเข้าทางหน้าเว็บ … Export ไฟล์ excel ระบุ รหัส vender sap | barcode | qty | unit price | หน่วย |
            total amount | ship to | bill to … แต่ละบริษัท แต่ละห้าง จะไม่เหมือนกัน บางห้าง PDF อย่างเดียว บางห้าง ต้องใช้ PDF กับ excel"
-  - วาง/เลือกไฟล์ PDF หรือรูป → Edge pk-po action xls_read (Gemini อ่าน · ไม่เก็บไฟล์) → ตรวจ/แก้บนจอ → ดาวน์โหลด Excel
+  - 14 ธ.ค. คุณน้อง "PO เปลี่ยนมาเป็น Claude ดีกว่า": ไฟล์เข้าคิว (xls_submit) → เครื่องออฟฟิศ C:\ssb-po-runner ให้ Claude อ่าน (แพ็กเกจ Max ไม่คิดตามไฟล์)
+    → หน้าเว็บถามผลทุก 4 วิ (xls_jobs) · ไฟล์ถูกลบทันทีหลังอ่าน · เครื่องออฟฟิศปิด = ปุ่ม "อ่านด้วย Gemini แทน" (xls_read · มีค่าใช้จ่าย)
+  - (เดิม) วาง/เลือกไฟล์ PDF หรือรูป → Edge pk-po action xls_read (Gemini อ่าน · ไม่เก็บไฟล์) → ตรวจ/แก้บนจอ → ดาวน์โหลด Excel
   - คุณน้อง 14 ธ.ค.: "ไฟล์ที่ออกมา ต้องเป็น Pattern เดียวกัน" → Excel แบบเดียวทุกห้าง (OUT) · เลิกรูปแบบรายห้าง
   - ห้างที่ส่ง PO เป็น Excel (หรือ PDF + Excel) อัปโหลด Excel ได้ด้วย → แปลง CSV ในเครื่องแล้วส่งตัวอ่านเดียวกัน · PO เลขซ้ำมีป้ายเตือน
   - ใช้ได้เฉพาะแอดมิน Packing / DEV (+ PIN)
@@ -68,8 +70,8 @@
   .qi .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .st{font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap}
   .st.wait{background:var(--card);color:var(--txt2);border:1px solid var(--line)}
-  .st.run{background:#e6f1fb;color:#185fa5}.st.ok{background:var(--okbg);color:var(--primary)}.st.bad{background:var(--dangerbg);color:var(--danger)}
-  @media(prefers-color-scheme:dark){.st.run{background:#18304a;color:#8cc4ff}}
+  .st.run,.st.up{background:#e6f1fb;color:#185fa5}.st.queue{background:var(--warnbg);color:var(--warn)}.st.ok{background:var(--okbg);color:var(--primary)}.st.bad{background:var(--dangerbg);color:var(--danger)}
+  @media(prefers-color-scheme:dark){.st.run,.st.up{background:#18304a;color:#8cc4ff}}
   .spin{width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:sp .8s linear infinite;vertical-align:-2px}
   @keyframes sp{to{transform:rotate(360deg)}}
   .po{border-left:4px solid var(--primary)}
@@ -170,7 +172,7 @@ function shell(){
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="เลือกไฟล์ใบสั่งซื้อ PDF รูป หรือ Excel">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--primary)"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
       <b>ลากไฟล์ PO มาวางที่นี่ หรือกดเพื่อเลือกไฟล์</b>
-      <small>PDF / รูป / Excel ของห้าง · ได้ทีละหลายไฟล์ · ไฟล์ละไม่เกิน ${MAX_MB} MB · ไฟล์เดียวมีหลายใบ PO ได้ · ระบบไม่เก็บไฟล์ไว้</small>
+      <small>PDF / รูป / Excel ของห้าง · ได้ทีละหลายไฟล์ · ไฟล์ละไม่เกิน ${MAX_MB} MB · ไฟล์เดียวมีหลายใบ PO ได้ · Claude ที่เครื่องในออฟฟิศอ่านให้ ไฟล์ละประมาณ 20–60 วิ · ลบไฟล์ทันทีหลังอ่าน</small>
     </div>
     <input type="file" id="fin" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.xlsx,.xlsm,.xls,.csv" multiple hidden>
     <div class="q" id="q"></div>
@@ -184,7 +186,7 @@ function shell(){
   ['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('on');}));
   d.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
   document.addEventListener('dragover',e=>e.preventDefault()); document.addEventListener('drop',e=>{ if(!d.contains(e.target)){ e.preventDefault(); addFiles(e.dataTransfer.files); } });
-  $('bAll').onclick=()=>dlAll(); $('bAll2').onclick=()=>dlAll(); $('bClear').onclick=()=>{ if(confirm('ล้างใบ PO ทั้งหมดบนจอ? (ยังไม่ได้ดาวน์โหลดจะหายไป)')){ POS=[]; QUEUE=QUEUE.filter(x=>x.st==='run'||x.st==='wait'); drawQ(); drawPos(); } };
+  $('bAll').onclick=()=>dlAll(); $('bAll2').onclick=()=>dlAll(); $('bClear').onclick=()=>{ if(confirm('ล้างใบ PO ทั้งหมดบนจอ? (ยังไม่ได้ดาวน์โหลดจะหายไป)')){ POS=[]; QUEUE=QUEUE.filter(BUSY); drawQ(); drawPos(); } };
   drawPos();
 }
 function addFiles(list){
@@ -199,7 +201,7 @@ function addFiles(list){
   drawQ(); pump();
 }
 function pump(){
-  while(RUNNING<2){ const q=QUEUE.find(x=>x.st==='wait'); if(!q) break; RUNNING++; readOne(q).finally(()=>{ RUNNING--; pump(); }); }
+  while(RUNNING<2){ const q=QUEUE.find(x=>x.st==='wait');   /* RUNNING = ช่วงส่งไฟล์เท่านั้น · รอผลใน pollJobs */ if(!q) break; RUNNING++; readOne(q).finally(()=>{ RUNNING--; pump(); }); }
 }
 const b64Of=f=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).replace(/^data:[^,]*,/,'')); r.onerror=()=>rej(new Error('อ่านไฟล์ไม่ได้')); r.readAsDataURL(f); });
 /* ห้างที่ส่ง PO เป็น Excel: อ่านในเครื่อง → CSV ทุกชีต (### ชื่อชีต) → ส่งเป็นข้อความให้ตัวอ่านตัวเดียวกับ PDF */
@@ -213,26 +215,62 @@ async function xlsText(f){
   let b=''; for(let i=0;i<u8.length;i+=0x8000) b+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
   return btoa(b);
 }
+const BUSY=q=>q.st==='wait'||q.st==='up'||q.st==='queue'||q.st==='run';
+/* ส่งไฟล์เข้าคิวเครื่องออฟฟิศ (Claude) · q.gem = แอดมินกด "อ่านด้วย Gemini แทน" */
 async function readOne(q){
-  q.st='run'; q.t0=Date.now(); drawQ();
+  q.st='up'; q.t0=Date.now(); q.msg=''; drawQ();
   try{
-    const j=q.xls?await api({action:'xls_read',name:q.name,mime:'text/csv',b64:await xlsText(q.f)}):await api({action:'xls_read',name:q.name,mime:q.f.type||'',b64:await b64Of(q.f)});
-    if(!j.pos.length){ q.st='bad'; q.msg='ไม่พบใบสั่งซื้อในไฟล์'+(j.issues&&j.issues.length?' · '+j.issues.join(' · '):''); }
-    else{
-      j.pos.forEach(p=>{ p.uid=++PID; p.file=q.name; p.issues=j.issues||[]; p.quality=j.quality||''; p.src=q.xls?'xls':'pdf'; p.qid=q.id; applyVendor(p); POS.push(p); });
-      q.st='ok'; q.msg=j.pos.length+' ใบ · '+j.pos.reduce((s,p)=>s+p.items.length,0)+' รายการ · '+Math.round((j.ms||0)/1000)+' วิ';
-      drawPos();
-    }
+    const body=q.xls?{name:q.name,mime:'text/csv',b64:await xlsText(q.f)}:{name:q.name,mime:q.f.type||'',b64:await b64Of(q.f)};
+    if(q.gem){ q.st='run'; q.tr=Date.now(); drawQ(); takeResult(q,await api(Object.assign({action:'xls_read'},body)),'Gemini'); }
+    else{ const j=await api(Object.assign({action:'xls_submit'},body)); q.jid=j.id; q.st='queue'; q.tq=Date.now(); q.off=!j.online; q.ahead=0; startPoll(); }
   }catch(e){ q.st='bad'; q.msg=String(e.message||e); }
   drawQ();
 }
+function takeResult(q,j,who){
+  if(!j.pos||!j.pos.length){ q.st='bad'; q.msg='ไม่พบใบสั่งซื้อในไฟล์'+(j.issues&&j.issues.length?' · '+j.issues.join(' · '):''); return; }
+  j.pos.forEach(p=>{ p.uid=++PID; p.file=q.name; p.issues=j.issues||[]; p.quality=j.quality||''; p.src=q.xls?'xls':'pdf'; p.qid=q.id; applyVendor(p); POS.push(p); });
+  q.st='ok'; q.msg=j.pos.length+' ใบ · '+j.pos.reduce((s,p)=>s+p.items.length,0)+' รายการ · '+who+' '+Math.round((j.ms||0)/1000)+' วิ';
+  drawPos();
+}
+let POLL=0;
+function startPoll(){ if(!POLL) POLL=setTimeout(pollJobs,3000); }
+async function pollJobs(){
+  POLL=0;
+  const qs=QUEUE.filter(q=>(q.st==='queue'||q.st==='run')&&q.jid&&!q.gem);
+  if(!qs.length) return;
+  try{
+    const j=await api({action:'xls_jobs',ids:qs.map(q=>q.jid)});
+    qs.forEach(q=>{ const r=(j.rows||[]).find(x=>+x.id===+q.jid);
+      if(!r){ q.st='bad'; q.msg='งานหายจากคิว · กดลองใหม่'; return; }
+      if(r.status==='done') takeResult(q,r.result||{},'Claude');
+      else if(r.status==='error'){ q.st='bad'; q.msg=r.error||'อ่านไม่สำเร็จ'; }
+      else{ q.st=r.status==='run'?'run':'queue'; if(q.st==='run'&&!q.tr) q.tr=Date.now(); q.ahead=+r.ahead||0; q.off=!j.online; q.prev=r.error||''; }
+    });
+  }catch(e){ /* เน็ตสะดุด ลองรอบหน้า */ }
+  drawQ();
+  if(QUEUE.some(q=>(q.st==='queue'||q.st==='run')&&q.jid&&!q.gem)) POLL=setTimeout(pollJobs,document.hidden?10000:4000);
+}
+function cancelJob(q){ if(q.jid&&!q.gem) api({action:'xls_cancel',id:q.jid}).catch(()=>{}); q.jid=0; }
+function qMsg(q){
+  const sec=t=>Math.max(0,Math.round((Date.now()-t)/1000))+' วิ';
+  if(q.st==='up') return 'กำลังส่งไฟล์…';
+  if(q.st==='run') return (q.gem?'Gemini':'Claude')+' กำลังอ่าน · '+sec(q.tr||q.t0)+(q.prev?' · ลองใหม่ (ครั้งก่อน: '+q.prev+')':'');
+  if(q.st==='queue') return q.off?'⚠️ เครื่องอ่าน PO ในออฟฟิศปิดอยู่ · จะอ่านเมื่อเปิดเครื่อง':q.ahead?'รอ '+q.ahead+' ไฟล์ก่อนหน้า':'รอเครื่องในออฟฟิศรับงาน · '+sec(q.tq);
+  return q.msg;
+}
+window.addEventListener('beforeunload',e=>{ if(QUEUE.some(BUSY)){ e.preventDefault(); e.returnValue=''; } });
 function drawQ(){
-  const ST={wait:['wait','รอคิว'],run:['run','<span class="spin"></span> กำลังอ่าน'],ok:['ok','✓ อ่านแล้ว'],bad:['bad','✕ ไม่สำเร็จ']};
-  $('q').innerHTML=QUEUE.slice().reverse().map(q=>'<div class="qi"><span class="st '+ST[q.st][0]+'">'+ST[q.st][1]+'</span><span class="nm" title="'+esc(q.name)+'">📄 '+esc(q.name)+'</span><span class="sub">'+esc(q.msg)+'</span>'
-    +(q.st==='bad'&&q.f&&!/ไม่ใช่|ใหญ่เกิน/.test(q.msg)?'<button class="btn ghost sm" type="button" data-retry="'+q.id+'">ลองใหม่</button>':'')
-    +(q.st!=='run'?'<button class="x" type="button" title="เอาออกจากรายการ" aria-label="เอาออก" data-qx="'+q.id+'">×</button>':'')+'</div>').join('');
-  $('q').querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{ const q=QUEUE.find(x=>x.id==b.dataset.retry); q.st='wait'; q.msg=''; drawQ(); pump(); });
-  $('q').querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>{ QUEUE=QUEUE.filter(x=>x.id!=b.dataset.qx); drawQ(); });
+  const ST={wait:['wait','รอส่ง'],up:['up','<span class="spin"></span> ส่งไฟล์'],queue:['queue','⏳ รอคิว'],run:['run','<span class="spin"></span> กำลังอ่าน'],ok:['ok','✓ อ่านแล้ว'],bad:['bad','✕ ไม่สำเร็จ']};
+  const canRe=q=>q.st==='bad'&&q.f&&!/ไม่ใช่|ใหญ่เกิน/.test(q.msg), canGem=q=>canRe(q)||(q.st==='queue'&&(q.off||Date.now()-q.tq>180000));
+  $('q').innerHTML=QUEUE.slice().reverse().map(q=>'<div class="qi"><span class="st '+ST[q.st][0]+'">'+ST[q.st][1]+'</span><span class="nm" title="'+esc(q.name)+'">📄 '+esc(q.name)+'</span><span class="sub">'+esc(qMsg(q))+'</span>'
+    +(canRe(q)?'<button class="btn ghost sm" type="button" data-retry="'+q.id+'">ลองใหม่</button>':'')
+    +(canGem(q)?'<button class="btn ghost sm" type="button" data-gem="'+q.id+'" title="อ่านทันทีด้วย Gemini API (คิดเงินตามไฟล์)">อ่านด้วย Gemini แทน</button>':'')
+    +(q.st!=='run'&&q.st!=='up'?'<button class="x" type="button" title="เอาออกจากรายการ" aria-label="เอาออก" data-qx="'+q.id+'">×</button>':'')+'</div>').join('');
+  const qOf=b=>QUEUE.find(x=>x.id==b.dataset.retry||x.id==b.dataset.gem);
+  $('q').querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{ const q=qOf(b); cancelJob(q); q.gem=0; q.tr=0; q.prev=''; q.st='wait'; q.msg=''; drawQ(); pump(); });
+  $('q').querySelectorAll('[data-gem]').forEach(b=>b.onclick=()=>{ if(!confirm('อ่านไฟล์นี้ด้วย Gemini แทน?\n(ได้ผลทันที แต่คิดค่าใช้จ่าย API ตามไฟล์ · ปกติให้ Claude ที่เครื่องในออฟฟิศอ่าน ไม่มีค่าใช้จ่ายเพิ่ม)')) return;
+    const q=qOf(b); cancelJob(q); q.gem=1; q.tr=0; q.prev=''; q.st='wait'; q.msg=''; drawQ(); pump(); });
+  $('q').querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>{ const q=QUEUE.find(x=>x.id==b.dataset.qx); if(q&&q.st==='queue') cancelJob(q); QUEUE=QUEUE.filter(x=>x.id!=b.dataset.qx); drawQ(); });
   drawBar();
 }
 /* ===== ฐาน Vendor (คุณน้อง 14 ธ.ค.: "ผู้จำหน่าย คือ ซีเจ ไม่ใช่รหัสพืช ดังนั้นต้องมีปุ่มตั้งค่า ฐาน Vendor")
@@ -292,7 +330,7 @@ function vendorDlg(pre){
 /* คุณน้อง 14 ธ.ค. "ต้องการดึงมา Excel ทุก PO ที่เราแนบ" → แถบใต้รายการไฟล์: ปุ่มเดียวได้ Excel ไฟล์เดียว รวมทุก PO (เรียงตามลำดับไฟล์ที่แนบ) */
 function drawBar(){
   const b=$('qbar'); if(!b) return;
-  const n=POS.length, it=POS.reduce((s,p)=>s+p.items.length,0), busy=QUEUE.filter(q=>q.st==='wait'||q.st==='run').length, bad=QUEUE.filter(q=>q.st==='bad').length;
+  const n=POS.length, it=POS.reduce((s,p)=>s+p.items.length,0), busy=QUEUE.filter(BUSY).length, bad=QUEUE.filter(q=>q.st==='bad').length;
   b.hidden=!n&&!busy;
   /* คุณน้อง 14 ธ.ค.: "ส่วนมากเขาจะโยนไฟล์ทีละห้าง ดังนั้นแถวบนควรแจ้ง ชื่อลูกค้า | จำนวนใบ | รายการ | มูลค่า" · มูลค่า = รวมจำนวนเงินทุกบรรทัด */
   const g=new Map(); POS.forEach(p=>{ const k=p.vid?'v'+p.vid:String(p.tax_id||'').replace(/\D/g,'').length===13?'t'+String(p.tax_id).replace(/\D/g,''):'n'+vkey(custOf(p)); if(!g.has(k)) g.set(k,{nm:custOf(p),n:0,it:0,amt:0,nv:0}); const x=g.get(k); x.n++; x.it+=p.items.length; x.amt+=p.items.reduce((s,i)=>s+(+i.amount||0),0); if(!p.vsap) x.nv++; });
@@ -416,7 +454,7 @@ async function dl(list,btn){
 }
 function dlAll(){
   if(!POS.length) return toast('ยังไม่มีใบ PO',1);
-  const busy=QUEUE.filter(q=>q.st==='wait'||q.st==='run').length;
+  const busy=QUEUE.filter(BUSY).length;
   if(busy&&!confirm('ยังอ่านไม่ครบ อีก '+busy+' ไฟล์ · ดาวน์โหลดเฉพาะที่อ่านแล้ว '+POS.length+' ใบก่อนไหม?')) return;
   dl(POS.map((p,i)=>[p,i]).sort((a,b)=>(a[0].qid-b[0].qid)||(a[1]-b[1])).map(x=>x[0]),$('bAll2'));
 }
