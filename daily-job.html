@@ -103,6 +103,10 @@ async function api(o){ try{ const r=await fetch(EDGE,{method:'POST',headers:{'Co
 async function load(){
   const j=await api({action:'adm',from:$('from').value,to:$('to').value});
   if(!j.ok){ $('body').innerHTML='<div class="msg">'+esc(j.error||'โหลดไม่สำเร็จ')+'</div>'; return; }
+  /* 14 ธ.ค. คุณน้อง: หน้านี้ = ฝั่ง DEV (ตั้งค่างาน) · แอดมินตรวจงานที่หน้าค่าแรง กลุ่มไร่ → ไม่ใช่ DEV ส่งไปหน้าค่าแรง */
+  if(!j.me.dev){ document.querySelector('.tabs')&&(document.querySelector('.tabs').style.display='none');
+    $('body').innerHTML='<div class="card" style="text-align:center;padding:26px"><b style="font-size:16px">ตรวจงานประจำวันย้ายไปหน้าค่าแรงแล้ว</b><div class="muted sm" style="margin:6px 0 14px">หน้าค่าแรง › กลุ่มไร่ › กล่อง 🔁 งานประจำวัน เหนือตาราง</div><a class="btn pri" href="wage.html?dj=1">ไปหน้าค่าแรง</a></div>';
+    setTimeout(()=>location.replace('wage.html?dj=1'),1500); return; }
   D=j; $('from').value=j.from; $('to').value=j.to;
   $('tbTpl').textContent=j.me.dev?'ตั้งค่างาน':'งานที่ตั้งไว้';
   render();

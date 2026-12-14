@@ -1405,6 +1405,7 @@ async function loadDJ(){
   const seq=++DJ_SEQ, d=await djApi({action:'adm',from:$('from').value,to:$('to').value});
   if(seq!==DJ_SEQ)return;
   DJ=d&&d.ok?d:null; applyView();   // 12 ธ.ค. "รวมเลย": ยอดงานประจำเข้าการ์ดค่าแรงรวม + สรุปตามคนขับ → วาดใหม่ทั้งหน้า
+  if(DEEP_DJ&&DJ){DEEP_DJ=false;setTimeout(()=>{const b=$('djBox');if(b&&b.style.display!=='none')b.scrollIntoView({behavior:'smooth',block:'start'});},400);}
   if(DJ_OPEN&&$('dr').classList.contains('on')&&String($('drOid').textContent).startsWith('🔁'))djOpen(DJ_OPEN);
 }
 /* วันที่นับเงิน = ตรวจผ่าน + ไม่ใช่วันทดสอบ · ไม่มีปลายทาง/สถานะจ่าย → กรองปลายทาง / ⚠️ DEV ปิดแทน / ⛽ น้ำมัน / งาน Packing = ไม่นับ
@@ -1428,12 +1429,14 @@ function djDays(){
 }
 function renderDJ(){
   const box=$('djBox'); if(!box)return;
-  const ds=djDays(); if(!ds.length){box.style.display='none';box.innerHTML='';return;}
+  if(!DJ||window.WAGE_GROUP!=='ไร่'){box.style.display='none';box.innerHTML='';return;}
+  const ds=djDays(), devLnk=DJ.me&&DJ.me.dev?'<a class="m" href="daily-job.html" style="white-space:nowrap">ตั้งค่างาน (DEV) ›</a>':'';
+  /* 14 ธ.ค. คุณน้อง: แอดมินตรวจที่หน้านี้ → กล่องโชว์ตลอดในกลุ่มไร่ แม้ยังไม่มีงาน (daily-job.html = ฝั่ง DEV) */
+  if(!ds.length){ box.innerHTML='<div class="djh" style="margin:0"><b>🔁 งานประจำวัน</b><span class="m">ยังไม่มีงานประจำในช่วงวันที่นี้ — คนขับกดปุ่ม 🔁 งานประจำวัน ในฟอร์มคนขับ แล้วปิดวัน จะขึ้นที่นี่ให้ตรวจ</span><span class="djsum"></span>'+devLnk+'</div>'; box.style.display=''; return; }
   const ok=ds.filter(d=>d.status==='approved'&&!d.is_test), wait=ds.filter(d=>d.status==='closed');
   let h='<div class="djh"><b>🔁 งานประจำวัน</b><span class="m">'+ds.length+' วัน</span>'
     +(wait.length?'<span class="djp w">รอตรวจ '+wait.length+' วัน</span>':'')
-    +'<span class="djsum">ตรวจผ่านแล้ว <b class="tn">'+money(ok.reduce((s,d)=>s+d.sum.total,0))+'</b> บาท</span>'
-    +'<a class="m" href="daily-job.html" style="white-space:nowrap">หน้าตรวจเต็ม ›</a></div>';
+    +'<span class="djsum">ตรวจผ่านแล้ว <b class="tn">'+money(ok.reduce((s,d)=>s+d.sum.total,0))+'</b> บาท</span>'+devLnk+'</div>';
   h+='<table><thead><tr><th>วันที่</th><th>คนขับ</th><th class="num">เที่ยว</th><th class="num">ค่าเที่ยว</th><th class="num">ระยะ / น้ำมัน</th><th class="num">ปรับน้ำมัน</th><th class="num">รวม (บ.)</th><th>สถานะ</th></tr></thead><tbody>';
   ds.forEach(d=>{ const s=d.sum, st=DJ_ST[d.status]||[d.status,''];
     h+='<tr class="row djr'+(d.status==='approved'?'':' djdim')+'" tabindex="0" onclick="djOpen('+d.id+')" onkeydown="if(event.key===\'Enter\')djOpen('+d.id+')">'
@@ -1708,6 +1711,7 @@ const WG={'ไร่':{ic:'🌴',t:'ไร่',d:'คนขับรถไร่
 let PIN_INFO=null; window.WAGE_GROUP='';
 /* 📋 ลิงก์จากการ์ด LINE "จบงาน PK" (18 พ.ย. 2569) wage.html?order=ORD-… → เลือกกลุ่ม+PIN ตามปกติ แล้วเปิดลิ้นชักใบงานนั้นเองหลังโหลดรายงาน (ครั้งเดียว) */
 let DEEP_ORDER=(()=>{try{const v=(new URLSearchParams(location.search).get('order')||'').trim();return /^ORD-[A-Za-z0-9-]{4,40}$/.test(v)?v:'';}catch(e){return '';}})();
+let DEEP_DJ=(()=>{try{return new URLSearchParams(location.search).get('dj')==='1';}catch(e){return false;}})();   // wage.html?dj=1 = เปิดมาตรวจงานประจำวัน
 function lastGroup(){try{return localStorage.getItem('ssb_wage_group')||'';}catch(e){return '';}}
 function gpMsg(t){$('gpHi').textContent=t;$('gpSub').textContent='';$('gpGrid').innerHTML='';}
 function showPicker(){
@@ -1757,6 +1761,7 @@ perInit();
     if(window.uiProfile)uiProfile.set({status:'admin'});   // จุดสถานะบนปุ่มโปรไฟล์ = เขียว ตั้งแต่ผ่านตรวจสิทธิ์
     $('gpHi').textContent='สวัสดี '+(p.displayName||'');
     showPicker();
+    if(DEEP_DJ&&(PIN_INFO.groups||[]).includes('ไร่'))pickGroup('ไร่');   // 🔁 จากเมนู "ตรวจงานประจำวัน รถไร่" → เข้ากลุ่มไร่เลย (ยังขอ PIN ตามปกติ)
   }catch(e){gpMsg('LIFF error: '+e);}
 })();
 </script>
