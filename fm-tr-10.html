@@ -198,7 +198,7 @@ body.printing .foot{margin-top:5px;font-size:10px}
 .rpc{border:1px solid var(--line);background:var(--sunken);border-radius:999px;padding:3px 11px;cursor:pointer;font:inherit;font-size:13px;color:inherit}
 .rpc.on{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;border-color:var(--green)}
 .rpr select{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;font-size:13px;background:#fff}
-.rpf{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rpf{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rpf.two{grid-template-columns:repeat(2,1fr)}
 .rpf button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 6px;cursor:pointer;font:inherit;color:inherit}
 .rpf button:hover{border-color:var(--green2)} .rpf button:disabled{opacity:.6;cursor:wait}
 .rpf span{width:40px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px}
@@ -532,7 +532,7 @@ $('bPrintAll').onclick = printAll;
 //   ข้อมูล = Edge vehicle-equipment action fmReport (ดึงตอนกดสร้างไฟล์ · จำผลไว้ต่อเดือน/กลุ่ม/คัน)
 //   ธีม: เขียว SSB + ทอง (สีหน้านี้) · ไอคอนคลิปบอร์ดติ๊กถูก · ลายหัว = ถนนเส้นประ + รายการติ๊ก
 const RT = { ink: '#0F2A1E', mid: '#1B4332', main: '#2D6A4F', acc: '#C9A227', accTint: '#FBF1DC', label: 'PRE-TRIP INSPECTION REPORT', org: 'SSB Smart Supply', app: 'FM-TR-10 ใบตรวจเช็ครถก่อนออกงาน' };
-const RLIB = { xlsx: 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js', h2c: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', pdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js' };
+const RLIB = { xlsx: 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js', h2c: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', pdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', qr: 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js' };
 const RLOADED = {};
 const rLoad = (k) => RLOADED[k] || (RLOADED[k] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = RLIB[k]; s.onload = ok;
   s.onerror = () => { delete RLOADED[k]; s.remove(); no(new Error('โหลดตัวสร้างไฟล์ไม่ได้ ลองใหม่อีกครั้ง')); }; document.head.appendChild(s); }));
@@ -542,6 +542,7 @@ const RIC = {
   truck: '<path d="M2 6h11v10H2zM13 9h4l3 3v4h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
   cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8.5 15l2 2 4-4"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
   report: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 17v-3M12 17v-6M15 17v-4"/>',
 };
 const rIco = (k, sz, sw) => '<svg width="' + (sz || 18) + '" height="' + (sz || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.9) + '" stroke-linecap="round" stroke-linejoin="round">' + RIC[k] + '</svg>';
@@ -549,7 +550,52 @@ const RKINDS = [
   { k: 'veh', ic: 'truck', clr: '#2D6A4F', t: 'สรุปรายคัน ทั้งกลุ่ม', d: 'วันวิ่ง · เที่ยว · เช็คกี่ครั้ง · ก่อน/หลังออกงาน · วิ่งแต่ไม่เช็ค · %' },
   { k: 'day', ic: 'cal', clr: '#1d4ed8', t: 'รายวัน รถ 1 คัน', d: 'ทุกวันในเดือน · เวลาออกงาน · เวลาส่งใบตรวจ · ทันไหม', veh: true },
   { k: 'drv', ic: 'user', clr: '#B45309', t: 'สรุปรายคนขับ', d: 'นับตามคนที่ขับ/ส่งใบตรวจวันนั้น · รถที่ขับ · %' },
+  { k: 'qr', ic: 'qr', clr: '#0F2A1E', t: 'QR ประจำคัน (สติ๊กเกอร์ติดหน้ารถ)', d: 'สแกนแล้วเปิดแชท LINE พิมพ์ "ช" ให้เลย · A4 แผ่นละ 6 ดวง · ทั้งกลุ่ม หรือคันเดียว' },
 ];
+// ── 🔳 QR ประจำคัน (14 ธ.ค. 2569) ──
+//   ยังไม่มี LIFF ของหน้าเช็ค (app_config VEQ_LIFF_URL ว่าง) → QR = ลิงก์ oaMessage เปิดแชท 1:1 กับ OA แล้วเติมคำว่า "ช" ให้ คนขับกดส่ง → การ์ดเช็คก่อนออกรถ (line-webhook VEQ_KEYWORDS)
+//   ทุกคันใช้ลิงก์เดียวกัน (ระบบรู้ว่าใครจาก LINE ของคนขับ) · ทะเบียนบนสติ๊กเกอร์ = ไว้ติดให้ถูกคัน · ถ้าสร้าง LIFF ทีหลัง เปลี่ยน QR_LINK ที่นี่ที่เดียว
+const VEQ_OA = '@686iqxah';   // LINE OA "SSB Smart Supply" (basicId จาก LINE /v2/bot/info)
+const QR_LINK = 'https://line.me/R/oaMessage/' + encodeURIComponent(VEQ_OA) + '/?' + encodeURIComponent('ช');
+function rQrList() {
+  const vs = ((LIST && LIST.vehicles) || []).filter((v) => !RS.grp || v.job_group === RS.grp);
+  return RS.qone ? vs.filter((v) => v.id === RS.vid) : vs;
+}
+async function rQrSpec() {
+  const list = rQrList().slice().sort((a, b) => String(a.plate_head).localeCompare(String(b.plate_head)));
+  if (!list.length) return { rows: [] };
+  await rLoad('qr');
+  const q = window.qrcode(0, 'M'); q.addData(QR_LINK); q.make();
+  const mc = q.getModuleCount() + 8, cs = Math.max(4, Math.round(340 / mc)), px = mc * cs / 2;   // ภาพจริง = 2 เท่าของที่แสดง (html2canvas scale 2) → ขอบคม
+  const img = q.createDataURL(cs, 4), e = esc;
+  const tag = (g) => ({ 'ไร่': ['#2D6A4F', '#E3F1E8'], Bulk: ['#1d4ed8', '#E6EEFB'], Packing: ['#B45309', '#FEF0D9'] }[g] || ['#5f5e5a', '#efefef']);
+  const card = (v) => { const [tc, tb] = tag(v.job_group), drv = v.drivers.map((x) => x.name).join(', ');
+    return '<div style="width:345px;height:350px;box-sizing:border-box;border:1.5px dashed #AEBBB2;border-radius:16px;padding:10px;display:flex;flex-direction:column;background:#fff">' +
+      '<div style="background:linear-gradient(120deg,' + RT.ink + ',' + RT.main + ');border-radius:11px;padding:8px 12px;color:#fff;display:flex;align-items:center;gap:10px;border-left:4px solid ' + RT.acc + '">' +
+        '<span style="flex:none;width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#E3C45A,' + RT.acc + ');color:' + RT.ink + ';display:flex;align-items:center;justify-content:center">' + rIco('clip', 19, 2.2) + '</span>' +
+        '<div style="min-width:0"><div style="font-size:9px;font-weight:700;letter-spacing:2px;color:' + RT.acc + '">PRE-TRIP CHECK · FM-TR-10</div><div style="font-size:15.5px;font-weight:800;line-height:1.3">สแกนเช็ครถก่อนออกงาน</div></div></div>' +
+      '<div style="display:flex;gap:10px;align-items:center;flex:1;min-height:0">' +
+        '<img src="' + img + '" alt="QR" style="flex:none;width:' + px + 'px;height:' + px + 'px">' +
+        '<div style="flex:1;min-width:0">' +
+          '<div style="font-size:10px;color:#5D6B62">ทะเบียนหัว</div>' +
+          '<div style="font-size:27px;font-weight:800;color:' + RT.ink + ';line-height:1.15;white-space:nowrap">' + e(v.plate_head) + '</div>' +
+          (v.plate_tail ? '<div style="font-size:11.5px;color:#5D6B62;margin-top:2px">หาง <b style="color:' + RT.ink + '">' + e(v.plate_tail) + '</b></div>' : '') +
+          '<div style="display:inline-block;margin-top:6px;font-size:10.5px;font-weight:700;padding:1px 9px;border-radius:9px;color:' + tc + ';background:' + tb + '">' + e(v.job_group || '') + '</div>' +
+          '<div style="font-size:10.5px;color:#152019;margin-top:5px;line-height:1.35;max-height:29px;overflow:hidden">' + e(drv || 'รถสแปร์') + '</div>' +
+        '</div></div>' +
+      '<div style="background:#F6F9F7;border:1px solid #E1E8E3;border-radius:10px;padding:6px 10px;font-size:11px;line-height:1.6;color:#152019">' +
+        '<b style="color:' + RT.main + '">1</b> สแกนด้วยกล้องมือถือ หรือในแอป LINE<br><b style="color:' + RT.main + '">2</b> กด <b>ส่ง</b> ข้อความ “ช”<br><b style="color:' + RT.main + '">3</b> กดการ์ด <b>เช็คก่อนออกรถ</b> ติ๊กให้ครบแล้วส่ง</div>' +
+      '<div style="font-size:9.5px;color:#8A968D;text-align:center;margin-top:5px">สแกนไม่ได้ → พิมพ์ ช ในแชท LINE SSB Smart Supply</div></div>';
+  };
+  const pages = [], per = 6, total = Math.ceil(list.length / per), sub = (RS.grp || 'ทุกกลุ่ม') + ' · ' + list.length + ' คัน';
+  for (let i = 0; i < list.length; i += per) {
+    pages.push('<div class="rp-page" style="width:1123px;height:794px;box-sizing:border-box;padding:22px 30px;background:#fff;font-family:\'Noto Sans Thai\',sans-serif;color:#152019">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;height:26px;margin-bottom:8px;font-size:11px;color:#5D6B62"><b style="font-size:13px;color:' + RT.mid + ';display:flex;gap:6px;align-items:center"><span style="color:' + RT.acc + '">' + rIco('qr', 15, 2.2) + '</span>QR ประจำคัน · เช็คก่อนออกรถ</b>' +
+      '<span>' + e(sub) + ' · ตัดตามเส้นประ · ปริ้นขนาดจริง 100% · หน้า ' + (pages.length + 1) + ' / ' + total + '</span></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(3,345px);gap:14px;justify-content:space-between">' + list.slice(i, i + per).map(card).join('') + '</div></div>');
+  }
+  return { file: 'QR_เช็คก่อนออกรถ_' + (RS.qone ? list[0].plate_head : (RS.grp || 'ทุกกลุ่ม')), rows: list, pages };
+}
 const ST_TH = { before: 'ก่อนออกงาน', after: 'หลังออกงาน', untimed: 'ส่งแล้ว ไม่ทราบเวลาออก', missing: 'วิ่งแต่ไม่เช็ค', extra: 'เช็ค (ไม่วิ่ง)', idle: 'ไม่วิ่ง', wait: 'วันนี้ ยังไม่ส่ง', pre: 'ก่อนเริ่มนับ' };
 const ST_C = { 'ก่อนออกงาน': ['#127a2e', '#e7f5ee'], 'หลังออกงาน': ['#8a5a0b', '#fef0d9'], 'ส่งแล้ว ไม่ทราบเวลาออก': ['#185fa5', '#e6f1fb'], 'วิ่งแต่ไม่เช็ค': ['#a32d2d', '#fceded'],
   'เช็ค (ไม่วิ่ง)': ['#5f5e5a', '#efefef'], 'ไม่วิ่ง': ['#8A968D', '#f4f6f5'], 'วันนี้ ยังไม่ส่ง': ['#5f5e5a', '#efefef'], 'ก่อนเริ่มนับ': ['#8A968D', '#f4f6f5'] };
@@ -574,28 +620,40 @@ async function rData(withVeh) {
   return RCACHE[key];
 }
 function openReport() {
-  RS = { kind: RS.kind || 'veh', grp: GRP, month: $('month').value, vid: CUR || RS.vid || 0 };
+  RS = { kind: RS.kind || 'veh', grp: GRP, month: $('month').value, vid: CUR || RS.vid || 0, qone: !!RS.qone };
   drawReport(); $('rpm').classList.add('open');
 }
 function drawReport() {
   const chip = (on, attr, txt) => '<button class="rpc' + (on ? ' on' : '') + '" ' + attr + '>' + txt + '</button>';
   const months = [...$('month').options].slice(0, 6).map((o) => o.value);
-  const vs = (LIST && LIST.vehicles) || [], K = RKINDS.find((x) => x.k === RS.kind);
+  const vs = (LIST && LIST.vehicles) || [], K = RKINDS.find((x) => x.k === RS.kind), isQ = RS.kind === 'qr';
   if (K.veh && !vs.some((v) => v.id === RS.vid)) RS.vid = vs.length ? vs[0].id : 0;
-  const scope = (ME && ME.groups.length > 1 && !K.veh ? '<div class="rpr"><span>กลุ่ม</span><div>' + ['', ...ME.groups].map((g) => chip(RS.grp === g, 'data-rg="' + esc(g) + '"', g || 'ทุกกลุ่ม')).join('') + '</div></div>' : '') +
+  const vOpt = (arr) => '<select id="rpV" aria-label="เลือกรถ">' + arr.map((v) => '<option value="' + v.id + '"' + (v.id === RS.vid ? ' selected' : '') + '>' + esc(v.plate_head + (v.plate_tail ? ' / ' + v.plate_tail : '') + ' · ' + (v.drivers.map((x) => x.name).join(', ') || 'รถสแปร์')) + '</option>').join('') + '</select>';
+  let qScope = '';
+  if (isQ) {   // QR ใช้รายชื่อรถที่โหลดอยู่ (LIST) → เลือกกลุ่มได้เฉพาะตอนหน้าจอเป็น "ทั้งหมด"
+    if (GRP) RS.grp = GRP;
+    const gv = vs.filter((v) => !RS.grp || v.job_group === RS.grp);
+    if (RS.qone && !gv.some((v) => v.id === RS.vid)) RS.vid = gv.length ? gv[0].id : 0;
+    qScope = (ME && ME.groups.length > 1 && !GRP ? '<div class="rpr"><span>กลุ่ม</span><div>' + ['', ...ME.groups].map((g) => chip(RS.grp === g, 'data-rg="' + esc(g) + '"', g || 'ทุกกลุ่ม')).join('') + '</div></div>' : '') +
+      '<div class="rpr"><span>รถ</span><div>' + chip(!RS.qone, 'data-rq="0"', 'ทุกคัน (' + gv.length + ')') + chip(RS.qone, 'data-rq="1"', 'คันเดียว') + '</div></div>' +
+      (RS.qone ? '<div class="rpr"><span></span><div>' + vOpt(gv) + '</div></div>' : '');
+  }
+  const scope = isQ ? qScope : (ME && ME.groups.length > 1 && !K.veh ? '<div class="rpr"><span>กลุ่ม</span><div>' + ['', ...ME.groups].map((g) => chip(RS.grp === g, 'data-rg="' + esc(g) + '"', g || 'ทุกกลุ่ม')).join('') + '</div></div>' : '') +
     (K.veh ? '<div class="rpr"><span>รถ</span><div><select id="rpV" aria-label="เลือกรถ">' + vs.map((v) => '<option value="' + v.id + '"' + (v.id === RS.vid ? ' selected' : '') + '>' + esc(v.plate_head + (v.plate_tail ? ' / ' + v.plate_tail : '') + ' · ' + (v.drivers.map((x) => x.name).join(', ') || 'รถสแปร์')) + '</option>').join('') + '</select></div></div>' : '') +
     '<div class="rpr"><span>เดือน</span><div>' + months.map((m) => chip(RS.month === m, 'data-rm="' + m + '"', TH_MS[+m.slice(5, 7) - 1] + ' ' + String(+m.slice(0, 4) + 543).slice(2))).join('') + '</div></div>';
-  const same = RS.grp === GRP && RS.month === $('month').value && (!K.veh || RS.vid === CUR);
+  const same = !isQ && RS.grp === GRP && RS.month === $('month').value && (!K.veh || RS.vid === CUR);
   $('rpb').innerHTML = '<div class="rph"><span class="rpi">' + rIco('clip', 22) + '</span><div><b>รายงานเช็ครถก่อนออกงาน</b><div class="note">' + esc(rScopeTxt()) + (same ? ' · ตรงกับหน้าจอ' : '') + '</div></div><button class="rpx" id="rpX" aria-label="ปิด">✕</button></div>' +
     '<div class="rpl">1 · เลือกรายงาน</div>' + RKINDS.map((x) => '<button class="rpk' + (x.k === RS.kind ? ' on' : '') + '" data-rk="' + x.k + '" style="--c:' + x.clr + '"><span class="rki">' + rIco(x.ic, 20) + '</span><span class="rkt"><b>' + x.t + '</b><span>' + x.d + '</span></span><i></i></button>').join('') +
     '<div class="rpl">2 · เลือกขอบเขต</div>' + scope +
-    '<div class="rpl">3 · เลือกรูปแบบไฟล์</div><div class="rpf">' +
-    [['xlsx', 'XLS', '#1d6f42', '#e3f1e8', 'Excel', 'กรอง/เรียงต่อได้'], ['pdf', 'PDF', '#b91c1c', '#fdeaea', 'PDF', 'A4 พร้อมพิมพ์'], ['jpg', 'JPG', '#0f766e', '#e6f4f1', 'JPEG', 'ภาพเดียว ส่งไลน์']]
-      .map(([k, ic, c, bg, t, d]) => '<button data-rf="' + k + '"><span style="background:' + bg + ';color:' + c + '">' + ic + '</span><b>' + t + '</b><small>' + d + '</small></button>').join('') + '</div>' +
-    '<div class="rpn">วันที่รถวิ่ง ต้องเช็ค <b>1 ครั้ง ก่อนออกงาน</b> · เวลาออกงาน = GPS ออกจาก SSB (ไม่มี GPS ใช้เวลากดเริ่มงาน → ลงเวลาเข้างาน) · วันวิ่ง = มีออเดอร์ / ลงเวลา / GPS ≥ 20 กม.</div>';
+    '<div class="rpl">3 · เลือกรูปแบบไฟล์</div><div class="rpf' + (isQ ? ' two' : '') + '">' +
+    [['xlsx', 'XLS', '#1d6f42', '#e3f1e8', 'Excel', 'กรอง/เรียงต่อได้'], ['pdf', 'PDF', '#b91c1c', '#fdeaea', 'PDF', isQ ? 'A4 ปริ้นสติ๊กเกอร์' : 'A4 พร้อมพิมพ์'], ['jpg', 'JPG', '#0f766e', '#e6f4f1', 'JPEG', 'ภาพเดียว ส่งไลน์']]
+      .filter((x) => !isQ || x[0] !== 'xlsx').map(([k, ic, c, bg, t, d]) => '<button data-rf="' + k + '"><span style="background:' + bg + ';color:' + c + '">' + ic + '</span><b>' + t + '</b><small>' + d + '</small></button>').join('') + '</div>' +
+    (isQ ? '<div class="rpn">สแกนแล้วเปิดแชท LINE <b>SSB Smart Supply</b> พร้อมคำว่า “ช” ให้ คนขับกด <b>ส่ง</b> → ได้การ์ดเช็คก่อนออกรถ · ทุกคันใช้ QR เดียวกัน (ระบบรู้จากบัญชี LINE ว่าใคร) ทะเบียนบนสติ๊กเกอร์ไว้ติดให้ถูกคัน · ปริ้น PDF ขนาดจริง 100% แผ่นละ 6 ดวง ดวงละ ~9 ซม.</div>' :
+    '<div class="rpn">วันที่รถวิ่ง ต้องเช็ค <b>1 ครั้ง ก่อนออกงาน</b> · เวลาออกงาน = GPS ออกจาก SSB (ไม่มี GPS ใช้เวลากดเริ่มงาน → ลงเวลาเข้างาน) · วันวิ่ง = มีออเดอร์ / ลงเวลา / GPS ≥ 20 กม.</div>');
 }
 function rScopeTxt() {
   const K = RKINDS.find((x) => x.k === RS.kind), m = monTxt(RS.month);
+  if (RS.kind === 'qr') { const l = rQrList(); return 'QR ประจำคัน · ' + (RS.qone ? (l[0] ? 'รถ ' + l[0].plate_head : 'ยังไม่มีรถ') : (RS.grp || 'ทุกกลุ่ม') + ' ' + l.length + ' คัน'); }
   if (K.veh) { const v = ((LIST && LIST.vehicles) || []).find((x) => x.id === RS.vid); return (v ? 'รถ ' + v.plate_head + (v.plate_tail ? ' / ' + v.plate_tail : '') : 'ยังไม่มีรถ') + ' · ' + m; }
   return (RS.grp || 'ทุกกลุ่ม') + ' · ' + m;
 }
@@ -646,7 +704,7 @@ async function rSpec() {
 async function reportGo(kind, b) {
   const h = b.innerHTML; b.disabled = true; b.innerHTML = '<span>…</span><b>กำลังสร้าง</b><small>รอสักครู่</small>';
   try {
-    const spec = await rSpec();
+    const spec = RS.kind === 'qr' ? await rQrSpec() : await rSpec();
     if (!spec.rows.length) { toast('ไม่มีข้อมูลในขอบเขตที่เลือก'); return; }
     if (kind === 'xlsx') await rXlsx(spec); else await rImage(spec, kind);
     $('rpm').classList.remove('open');
@@ -732,7 +790,7 @@ function rPages(spec) {
 async function rImage(spec, kind) {
   await rLoad('h2c'); if (kind === 'pdf') await rLoad('pdf');
   const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-12000px;top:0;width:1123px;z-index:-1';
-  host.innerHTML = rPages(spec).join(''); document.body.appendChild(host);
+  host.innerHTML = (spec.pages || rPages(spec)).join(''); document.body.appendChild(host);
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     const canv = []; for (const p of host.querySelectorAll('.rp-page')) canv.push(await html2canvas(p, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }));
@@ -756,6 +814,7 @@ $('rpm').addEventListener('click', (e) => {
   if (c('[data-rk]')) { RS.kind = c('[data-rk]').dataset.rk; drawReport(); return; }
   if (c('[data-rg]')) { RS.grp = c('[data-rg]').dataset.rg; drawReport(); return; }
   if (c('[data-rm]')) { RS.month = c('[data-rm]').dataset.rm; drawReport(); return; }
+  if (c('[data-rq]')) { RS.qone = c('[data-rq]').dataset.rq === '1'; if (RS.qone && CUR) RS.vid = CUR; drawReport(); return; }
   if (c('[data-rf]')) reportGo(c('[data-rf]').dataset.rf, c('[data-rf]'));
 });
 $('rpm').addEventListener('change', (e) => { if (e.target.id === 'rpV') { RS.vid = +e.target.value; drawReport(); } });
