@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>PDF → Excel ใบสั่งซื้อ (PO) · SSB Packing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="ssb-pin-gate.js?v=20261009a"></script>
+<!--
+  📄 PDF → Excel ใบสั่งซื้อ (PO) · 14 ธ.ค. 2569
+  คุณน้อง: "เพิ่มเมนู PDF to Excel … อัพโหลดเข้าทางหน้าเว็บ … Export ไฟล์ excel ระบุ รหัส vender sap | barcode | qty | unit price | หน่วย |
+           total amount | ship to | bill to … แต่ละบริษัท แต่ละห้าง จะไม่เหมือนกัน บางห้าง PDF อย่างเดียว บางห้าง ต้องใช้ PDF กับ excel"
+  - วาง/เลือกไฟล์ PDF หรือรูป → Edge pk-po action xls_read (Gemini อ่าน · ไม่เก็บไฟล์) → ตรวจ/แก้บนจอ → ดาวน์โหลด Excel
+  - รูปแบบรายห้าง (ตาราง pk_po_xls_prof ผ่าน pk-po xls_prof*): คอลัมน์ที่เลือก ลำดับ ชื่อหัว รูปแบบวันที่ ค่าคงที่ รหัสผู้ขายสำรอง
+    1 แถวต่อสินค้า / 1 แถวต่อใบ · ห้างนี้ส่ง PDF อย่างเดียว หรือ PDF + Excel · จับห้างอัตโนมัติจากคำในชื่อผู้ซื้อ
+  - ใช้ได้เฉพาะแอดมิน Packing / DEV (+ PIN)
+-->
+<style>
+  :root{--bg:#eef1f4;--card:#fff;--card2:#f6f8fa;--line:#e2e6ea;--line2:#cfd5db;--txt:#1a2530;--txt2:#6b7785;--primary:#1f8a52;--primary2:#1B4332;--accent:#0d6efd;--warn:#a46a00;--warnbg:#fff4dc;--danger:#c8352f;--dangerbg:#fdecea;--okbg:#e7f5ee}
+  @media(prefers-color-scheme:dark){:root{--bg:#0f1519;--card:#182028;--card2:#1f2830;--line:#2a343d;--line2:#3a4650;--txt:#e6ebf0;--txt2:#8a97a3;--primary:#2ea567;--primary2:#2b6a4f;--accent:#4a9bff;--warn:#e0b84a;--warnbg:#3a2f12;--danger:#ff6b61;--dangerbg:#3a1d1b;--okbg:#17332a}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:"IBM Plex Sans Thai",-apple-system,"Segoe UI",sans-serif;line-height:1.5;padding:16px 12px 90px}
+  .wrap{max-width:1240px;margin:0 auto}
+  .bar{display:flex;align-items:center;gap:12px;padding:2px 2px 14px;flex-wrap:wrap}
+  .logo{width:40px;height:40px;border-radius:11px;background:var(--primary2);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+  h1{font-size:18px;margin:0;line-height:1.3}.sub{font-size:12.5px;color:var(--txt2)}
+  .grow{flex:1}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(20,40,60,.05)}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .btn{padding:9px 16px;border:0;border-radius:10px;background:var(--primary);color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+  .btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--txt);font-weight:500}
+  .btn.sm{padding:5px 10px;font-size:12.5px;border-radius:8px}
+  .btn.danger{background:transparent;border:1px solid var(--line2);color:var(--danger)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .drop{border:2px dashed var(--line2);border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer;transition:background .15s,border-color .15s}
+  .drop.on{border-color:var(--primary);background:var(--okbg)}
+  .drop b{font-size:16px;display:block}.drop small{color:var(--txt2)}
+  .q{margin-top:10px;display:grid;gap:6px}
+  .qi{display:flex;gap:8px;align-items:center;font-size:13px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2)}
+  .qi .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .st{font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap}
+  .st.wait{background:var(--card);color:var(--txt2);border:1px solid var(--line)}
+  .st.run{background:#e6f1fb;color:#185fa5}.st.ok{background:var(--okbg);color:var(--primary)}.st.bad{background:var(--dangerbg);color:var(--danger)}
+  @media(prefers-color-scheme:dark){.st.run{background:#18304a;color:#8cc4ff}}
+  .spin{width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:sp .8s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .po{border-left:4px solid var(--primary)}
+  .po.pdfonly{border-left-color:var(--line2)}
+  .poh{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
+  .poh h2{font-size:16px;margin:0}.poh .meta{font-size:12px;color:var(--txt2)}
+  .chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--txt2);white-space:nowrap}
+  .chip.gr{background:var(--okbg);border-color:transparent;color:var(--primary)}
+  .chip.wn{background:var(--warnbg);border-color:transparent;color:var(--warn)}
+  .chip.bd{background:var(--dangerbg);border-color:transparent;color:var(--danger)}
+  .flds{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 12px;margin-bottom:12px}
+  .f label{display:block;font-size:11.5px;color:var(--txt2);margin-bottom:2px}
+  input,select,textarea{font:inherit;font-size:13px;color:var(--txt);background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:6px 8px;width:100%}
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{background:var(--card2);font-weight:600;font-size:11.5px;color:var(--txt2);white-space:nowrap;position:sticky;top:0}
+  td.n input{min-width:84px}
+  td input{border-color:transparent;background:transparent;padding:4px 5px;border-radius:6px;min-width:60px}
+  td input:hover,td input:focus{border-color:var(--line2);background:var(--card)}
+  td.n input{text-align:right;font-variant-numeric:tabular-nums}
+  td.pm{font-size:11px;color:var(--txt2);white-space:nowrap}
+  tr.bad td{background:var(--dangerbg)}
+  tfoot td{font-weight:600;background:var(--card2)}
+  .warn{font-size:12.5px;background:var(--warnbg);color:var(--warn);border-radius:8px;padding:6px 10px;margin-top:8px}
+  .empty{text-align:center;color:var(--txt2);padding:26px 10px;font-size:14px}
+  .foot{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;z-index:20;box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+  .foot[hidden]{display:none}
+  @media(max-width:640px){.bar .grow{flex:1 1 calc(100% - 56px)}.bar .btn{flex:1;justify-content:center}}
+  .foot .sum{font-size:13px;color:var(--txt2)}
+  .mask{position:fixed;inset:0;background:rgba(10,20,30,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px}
+  .sheet{background:var(--card);border-radius:16px;max-width:760px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+  .sheet .hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
+  .sheet .hd b{font-size:16px;flex:1}
+  .sheet .bd{padding:14px 18px;overflow:auto}
+  .sheet .ft{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+  .x{background:none;border:0;font-size:20px;color:var(--txt2);cursor:pointer;padding:2px 8px;border-radius:8px}
+  .cl{display:grid;gap:4px}
+  .cr{display:grid;grid-template-columns:24px minmax(120px,1fr) minmax(120px,1.2fr) minmax(90px,.8fr) 58px;gap:6px;align-items:center;font-size:13px;padding:3px 4px;border-radius:8px}
+  .cr.off{opacity:.55}
+  .cr .mv{display:flex;gap:2px}.cr .mv button{width:26px;height:26px;padding:0;border:1px solid var(--line2);background:var(--card);border-radius:6px;cursor:pointer;color:var(--txt)}
+  .cr input[type=checkbox]{width:18px;height:18px}
+  .sec{font-size:11.5px;font-weight:700;color:var(--txt2);margin:14px 0 6px;letter-spacing:.02em}
+  .seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+  .seg button{border:0;background:var(--card);color:var(--txt);font:inherit;font-size:13px;padding:6px 12px;cursor:pointer}
+  .seg button.on{background:var(--primary);color:#fff}
+  .toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%) translateY(20px);background:#1a2530;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw}
+  .toast.on{opacity:1;transform:translateX(-50%)}.toast.err{background:var(--danger)}
+  .msg{text-align:center;padding:60px 20px;color:var(--txt2)}
+  @media(max-width:640px){.cr{grid-template-columns:24px 1fr 58px;border-bottom:1px solid var(--line);padding:6px 4px}.cr .mv{grid-column:3;grid-row:1}.cr .h2,.cr .v2{grid-column:2/4}.cr span.v2:empty{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="body">
+  <div class="bar">
+    <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13l2.5 3L9 19M15 13l-2.5 3 2.5 3"/></svg></div>
+    <div class="grow"><h1>PDF → Excel · ใบสั่งซื้อ (PO)</h1><div class="sub">อัปโหลด PO ของห้าง/บริษัท → ระบบอ่านให้ → ตรวจแล้วดาวน์โหลด Excel ตามรูปแบบของห้างนั้น</div></div>
+    <button class="btn ghost" id="bProf" type="button">⚙️ รูปแบบ Excel รายห้าง</button>
+    <a class="btn ghost" href="pk-daily.html">← แพลนรถ Packing</a>
+  </div>
+  <div class="msg">กำลังเข้าสู่ระบบ…</div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const LIFF_ID='2010274217-Ot7vGhri';
+const EDGE='https://abihhdjcrbvwlkzwvjio.supabase.co/functions/v1/pk-po';
+const XLSX_LIB='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';
+const MAX_MB=12;
+let MY_UID='';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=2)=>v==null||v===''||isNaN(+v)?'':(+v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:d});
+const r2=v=>Math.round((+v||0)*100)/100;
+function toast(t,err){const e=$('toast');e.textContent=String(t);e.className='toast on'+(err?' err':'');clearTimeout(toast._t);toast._t=setTimeout(()=>e.className='toast',3600);}
+async function api(body){
+  const r=await fetch(EDGE,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({userId:MY_UID},body))});
+  let j=null; try{ j=await r.json(); }catch(e){ throw new Error('เซิร์ฟเวอร์ตอบไม่ถูกต้อง ('+r.status+')'); }
+  if(!j.ok) throw new Error(j.error||'ไม่สำเร็จ');
+  return j;
+}
+
+/* ===== คอลัมน์ที่เลือกได้ใน Excel · lv = po (หัวใบ) / it (รายการสินค้า) ===== */
+const COLS=[
+  {k:'po_no',h:'PO No.',t:'เลขที่ PO',lv:'po'},
+  {k:'po_date',h:'PO Date',t:'วันที่ PO',lv:'po',date:1},
+  {k:'due_date',h:'Delivery Date',t:'วันที่ส่ง/รับของ',lv:'po',date:1},
+  {k:'vendor_code',h:'Vendor Code',t:'รหัสผู้ขาย (Vendor)',lv:'po'},
+  {k:'vendor_name',h:'Vendor Name',t:'ชื่อผู้ขาย',lv:'po'},
+  {k:'buyer',h:'Buyer',t:'ผู้ซื้อ',lv:'po'},
+  {k:'bill_to',h:'Bill To',t:'Bill to (ออกใบกำกับ)',lv:'po'},
+  {k:'bill_addr',h:'Bill To Address',t:'ที่อยู่ Bill to',lv:'po'},
+  {k:'tax_id',h:'Tax ID',t:'เลขผู้เสียภาษีผู้ซื้อ',lv:'po'},
+  {k:'bill_branch',h:'Branch',t:'สนญ./สาขา ผู้ซื้อ',lv:'po'},
+  {k:'ship_to',h:'Ship To',t:'Ship to (สถานที่ส่ง)',lv:'po'},
+  {k:'ship_code',h:'Ship To Code',t:'รหัสสาขา/คลังที่ส่ง',lv:'po'},
+  {k:'ship_addr',h:'Ship To Address',t:'ที่อยู่ส่งของ',lv:'po'},
+  {k:'payment',h:'Payment Term',t:'เงื่อนไขชำระ',lv:'po'},
+  {k:'contact',h:'Contact',t:'ผู้ติดต่อ',lv:'po'},
+  {k:'remark',h:'Remark',t:'หมายเหตุ',lv:'po'},
+  {k:'line',h:'Line',t:'ลำดับ',lv:'it'},
+  {k:'barcode',h:'Barcode',t:'บาร์โค้ด',lv:'it',txt:1},
+  {k:'item_code',h:'Buyer Item Code',t:'รหัสสินค้าของห้าง',lv:'it',txt:1},
+  {k:'pc',h:'SAP Material',t:'รหัสสินค้า SAP (SSB)',lv:'it',txt:1},
+  {k:'pn',h:'SSB Product',t:'ชื่อสินค้าตามฐาน SSB',lv:'it'},
+  {k:'name',h:'Description',t:'รายละเอียดตาม PO',lv:'it'},
+  {k:'qty',h:'Qty',t:'จำนวน',lv:'it',num:'#,##0.##'},
+  {k:'free',h:'Free',t:'แถม',lv:'it',num:'#,##0.##'},
+  {k:'unit',h:'Unit',t:'หน่วย',lv:'it'},
+  {k:'pack',h:'Pack',t:'จำนวนต่อหน่วย',lv:'it',num:'#,##0'},
+  {k:'price',h:'Unit Price',t:'ราคาต่อหน่วย',lv:'it',num:'#,##0.00##'},
+  {k:'disc',h:'Discount',t:'ส่วนลด',lv:'it',num:'#,##0.00'},
+  {k:'amount',h:'Amount',t:'จำนวนเงิน (แถว)',lv:'it',num:'#,##0.00'},
+  {k:'subtotal',h:'Subtotal',t:'รวมก่อน VAT (ทั้งใบ)',lv:'po',num:'#,##0.00'},
+  {k:'vat',h:'VAT',t:'VAT (ทั้งใบ)',lv:'po',num:'#,##0.00'},
+  {k:'total',h:'Total Amount',t:'ยอดรวมสุทธิ (ทั้งใบ)',lv:'po',num:'#,##0.00'},
+  {k:'currency',h:'Currency',t:'สกุลเงิน',lv:'po'},
+  {k:'file',h:'File',t:'ชื่อไฟล์ PDF',lv:'po'},
+  {k:'const',h:'',t:'ค่าคงที่ (พิมพ์เอง)',lv:'po',multi:1}
+];
+const CK=Object.fromEntries(COLS.map(c=>[c.k,c]));
+const DEF_KEYS=['po_no','po_date','due_date','vendor_code','barcode','pc','name','qty','unit','price','amount','total','ship_to','bill_to'];
+const DATE_FMTS=[['YYYY-MM-DD','2026-12-14'],['DD/MM/YYYY','14/12/2026'],['DD.MM.YYYY','14.12.2026'],['DD/MM/BBBB','14/12/2569 (พ.ศ.)'],['date','วันที่ Excel']];
+const DEF_PROF={key:'',name:'แบบมาตรฐาน',match:'',vendor_code:'',need_excel:true,one_row:'item',sheet:'PO',note:'',cols:DEF_KEYS.map(k=>({k,h:CK[k].h,v:CK[k].date?'DD/MM/YYYY':''}))};
+
+let PROFS=[], POS=[], QUEUE=[], RUNNING=0, PID=0;
+
+/* ===== หน้าหลัก ===== */
+function shell(){
+  $('body').innerHTML=$('body').querySelector('.bar').outerHTML+`
+  <div class="card">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="เลือกไฟล์ PDF ใบสั่งซื้อ">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--primary)"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <b>ลากไฟล์ PO มาวางที่นี่ หรือกดเพื่อเลือกไฟล์</b>
+      <small>PDF / JPG / PNG · ได้ทีละหลายไฟล์ · ไฟล์ละไม่เกิน ${MAX_MB} MB · ไฟล์เดียวมีหลายใบ PO ได้ · ระบบไม่เก็บไฟล์ไว้</small>
+    </div>
+    <input type="file" id="fin" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf" multiple hidden>
+    <div class="q" id="q"></div>
+  </div>
+  <div id="pos"></div>
+  <div class="foot" id="foot" hidden><span class="sum" id="fsum"></span><button class="btn ghost" type="button" id="bClear">ล้างทั้งหมด</button><button class="btn" type="button" id="bAll">⬇ ดาวน์โหลด Excel ทุกใบ</button></div>`;
+  $('bProf').onclick=()=>profList();
+  const d=$('drop'), fi=$('fin');
+  d.onclick=()=>fi.click(); d.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fi.click(); } };
+  fi.onchange=()=>{ addFiles(fi.files); fi.value=''; };
+  ['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add('on');}));
+  ['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('on');}));
+  d.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+  document.addEventListener('dragover',e=>e.preventDefault()); document.addEventListener('drop',e=>{ if(!d.contains(e.target)){ e.preventDefault(); addFiles(e.dataTransfer.files); } });
+  $('bAll').onclick=()=>dlAll(); $('bClear').onclick=()=>{ if(confirm('ล้างใบ PO ทั้งหมดบนจอ? (ยังไม่ได้ดาวน์โหลดจะหายไป)')){ POS=[]; QUEUE=QUEUE.filter(x=>x.st==='run'||x.st==='wait'); drawQ(); drawPos(); } };
+  drawPos();
+}
+function addFiles(list){
+  [...(list||[])].forEach(f=>{
+    const ok=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)||/^image\/(jpeg|png|webp)$/.test(f.type);
+    const q={id:++PID,f,name:f.name,st:'wait',msg:''};
+    if(!ok){ q.st='bad'; q.msg='ไม่ใช่ PDF/รูป'; }
+    else if(f.size>MAX_MB*1048576){ q.st='bad'; q.msg='ใหญ่เกิน '+MAX_MB+' MB · แยกไฟล์ก่อน'; }
+    QUEUE.push(q);
+  });
+  drawQ(); pump();
+}
+function pump(){
+  while(RUNNING<2){ const q=QUEUE.find(x=>x.st==='wait'); if(!q) break; RUNNING++; readOne(q).finally(()=>{ RUNNING--; pump(); }); }
+}
+const b64Of=f=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).replace(/^data:[^,]*,/,'')); r.onerror=()=>rej(new Error('อ่านไฟล์ไม่ได้')); r.readAsDataURL(f); });
+async function readOne(q){
+  q.st='run'; q.t0=Date.now(); drawQ();
+  try{
+    const j=await api({action:'xls_read',name:q.name,mime:q.f.type||'',b64:await b64Of(q.f)});
+    if(!j.pos.length){ q.st='bad'; q.msg='ไม่พบใบสั่งซื้อในไฟล์'+(j.issues&&j.issues.length?' · '+j.issues.join(' · '):''); }
+    else{
+      j.pos.forEach(p=>{ p.uid=++PID; p.file=q.name; p.issues=j.issues||[]; p.quality=j.quality||''; p.prof=autoProf(p); POS.push(p); });
+      q.st='ok'; q.msg=j.pos.length+' ใบ · '+j.pos.reduce((s,p)=>s+p.items.length,0)+' รายการ · '+Math.round((j.ms||0)/1000)+' วิ';
+      drawPos();
+    }
+  }catch(e){ q.st='bad'; q.msg=String(e.message||e); }
+  drawQ();
+}
+function drawQ(){
+  const ST={wait:['wait','รอคิว'],run:['run','<span class="spin"></span> กำลังอ่าน'],ok:['ok','✓ อ่านแล้ว'],bad:['bad','✕ ไม่สำเร็จ']};
+  $('q').innerHTML=QUEUE.slice().reverse().map(q=>'<div class="qi"><span class="st '+ST[q.st][0]+'">'+ST[q.st][1]+'</span><span class="nm" title="'+esc(q.name)+'">📄 '+esc(q.name)+'</span><span class="sub">'+esc(q.msg)+'</span>'
+    +(q.st==='bad'&&q.f&&!/ไม่ใช่|ใหญ่เกิน/.test(q.msg)?'<button class="btn ghost sm" type="button" data-retry="'+q.id+'">ลองใหม่</button>':'')
+    +(q.st!=='run'?'<button class="x" type="button" title="เอาออกจากรายการ" aria-label="เอาออก" data-qx="'+q.id+'">×</button>':'')+'</div>').join('');
+  $('q').querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{ const q=QUEUE.find(x=>x.id==b.dataset.retry); q.st='wait'; q.msg=''; drawQ(); pump(); });
+  $('q').querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>{ QUEUE=QUEUE.filter(x=>x.id!=b.dataset.qx); drawQ(); });
+}
+
+/* ===== จับรูปแบบห้างอัตโนมัติ ===== */
+const nk=s=>String(s||'').toLowerCase().replace(/บริษัท|บจก\.?|หจก\.?|จำกัด|\(มหาชน\)|มหาชน|สำนักงานใหญ่|[\s.\-()\/,]/g,'');
+function autoProf(p){
+  const t=nk([p.buyer,p.buyer_short,p.bill_to,p.ship_to].join('|'));
+  let best='', bl=0;
+  PROFS.forEach(r=>{ [r.name].concat(String(r.match||'').split(/[,\n]/)).map(nk).filter(w=>w.length>=2).forEach(w=>{ if(t.includes(w)&&w.length>bl){ best=r.key; bl=w.length; } }); });
+  return best;
+}
+const profOf=k=>PROFS.find(r=>r.key===k)||DEF_PROF;
+
+/* ===== การ์ดใบ PO ===== */
+const HF=[['po_no','เลขที่ PO'],['po_date','วันที่ PO','date'],['due_date','วันที่ส่ง/รับของ','date'],['vendor_code','รหัสผู้ขาย (Vendor)'],['buyer','ผู้ซื้อ'],['bill_to','Bill to'],['tax_id','เลขผู้เสียภาษีผู้ซื้อ'],['ship_to','Ship to'],['ship_code','รหัสสาขา/คลัง'],['ship_addr','ที่อยู่ส่งของ'],['payment','เงื่อนไขชำระ'],['remark','หมายเหตุ']];
+const IF=[['line','#',0,'w:38px'],['barcode','บาร์โค้ด'],['item_code','รหัสห้าง'],['pc','รหัส SAP (SSB)'],['name','รายละเอียด'],['qty','จำนวน',1],['free','แถม',1],['unit','หน่วย'],['price','ราคา/หน่วย',1],['amount','จำนวนเงิน',1]];
+function checks(p){
+  const w=[], bad=new Set();
+  p.items.forEach((it,i)=>{ if(it.qty!=null&&it.price!=null&&it.amount!=null){ const c=r2(it.qty*it.price-(+it.disc||0)); if(Math.abs(c-it.amount)>Math.max(1,it.amount*0.002)) bad.add(i); } });
+  if(bad.size) w.push('มี '+bad.size+' แถว จำนวน × ราคา ไม่ตรงจำนวนเงิน (แถวสีแดง) · ตรวจกับ PDF');
+  const sum=r2(p.items.reduce((s,it)=>s+(+it.amount||0),0));
+  /* บางห้างราคาต่อหน่วยรวม VAT แล้ว (ทวีกิจ: แถวรวม = ยอดสุทธิ) → ตรงยอดก่อน VAT หรือยอดสุทธิอย่างใดอย่างหนึ่งก็ผ่าน */
+  const near=x=>x!=null&&Math.abs(sum-x)<=1, ref=[p.subtotal,p.total,p.total!=null?r2(p.total/1.07):null].filter(x=>x!=null);
+  if(sum&&ref.length&&!ref.some(near)) w.push('รวมจำนวนเงินทุกแถว '+fmt(sum)+' ไม่ตรง'+(p.subtotal!=null?'ยอดก่อน VAT '+fmt(p.subtotal)+' / ':'')+'ยอดสุทธิ '+fmt(p.total));
+  const unk=p.items.filter(it=>!it.pc).length; if(unk) w.push(unk+' รายการยังไม่มีรหัส SAP ของ SSB · พิมพ์ในช่อง "รหัส SAP (SSB)" ได้');
+  if(!p.vendor_code&&!profOf(p.prof).vendor_code) w.push('ไม่พบรหัสผู้ขายใน PO · ใส่ในช่องรหัสผู้ขาย หรือตั้งค่าในรูปแบบของห้างนี้');
+  (p.issues||[]).forEach(s=>w.push('ตัวอ่าน: '+s));
+  return {w,bad,sum};
+}
+function drawPos(){
+  const box=$('pos'); if(!box) return;
+  if(!POS.length){ box.innerHTML='<div class="card empty">ยังไม่มีใบ PO · อัปโหลดไฟล์ด้านบน</div>'; $('foot').hidden=true; return; }
+  box.innerHTML=POS.map(p=>{
+    const pf=profOf(p.prof), ck=checks(p);
+    const opts='<option value="">แบบมาตรฐาน</option>'+PROFS.map(r=>'<option value="'+esc(r.key)+'"'+(r.key===p.prof?' selected':'')+'>'+esc(r.name)+'</option>').join('');
+    return '<div class="card po'+(pf.need_excel===false?' pdfonly':'')+'" data-p="'+p.uid+'">'
+      +'<div class="poh"><div class="grow"><h2>'+esc(p.buyer_short||p.buyer||'ไม่ทราบผู้ซื้อ')+(p.po_no?' · '+esc(p.po_no):'')+'</h2>'
+      +'<div class="meta">📄 '+esc(p.file)+' · '+p.items.length+' รายการ · ยอดรวม '+fmt(p.total!=null?p.total:ck.sum)+' บาท</div></div>'
+      +'<label class="row" style="gap:6px;font-size:12.5px">รูปแบบ Excel <select data-prof style="width:auto;min-width:160px">'+opts+'</select></label>'
+      +(pf.need_excel===false?'<span class="chip wn" title="ตั้งค่าไว้ว่าห้างนี้ส่ง PDF อย่างเดียว">ห้างนี้ใช้ PDF อย่างเดียว</span>':p.prof?'<span class="chip gr">ส่ง PDF + Excel</span>':'')
+      +'<button class="btn sm" type="button" data-dl>⬇ Excel ใบนี้</button><button class="btn danger sm" type="button" data-rm title="เอาใบนี้ออกจากจอ">ลบ</button></div>'
+      +'<div class="flds">'+HF.map(([k,l,t])=>'<div class="f"><label>'+l+'</label><input data-h="'+k+'"'+(t==='date'?' type="date"':'')+' value="'+esc(p[k])+'"></div>').join('')+'</div>'
+      +'<div class="tw"><table><thead><tr>'+IF.map(c=>'<th'+(c[2]?' style="text-align:right"':'')+'>'+c[1]+'</th>').join('')+'<th>สินค้าในฐาน SSB</th></tr></thead><tbody>'
+      +p.items.map((it,i)=>'<tr'+(ck.bad.has(i)?' class="bad"':'')+'>'+IF.map(c=>'<td'+(c[2]?' class="n"':'')+'><input data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(c[2]?(it[c[0]]==null?'':it[c[0]]):it[c[0]])+'"'+(c[0]==='line'?' style="min-width:34px;width:40px"':c[0]==='name'?' style="min-width:240px"':'')+' aria-label="'+c[1]+' แถว '+(i+1)+'"></td>').join('')
+        +'<td class="pm" title="'+esc(it.pm?'จับจาก'+it.pm:'')+'">'+(it.pn?esc(it.pn)+(it.pm&&it.pm!=='บาร์โค้ด'?' <span class="chip wn">'+esc(it.pm)+'</span>':''):'<span class="chip bd">ไม่ตรงฐาน</span>')+'</td></tr>').join('')
+      +'</tbody><tfoot><tr><td colspan="5" style="text-align:right">รวม</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.qty||0),0))+'</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.free||0),0))+'</td><td colspan="2"></td><td style="text-align:right">'+fmt(ck.sum)+'</td><td>'
+      +(p.vat!=null?'VAT '+fmt(p.vat)+' · ':'')+(p.total!=null?'สุทธิ '+fmt(p.total):'')+'</td></tr></tfoot></table></div>'
+      +(ck.w.length?'<div class="warn">⚠️ '+ck.w.map(esc).join('<br>⚠️ ')+'</div>':'')
+      +'</div>';
+  }).join('');
+  box.querySelectorAll('.po').forEach(card=>{
+    const p=POS.find(x=>x.uid==card.dataset.p);
+    card.querySelector('[data-prof]').onchange=e=>{ p.prof=e.target.value; redraw(); };
+    card.querySelector('[data-dl]').onclick=e=>dl([p],e.currentTarget);
+    card.querySelector('[data-rm]').onclick=()=>{ POS=POS.filter(x=>x!==p); drawPos(); };
+    card.querySelectorAll('[data-h]').forEach(inp=>inp.onchange=()=>{ p[inp.dataset.h]=inp.value.trim(); });
+    card.querySelectorAll('[data-i]').forEach(inp=>inp.onchange=()=>{
+      const it=p.items[+inp.dataset.i], k=inp.dataset.k, num=IF.find(c=>c[0]===k)[2];
+      if(num){ const v=inp.value.replace(/[,\s฿]/g,''); it[k]=v===''?null:(isNaN(+v)?it[k]:+v); }
+      else it[k]=inp.value.trim();
+      if(k==='pc'){ it.pm=it.pc?'แก้เอง':''; it.pn=it.pc?'(ใส่รหัสเอง)':''; }
+      redraw();
+    });
+  });
+  $('foot').hidden=false;
+  const n=POS.length, it=POS.reduce((s,p)=>s+p.items.length,0), po=POS.filter(p=>profOf(p.prof).need_excel===false).length;
+  $('fsum').textContent=n+' ใบ · '+it+' รายการ'+(po?' · '+po+' ใบเป็นห้างที่ใช้ PDF อย่างเดียว':'');
+}
+
+/* วาดใหม่หลังแก้ช่อง · คืนโฟกัสช่องเดิม/ช่องที่กด Tab ไป (วาดทั้งการ์ดแล้วโฟกัสหาย) */
+function redraw(){
+  setTimeout(()=>{
+    const a=document.activeElement, c=a&&a.closest&&a.closest('.po'), sel=c&&(a.dataset.i!=null?'[data-i="'+a.dataset.i+'"][data-k="'+a.dataset.k+'"]':a.dataset.h?'[data-h="'+a.dataset.h+'"]':a.hasAttribute('data-prof')?'[data-prof]':'');
+    const pid=c&&c.dataset.p, st=a&&a.selectionStart!=null?[a.selectionStart,a.selectionEnd]:null;
+    drawPos();
+    if(sel){ const b=document.querySelector('.po[data-p="'+pid+'"] '+sel); if(b){ b.focus({preventScroll:true}); if(st&&b.setSelectionRange) try{ b.setSelectionRange(st[0],st[1]); }catch(e){} } }
+  },0);
+}
+
+/* ===== สร้าง Excel ===== */
+let _xl=null;
+function loadXlsx(){ return _xl||(_xl=new Promise((res,rej)=>{ if(window.XLSX) return res(); const s=document.createElement('script'); s.src=XLSX_LIB; s.onload=()=>res(); s.onerror=()=>{ _xl=null; rej(new Error('โหลดตัวสร้าง Excel ไม่ได้ · ตรวจอินเทอร์เน็ต')); }; document.head.appendChild(s); })); }
+function fDate(iso,f){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||'')) return iso||'';
+  const [y,m,d]=iso.split('-');
+  return f==='DD/MM/YYYY'?d+'/'+m+'/'+y:f==='DD.MM.YYYY'?d+'.'+m+'.'+y:f==='DD/MM/BBBB'?d+'/'+m+'/'+(+y+543):iso;
+}
+function cellOf(c,p,it,pf){
+  const m=CK[c.k]; if(!m) return {v:''};
+  if(c.k==='const') return {v:c.v||'',t:'s'};
+  let v=c.k==='vendor_code'?(p.vendor_code||pf.vendor_code||''):m.lv==='it'?(it?it[c.k]:''):p[c.k];
+  if(m.date){ if(c.v==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(v||'')){ const [y,mo,d]=v.split('-').map(Number); return {v:(Date.UTC(y,mo-1,d)-Date.UTC(1899,11,30))/864e5,t:'n',z:'dd/mm/yyyy'}; } return {v:fDate(v,c.v||'YYYY-MM-DD'),t:'s'}; }
+  if(m.num){ if(v==null||v===''||isNaN(+v)) return {v:'',t:'s'}; return {v:Math.round(+v*10000)/10000,t:'n',z:m.num}; }
+  return {v:v==null?'':String(v),t:'s'};
+}
+function sheetOf(list,pf){
+  const cols=pf.cols&&pf.cols.length?pf.cols:DEF_PROF.cols, rows=[];
+  list.forEach(p=>{ if(pf.one_row==='po'||!p.items.length) rows.push([p,null]); else p.items.forEach(it=>rows.push([p,it])); });
+  const B={style:'thin',color:{rgb:'B8C2CC'}}, BR={top:B,bottom:B,left:B,right:B};
+  const ws={}, R=rows.length;
+  cols.forEach((c,j)=>{
+    const a=XLSX.utils.encode_cell({r:0,c:j});
+    ws[a]={v:c.h||CK[c.k]&&CK[c.k].h||c.k,t:'s',s:{font:{bold:true,color:{rgb:'FFFFFF'},name:'Tahoma',sz:10},fill:{fgColor:{rgb:'1B4332'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:BR}};
+    rows.forEach(([p,it],i)=>{
+      const x=cellOf(c,p,it,pf), cell={v:x.v,t:x.t||'s',s:{font:{name:'Tahoma',sz:10},border:BR,fill:i%2?{fgColor:{rgb:'F4F7F5'}}:undefined,alignment:{vertical:'center',horizontal:x.t==='n'?'right':'left'}}};
+      if(x.z) cell.z=x.z, cell.s.numFmt=x.z;
+      if(x.v==='') cell.t='s';
+      ws[XLSX.utils.encode_cell({r:i+1,c:j})]=cell;
+    });
+  });
+  ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(R,1),c:Math.max(cols.length-1,0)}});
+  ws['!cols']=cols.map((c,j)=>{ let w=String(c.h||'').length; rows.forEach(([p,it])=>{ const x=cellOf(c,p,it,pf); w=Math.max(w,String(x.t==='n'?fmt(x.v,4):x.v).length); }); return {wch:Math.min(Math.max(w+2,8),50)}; });
+  ws['!rows']=[{hpt:30}]; ws['!freeze']={xSplit:0,ySplit:1}; ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(R,1),c:cols.length-1}})};
+  return ws;
+}
+const safe=s=>String(s||'').replace(/[\\\/:*?"<>|\[\]]+/g,'-').replace(/\s+/g,' ').trim().slice(0,60);
+function thStamp(){ const d=new Date(Date.now()+7*3600e3); return d.toISOString().slice(0,10).replace(/-/g,''); }
+async function dl(list,btn){
+  const pdfOnly=list.filter(p=>profOf(p.prof).need_excel===false);
+  if(pdfOnly.length===list.length&&!confirm((list.length>1?'ทุกใบ':'ใบนี้')+'เป็นห้างที่ตั้งไว้ว่าใช้ PDF อย่างเดียว\nยังต้องการดาวน์โหลด Excel ไหม?')) return;
+  const old=btn&&btn.innerHTML; if(btn){ btn.disabled=true; btn.innerHTML='<span class="spin"></span> กำลังสร้าง'; }
+  try{
+    await loadXlsx();
+    const by=new Map(); list.forEach(p=>{ const k=p.prof||''; if(!by.has(k)) by.set(k,[]); by.get(k).push(p); });
+    const wb=XLSX.utils.book_new(), used=new Set();
+    by.forEach((ps,k)=>{ const pf=profOf(k); let nm=safe(pf.sheet||pf.name||'PO').slice(0,28)||'PO', n=nm, i=2; while(used.has(n)) n=nm.slice(0,25)+' ('+(i++)+')'; used.add(n); XLSX.utils.book_append_sheet(wb,sheetOf(ps,pf),n); });
+    const one=list.length===1?list[0]:null;
+    const fn=one?'PO_'+safe(one.buyer_short||one.buyer||'')+'_'+safe(one.po_no||thStamp())+'.xlsx':(by.size===1?'PO_'+safe(profOf([...by.keys()][0]).name)+'_':'PO_รวม_')+thStamp()+'_'+list.length+'ใบ.xlsx';
+    const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([out],{type:'application/octet-stream'})); a.download=fn.replace(/_+/g,'_'); document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+    toast('⬇ ดาวน์โหลด '+a.download);
+  }catch(e){ toast(e.message||e,1); }
+  finally{ if(btn){ btn.disabled=false; btn.innerHTML=old; } }
+}
+function dlAll(){ if(!POS.length) return toast('ยังไม่มีใบ PO',1); dl(POS,$('bAll')); }
+
+/* ===== ตั้งค่ารูปแบบ Excel รายห้าง ===== */
+function modal(html){ const m=document.createElement('div'); m.className='mask'; m.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>'; document.body.appendChild(m); m.close=()=>m.remove(); m.querySelectorAll('[data-x]').forEach(b=>b.onclick=m.close); return m; }
+function profList(){
+  const m=modal('<div class="hd"><b>⚙️ รูปแบบ Excel รายห้าง</b><button class="x" data-x aria-label="ปิด">×</button></div><div class="bd"><p class="sub" style="margin:0 0 10px">ตั้งครั้งเดียวต่อห้าง/บริษัท · ระบบเลือกรูปแบบให้เองจากชื่อผู้ซื้อใน PO · ไม่ตั้ง = ใช้แบบมาตรฐาน</p><div id="plist"></div></div><div class="ft"><button class="btn ghost" data-x>ปิด</button><button class="btn" id="pnew">+ เพิ่มรูปแบบห้างใหม่</button></div>');
+  const draw=()=>{ m.querySelector('#plist').innerHTML=PROFS.length?PROFS.map(r=>'<div class="qi"><span class="nm"><b>'+esc(r.name)+'</b> <span class="sub">· '+r.cols.length+' คอลัมน์ · '+(r.one_row==='po'?'1 แถว/ใบ':'1 แถว/สินค้า')+(r.vendor_code?' · Vendor '+esc(r.vendor_code):'')+'</span></span>'
+      +(r.need_excel===false?'<span class="chip wn">PDF อย่างเดียว</span>':'<span class="chip gr">PDF + Excel</span>')+'<button class="btn ghost sm" data-ed="'+esc(r.key)+'">แก้ไข</button></div>').join(''):'<div class="empty">ยังไม่มีรูปแบบรายห้าง · ทุกใบใช้แบบมาตรฐาน</div>';
+    m.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{ m.close(); profEdit(PROFS.find(r=>r.key===b.dataset.ed)); }); };
+  draw(); m.querySelector('#pnew').onclick=()=>{ m.close(); const p0=POS[0]; profEdit(null,p0&&!p0.prof?(p0.buyer_short||p0.buyer||''):''); };
+}
+function profEdit(r,nameHint){
+  const P=JSON.parse(JSON.stringify(r||Object.assign({},DEF_PROF,{name:nameHint||'',sheet:'PO',match:nameHint||''})));
+  const on=new Map(P.cols.map((c,i)=>[c.k==='const'?'const'+i:c.k,c]));
+  let list=P.cols.map((c,i)=>Object.assign({id:c.k==='const'?'const'+i:c.k,on:1},c));
+  COLS.filter(c=>!c.multi&&!on.has(c.k)).forEach(c=>list.push({id:c.k,k:c.k,h:c.h,v:c.date?'DD/MM/YYYY':'',on:0}));
+  let cid=100;
+  const m=modal('<div class="hd"><b>'+(r?'แก้ไขรูปแบบ · '+esc(r.name):'เพิ่มรูปแบบห้างใหม่')+'</b><button class="x" data-x aria-label="ปิด">×</button></div><div class="bd" id="pe"></div><div class="ft">'+(r?'<button class="btn danger" id="pdel" style="margin-right:auto">ลบรูปแบบนี้</button>':'')+'<button class="btn ghost" data-x>ยกเลิก</button><button class="btn" id="psave">บันทึก</button></div>');
+  const box=m.querySelector('#pe');
+  const draw=()=>{
+    box.innerHTML='<div class="flds" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">'
+      +'<div class="f"><label>ชื่อห้าง/บริษัท *</label><input id="pn" value="'+esc(P.name)+'" placeholder="เช่น ทวีกิจ"></div>'
+      +'<div class="f"><label>คำที่ใช้จับห้าง (คั่นด้วย ,)</label><input id="pm" value="'+esc(P.match)+'" placeholder="ทวีกิจ, Taweekit"></div>'
+      +'<div class="f"><label>รหัสผู้ขาย (Vendor) ของ SSB ที่ห้างนี้</label><input id="pv" value="'+esc(P.vendor_code)+'" placeholder="ใช้เมื่อ PO ไม่ได้พิมพ์ไว้"></div>'
+      +'<div class="f"><label>ชื่อชีตใน Excel</label><input id="ps" maxlength="31" value="'+esc(P.sheet)+'"></div></div>'
+      +'<div class="row" style="gap:16px;margin-bottom:4px"><div><div class="sec" style="margin-top:0">ห้างนี้ต้องส่ง</div><div class="seg" id="sgE"><button type="button" data-v="1" class="'+(P.need_excel!==false?'on':'')+'">PDF + Excel</button><button type="button" data-v="0" class="'+(P.need_excel===false?'on':'')+'">PDF อย่างเดียว</button></div></div>'
+      +'<div><div class="sec" style="margin-top:0">แถวใน Excel</div><div class="seg" id="sgR"><button type="button" data-v="item" class="'+(P.one_row!=='po'?'on':'')+'">1 แถวต่อสินค้า</button><button type="button" data-v="po" class="'+(P.one_row==='po'?'on':'')+'">1 แถวต่อใบ PO</button></div></div></div>'
+      +'<div class="sec">คอลัมน์ใน Excel (ติ๊กเลือก · ลูกศรเลื่อนลำดับ · แก้ชื่อหัวคอลัมน์ให้ตรงไฟล์ของห้าง)</div><div class="cl">'
+      +list.map((c,i)=>{ const md=CK[c.k]; const extra=md.date?'<select class="v2" data-v="'+i+'">'+DATE_FMTS.map(([f,l])=>'<option value="'+f+'"'+(c.v===f?' selected':'')+'>'+l+'</option>').join('')+'</select>':md.multi?'<input class="v2" data-v="'+i+'" value="'+esc(c.v)+'" placeholder="ค่าที่ใส่ทุกแถว">':'<span class="v2"></span>';
+        return '<div class="cr'+(c.on?'':' off')+'"><input type="checkbox" data-on="'+i+'"'+(c.on?' checked':'')+' aria-label="ใช้คอลัมน์ '+esc(md.t)+'"><span>'+esc(md.t)+'</span><input class="h2" data-hh="'+i+'" value="'+esc(c.h)+'" placeholder="ชื่อหัวคอลัมน์">'+extra+'<span class="mv"><button type="button" data-up="'+i+'" aria-label="เลื่อนขึ้น">↑</button><button type="button" data-dn="'+i+'" aria-label="เลื่อนลง">↓</button></span></div>'; }).join('')
+      +'</div><button class="btn ghost sm" type="button" id="padd" style="margin-top:8px">+ คอลัมน์ค่าคงที่ (เช่น Company Code / Plant)</button>'
+      +'<div class="f" style="margin-top:12px"><label>หมายเหตุ (เช่น ส่งไฟล์ให้ใคร)</label><input id="pt" value="'+esc(P.note)+'"></div>';
+    const keep=()=>{ P.name=box.querySelector('#pn').value; P.match=box.querySelector('#pm').value; P.vendor_code=box.querySelector('#pv').value; P.sheet=box.querySelector('#ps').value; P.note=box.querySelector('#pt').value; };
+    box.querySelectorAll('#sgE button').forEach(b=>b.onclick=()=>{ keep(); P.need_excel=b.dataset.v==='1'; draw(); });
+    box.querySelectorAll('#sgR button').forEach(b=>b.onclick=()=>{ keep(); P.one_row=b.dataset.v; draw(); });
+    box.querySelectorAll('[data-on]').forEach(x=>x.onchange=()=>{ keep(); list[+x.dataset.on].on=x.checked?1:0; draw(); });
+    box.querySelectorAll('[data-hh]').forEach(x=>x.oninput=()=>{ list[+x.dataset.hh].h=x.value; });
+    box.querySelectorAll('[data-v]').forEach(x=>x.oninput=x.onchange=()=>{ list[+x.dataset.v].v=x.value; });
+    const mv=(i,d)=>{ keep(); const j=i+d; if(j<0||j>=list.length) return; [list[i],list[j]]=[list[j],list[i]]; draw(); };
+    box.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>mv(+b.dataset.up,-1));
+    box.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>mv(+b.dataset.dn,1));
+    box.querySelector('#padd').onclick=()=>{ keep(); const n=list.filter(c=>c.on).length; list.splice(n,0,{id:'const'+(cid++),k:'const',h:'',v:'',on:1}); draw(); };
+    m.keep=keep;
+  };
+  draw();
+  m.querySelector('#psave').onclick=async e=>{
+    m.keep(); const cols=list.filter(c=>c.on).map(c=>({k:c.k,h:String(c.h||'').trim()||(CK[c.k].h||''),v:c.v||''}));
+    if(!P.name.trim()) return toast('ใส่ชื่อห้าง/บริษัทก่อน',1);
+    if(!cols.length) return toast('เลือกคอลัมน์อย่างน้อย 1 ช่อง',1);
+    if(cols.some(c=>c.k==='const'&&!c.h)) return toast('คอลัมน์ค่าคงที่ต้องมีชื่อหัวคอลัมน์',1);
+    const b=e.currentTarget; b.disabled=true;
+    try{ const j=await api({action:'xls_prof_save',prof:{name:P.name,match:P.match,vendor_code:P.vendor_code,need_excel:P.need_excel!==false,one_row:P.one_row,sheet:P.sheet,note:P.note,cols,oldKey:r?r.key:''}});
+      PROFS=PROFS.filter(x=>x.key!==j.row.key&&(!r||x.key!==r.key)).concat([j.row]).sort((a,b)=>a.name.localeCompare(b.name,'th'));
+      POS.forEach(p=>{ if(r&&p.prof===r.key) p.prof=j.row.key; else if(!p.prof) p.prof=autoProf(p); });
+      m.close(); drawPos(); toast('✅ บันทึกรูปแบบ '+j.row.name);
+    }catch(err){ toast(err.message||err,1); b.disabled=false; }
+  };
+  const del=m.querySelector('#pdel');
+  if(del) del.onclick=async()=>{ if(!confirm('ลบรูปแบบ "'+r.name+'"? ใบที่ใช้รูปแบบนี้จะกลับเป็นแบบมาตรฐาน')) return;
+    try{ await api({action:'xls_prof_del',key:r.key}); PROFS=PROFS.filter(x=>x.key!==r.key); POS.forEach(p=>{ if(p.prof===r.key) p.prof=autoProf(p); }); m.close(); drawPos(); toast('ลบแล้ว'); }catch(err){ toast(err.message||err,1); } };
+}
+
+async function boot(){
+  shell();
+  try{ const j=await api({action:'xls_prof'}); PROFS=j.rows||[]; drawPos(); }
+  catch(e){ if(/เฉพาะ/.test(e.message)){ $('body').innerHTML='<div class="msg">🔒 '+esc(e.message)+'</div>'; return; } toast('โหลดรูปแบบห้างไม่ได้: '+e.message,1); }
+}
+(async function(){
+  try{
+    await liff.init({liffId:LIFF_ID});
+    if(!liff.isLoggedIn()){ liff.login({redirectUri:location.href}); return; }
+    const p=await liff.getProfile(); MY_UID=p.userId||'';
+    if(!MY_UID){ $('body').innerHTML='<div class="msg">ไม่พบ LINE UID</div>'; return; }
+    let info=null; try{ info=await ssbAdminPinInfo(MY_UID); }catch(e){}
+    const ok=info&&info.isDev?await ssbPinGate(MY_UID):await ssbAdminPin(MY_UID,{info,text:'เข้าหน้า PDF → Excel'});
+    if(ok) boot();
+    else $('body').innerHTML='<div class="msg">🔐 ต้องใส่ PIN ก่อนเข้าหน้านี้<br><button class="btn" style="margin-top:12px" onclick="location.reload()">ใส่ PIN อีกครั้ง</button></div>';
+  }catch(e){ $('body').innerHTML='<div class="msg">LIFF error: '+esc(e)+'</div>'; }
+})();
+</script>
+</body>
+</html>
