@@ -616,9 +616,10 @@ function renderAud() {
         '<td>' + (v.audit ? (v.audit.mismatch ? '<span class="b bad">🚩 ไม่ตรง</span>' : '<span class="b ok">ตรงกัน</span>') + ' <span class="sm">' + dTxt(v.audit.date) + ' · ' + esc(v.audit.by) + '</span>' : '<span class="sm">–</span>') + '</td>' +
         '<td><button class="btn gh sm" data-aud="' + v.id + '|">' + (v.audit ? 'ดูผล' : canEdit() ? 'ตรวจ / ดูใบ' : 'ดูใบ') + '</button></td></tr>').join('') + '</tbody></table></div>';
 }
-// ── 🔔 เตือนส่ง FM-TR-16 รายเดือน (14 ธ.ค. · Edge m16RemindGet / m16RemindSave / m16RemindTest · ตั้งค่าได้เฉพาะ DEV) ──
-//   ยังไม่ส่งเกินวันที่ X ของเดือน → เตือนวันถัดไป · ซ้ำทุก N วัน (0 = ครั้งเดียว) · วันสุดท้ายของเดือน = การ์ดแดงเสมอ · cron วันละครั้ง 08:30
-let M16R = null, M16F = null;
+// ── 🔔 เตือนส่ง FM-TR-16 รายเดือน (14 ธ.ค. · Edge m16RemindGet / m16RemindSend / m16RemindSave / m16RemindTest) ──
+//   ตอนนี้ = แอดมินกดส่งเอง (m16RemindSend · ส่งจริงทันที เฉพาะคันที่ยังไม่ส่ง · กลุ่มตามสิทธิ์) · ยังไม่ตั้ง cron (คุณน้อง: เกรงโควตา รอระบบขึ้นครบ)
+//   ส่งอัตโนมัติตามวันที่ (VEQ_M16_*) ตั้งไว้ได้ใน "⚙️ ส่งอัตโนมัติ" (DEV) แต่ยังไม่มีอะไรเรียกจนกว่าจะตั้ง cron m16Tick
+let M16R = null, M16F = null, M16G = '';
 const M16_MODE = { off: ['⏸️ ปิด', 'gr', 'ไม่ส่งใคร'], test: ['🧪 ทดสอบ', 'gold', 'ส่งหา DEV เท่านั้น ตามวันที่ตั้ง'], on: ['✅ เปิด', 'ok', 'ส่งหาคนขับจริง ตามวันที่ตั้ง'] };
 function m16Days(ym, after, every) {
   const last = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate(), out = [];
@@ -626,45 +627,58 @@ function m16Days(ym, after, every) {
   if (out.indexOf(last) < 0) out.push(last);
   return out;
 }
-async function m16rOpen(force) {
+async function m16rOpen(force, keep) {
   const el = $('m16r'); if (!el) return;
   if (el.dataset.open === '1' && !force) { el.dataset.open = ''; el.innerHTML = ''; return; }
-  el.dataset.open = '1'; el.innerHTML = '<div class="ldr"><i></i>กำลังโหลดการตั้งค่าเตือน</div>';
-  let d; try { d = await api({ action: 'm16RemindGet' }); } catch (e) { d = { error: 'เน็ตมีปัญหา' }; }
+  el.dataset.open = '1'; if (!keep) el.innerHTML = '<div class="ldr"><i></i>กำลังนับคันที่ยังไม่ส่ง</div>';
+  let d; try { d = await api({ action: 'm16RemindGet', group: M16G }); } catch (e) { d = { error: 'เน็ตมีปัญหา' }; }
   if (!d || !d.ok) { el.innerHTML = '<div class="msg">' + esc((d && d.error) || 'โหลดไม่ได้') + '</div>'; return; }
-  M16R = d; M16F = { mode: d.settings.mode, after: d.settings.after, every: d.settings.every, groups: d.settings.groups.slice() }; m16rDraw();
+  M16R = d; if (!M16F || !keep) M16F = { mode: d.settings.mode, after: d.settings.after, every: d.settings.every, groups: d.settings.groups.slice(), open: false }; m16rDraw();
 }
 function m16rDraw() {
   const d = M16R, f = M16F, el = $('m16r'); if (!el || !d) return;
-  const mon = TH_MF[+d.month.slice(5, 7) - 1], today = +d.today.slice(8), sch = m16Days(d.month, f.after, f.every);
+  const mon = TH_MF[+d.month.slice(5, 7) - 1], today = +d.today.slice(8), sch = m16Days(d.month, f.after, f.every), final = today === d.last_day;
   const dayB = (x) => '<span class="b ' + (x === d.last_day ? 'bad' : x === today ? 'gold' : x < today ? 'gr' : 'ok') + '" title="' + (x === d.last_day ? 'วันสุดท้ายของเดือน · การ์ดแดง' : 'การ์ดเหลือง') + '">' + x + '</span>';
-  const md = M16_MODE[f.mode] || M16_MODE.off, saved = M16_MODE[d.settings.mode] || M16_MODE.off;
   const grp = Object.keys(d.by_group || {}).map((g) => (GICON[g] || '') + ' ' + esc(g) + ' ' + d.by_group[g].unsent + '/' + d.by_group[g].total).join(' · ');
   const box = 'border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0 10px;background:var(--sunken)';
-  const head = '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b>สถานะ</b> <span class="b ' + saved[1] + '">' + saved[0] + '</span>' +
-    (d.line_driver !== 'on' ? ' <span class="b bad">สวิตช์ LINE คนขับปิดอยู่ (VEQ_LINE_DRIVER) · ยังไม่ส่ง</span>' : '') +
-    (d.last_sent ? ' <span class="note">เตือนล่าสุด ' + dTxt(d.last_sent) + '</span>' : '') + '</div>' +
-    '<div class="note" style="margin-top:4px">เดือนนี้ยังไม่ส่ง ' + d.vehicles_unsent + ' คัน (' + grp + ') · ถ้าเตือนตอนนี้จะส่งถึงคนขับ <b>' + d.drivers + '</b> คน' +
-    (d.no_driver.length ? ' · รถไม่มีคนขับผูก LINE ' + d.no_driver.length + ' คัน: ' + esc(d.no_driver.slice(0, 15).join(', ')) + (d.no_driver.length > 15 ? ' …' : '') : '') + '</div>';
-  if (!d.can_edit) {
-    el.innerHTML = '<div style="' + box + '">' + head + '<div class="note" style="margin-top:6px">ยังไม่ส่งเกินวันที่ <b>' + f.after + '</b> → เตือน' + (f.every ? 'ซ้ำทุก ' + f.every + ' วัน' : 'ครั้งเดียว') +
-      ' · วันที่เตือนเดือน' + mon + ': ' + sch.map(dayB).join(' ') + '</div><div class="note">แก้การตั้งค่าได้เฉพาะ DEV</div></div>';
-    return;
-  }
-  const opt = (a, v, t) => '<option value="' + v + '"' + (a === v ? ' selected' : '') + '>' + t + '</option>';
-  const days = []; for (let i = 1; i <= 27; i++) days.push(opt(f.after, i, 'วันที่ ' + i));
-  const evs = [0, 1, 2, 3, 5, 7].map((x) => opt(f.every, x, x ? 'ทุก ' + x + ' วัน' : 'ครั้งเดียว (+ วันสุดท้าย)')).join('');
-  const dirty = f.mode !== d.settings.mode || f.after !== d.settings.after || f.every !== d.settings.every || f.groups.slice().sort().join() !== d.settings.groups.slice().sort().join();
-  el.innerHTML = '<div style="' + box + '">' + head +
-    '<div style="margin-top:10px;display:grid;gap:8px">' +
-      '<div><b style="font-size:13px">โหมด</b> <span class="chips" style="display:inline-flex;margin:0">' + ['off', 'test', 'on'].map((m) => '<button class="chip' + (f.mode === m ? ' on' : '') + '" data-m16m="' + m + '">' + M16_MODE[m][0] + '</button>').join('') + '</span> <span class="note">' + md[2] + '</span></div>' +
+  const gchips = (d.groups || []).length > 1 ? '<div class="chips" style="margin:6px 0 0">' + ['', ...d.groups].map((g) => '<button class="chip' + (g === M16G ? ' on' : '') + '" data-m16sg="' + esc(g) + '">' + (g ? (GICON[g] || '') + ' ' + esc(g) : 'ทุกกลุ่ม') + '</button>').join('') + '</div>' : '';
+  const lineOff = d.line_driver !== 'on';
+  const send = '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b>📨 ส่งเตือนคนขับที่ยังไม่ส่งเช็ครายเดือน ' + mon + '</b>' +
+      (d.last_sent ? ' <span class="note">· เตือนล่าสุด ' + dTxt(d.last_sent) + (d.last_sent === d.today ? ' (วันนี้)' : '') + '</span>' : ' <span class="note">· ยังไม่เคยเตือน</span>') + '</div>' + gchips +
+    '<div class="note" style="margin-top:6px">ยังไม่ส่ง <b>' + d.vehicles_unsent + '</b> คัน (' + grp + ') → จะส่งถึงคนขับ <b>' + d.drivers + '</b> คน (ใช้ LINE ' + d.drivers + ' ข้อความ)' +
+      (d.no_driver.length ? ' · รถไม่มีคนขับผูก LINE ' + d.no_driver.length + ' คัน: ' + esc(d.no_driver.slice(0, 15).join(', ')) + (d.no_driver.length > 15 ? ' …' : '') : '') + '</div>' +
+    (lineOff ? '<div class="note" style="color:var(--bad);margin-top:4px">สวิตช์ LINE คนขับปิดอยู่ (VEQ_LINE_DRIVER) — ส่งไม่ได้</div>' : '') +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">' +
+      (d.can_send ? '<button class="btn pri" id="m16Send"' + (d.drivers && !lineOff ? '' : ' disabled') + '>📨 ส่งเตือนตอนนี้ (' + d.drivers + ' คน)</button>' : '<span class="note">บัญชีนี้ดูได้อย่างเดียว</span>') +
+      (d.can_edit ? '<button class="btn gh" id="m16Test" title="ส่งการ์ดตัวอย่างหา DEV ทันที (ไม่ส่งคนขับ)">🧪 ส่งตัวอย่างหา DEV</button>' : '') +
+      '<span class="note">การ์ด' + (final ? 'สีแดง (วันสุดท้ายของเดือน)' : 'สีเหลือง') + ' · คนละ 1 ข้อความ · ส่งเฉพาะคันที่ยังไม่ส่ง</span></div>';
+  let auto = '';
+  if (d.can_edit) {
+    const opt = (a, v, t) => '<option value="' + v + '"' + (a === v ? ' selected' : '') + '>' + t + '</option>';
+    const days = []; for (let i = 1; i <= 27; i++) days.push(opt(f.after, i, 'วันที่ ' + i));
+    const evs = [0, 1, 2, 3, 5, 7].map((x) => opt(f.every, x, x ? 'ทุก ' + x + ' วัน' : 'ครั้งเดียว (+ วันสุดท้าย)')).join('');
+    const dirty = f.mode !== d.settings.mode || f.after !== d.settings.after || f.every !== d.settings.every || f.groups.slice().sort().join() !== d.settings.groups.slice().sort().join();
+    auto = '<details style="margin-top:10px;border-top:1px dashed var(--line);padding-top:8px"' + (f.open ? ' open' : '') + ' ontoggle="M16F.open=this.open">' +
+      '<summary style="cursor:pointer;font-size:13px;font-weight:700">⚙️ ส่งอัตโนมัติตามวันที่ <span class="b gr">ยังไม่เปิด · รอระบบขึ้นครบ</span></summary>' +
+      '<div class="note" style="margin:6px 0">ตั้งไว้ล่วงหน้าได้ แต่ยังไม่มี cron เรียก (ไม่ส่งเอง) จนกว่าคุณน้องจะเคาะ</div><div style="display:grid;gap:8px">' +
+      '<div><b style="font-size:13px">โหมด</b> <span class="chips" style="display:inline-flex;margin:0">' + ['off', 'test', 'on'].map((m) => '<button class="chip' + (f.mode === m ? ' on' : '') + '" data-m16m="' + m + '">' + M16_MODE[m][0] + '</button>').join('') + '</span> <span class="note">' + (M16_MODE[f.mode] || M16_MODE.off)[2] + '</span></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:13px">ยังไม่ส่งเกิน</b><select id="m16Aft" onchange="M16F.after=+this.value;m16rDraw()" style="border:1px solid var(--line);border-radius:8px;padding:4px 8px">' + days.join('') + '</select>' +
         '<b style="font-size:13px">ของเดือน → เตือน</b><select id="m16Evr" onchange="M16F.every=+this.value;m16rDraw()" style="border:1px solid var(--line);border-radius:8px;padding:4px 8px">' + evs + '</select><span class="note">จนกว่าจะส่ง</span></div>' +
       '<div><b style="font-size:13px">กลุ่ม</b> <span class="chips" style="display:inline-flex;margin:0">' + ['ไร่', 'Bulk', 'Packing'].map((g) => '<button class="chip' + (f.groups.indexOf(g) >= 0 ? ' on' : '') + '" data-m16g="' + g + '">' + (GICON[g] || '') + ' ' + g + '</button>').join('') + '</span></div>' +
-      '<div class="note">วันที่จะเตือนเดือน' + mon + ' (เวลา 08:30): ' + sch.map(dayB).join(' ') + ' · เหลือง = เตือนปกติ · แดง = วันสุดท้ายของเดือน · ส่งเฉพาะคันที่ยังไม่ส่ง</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="m16Save"' + (dirty ? '' : ' disabled') + '>💾 บันทึกการตั้งค่า</button>' +
-        '<button class="btn gh" id="m16Test" title="ส่งการ์ดตัวอย่างหา DEV ทันที (ไม่ส่งคนขับ)">📨 ส่งตัวอย่างหา DEV ตอนนี้</button></div>' +
-    '</div></div>';
+      '<div class="note">วันที่จะเตือนเดือน' + mon + ': ' + sch.map(dayB).join(' ') + ' · เหลือง = เตือนปกติ · แดง = วันสุดท้ายของเดือน</div>' +
+      '<div><button class="btn gh" id="m16Save"' + (dirty ? '' : ' disabled') + '>💾 บันทึกการตั้งค่า</button></div></div></details>';
+  }
+  el.innerHTML = '<div style="' + box + '">' + send + auto + '</div>';
+}
+async function m16rSend(b) {
+  const d = M16R, mon = TH_MF[+d.month.slice(5, 7) - 1];
+  if (!confirm('ส่ง LINE เตือนคนขับ ' + d.drivers + ' คน?\nรถที่ยังไม่ส่งเช็ครายเดือน' + mon + ' ' + d.vehicles_unsent + ' คัน' + (M16G ? ' (กลุ่ม ' + M16G + ')' : '') +
+    '\nใช้ข้อความ LINE ' + d.drivers + ' ข้อความ' + (d.last_sent === d.today ? '\n\n⚠️ วันนี้เตือนไปแล้วครั้งหนึ่ง' : ''))) return;
+  b.disabled = true; b.textContent = 'กำลังส่ง…';
+  let r; try { r = await api({ action: 'm16RemindSend', group: M16G }, true); } catch (e) { r = { error: 'เน็ตมีปัญหา ยังไม่แน่ใจว่าส่งหรือยัง — เปิดแผงใหม่ดู "เตือนล่าสุด" ก่อนกดซ้ำ' }; }
+  if (!r || !r.ok) { toast((r && r.error) || 'ส่งไม่ได้', true); b.disabled = false; b.textContent = '📨 ส่งเตือนตอนนี้'; return; }
+  M16R = r; m16rDraw();
+  toast(r.sent && r.sent.notified ? '📨 ส่งเตือนแล้ว ' + r.sent.notified + ' คน' : 'ไม่ได้ส่ง (ไม่มีคนขับที่ต้องเตือน หรือสวิตช์ LINE ปิด)', !(r.sent && r.sent.notified));
 }
 async function m16rSave(b) {
   const f = M16F;
@@ -1805,6 +1819,8 @@ $('main').addEventListener('click', (e) => {
   if (c('#aAdd')) { const vid = $('aAddV').value; if (!vid) { toast('เลือกรถก่อน', true); return; } audAct({ action: 'addAudit', vehicleId: +vid, week: AUD.plan.week }, () => '＋ เพิ่มเข้าแผนแล้ว'); return; }
   if (c('[data-askip]')) { const why = prompt('เหตุผลที่ข้ามคันนี้ (เช่น รถเข้าซ่อม / คนขับลา)'); if (!why || !why.trim()) return; audAct({ action: 'skipAudit', auditId: c('[data-askip]').dataset.askip, reason: why.trim() }, () => 'ข้ามแล้ว'); return; }
   if (c('#m16rBtn')) { m16rOpen(); return; }
+  if (c('[data-m16sg]')) { M16G = c('[data-m16sg]').dataset.m16sg; m16rOpen(true, true); return; }
+  if (c('#m16Send')) { m16rSend(c('#m16Send')); return; }
   if (c('[data-m16m]')) { M16F.mode = c('[data-m16m]').dataset.m16m; m16rDraw(); return; }
   if (c('[data-m16g]')) { const g = c('[data-m16g]').dataset.m16g, i = M16F.groups.indexOf(g); if (i >= 0) { if (M16F.groups.length > 1) M16F.groups.splice(i, 1); } else M16F.groups.push(g); m16rDraw(); return; }
   if (c('#m16Save')) { m16rSave(c('#m16Save')); return; }
