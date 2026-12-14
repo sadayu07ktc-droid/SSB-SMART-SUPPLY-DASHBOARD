@@ -687,8 +687,27 @@ function openAdj(checkId) {
   };
   $('dim').classList.add('open'); $('drw').classList.add('open'); setTimeout(() => $('adPin').focus(), 200);
 }
-function printFm16() {
-  const d = AF.sh, v = d.vehicle, by = {}, m = d.monthly, a = d.audit; d.rows.forEach((r) => (by[r.item_code] = r));
+function printFm16() { fm16Open(null, fm16Doc([fm16Page(AF.sh)], 'FM-TR-16 ' + AF.sh.vehicle.plate + ' ' + AF.sh.month)); }
+// เปิดหน้าต่างพิมพ์ · w = หน้าต่างที่เปิดไว้ก่อนแล้ว (กันบล็อก popup ตอนต้องรอโหลดข้อมูล)
+function fm16Open(w, html) {
+  w = w || window.open('', '_blank'); if (!w) { toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ — อนุญาต popup แล้วกดอีกครั้ง', true); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+// ห่อหลายหน้า: คันละ 1 หน้า A4 · แต่ละหน้าล้น = ย่อเฉพาะหน้านั้น (zoom) แล้วสั่งพิมพ์
+function fm16Doc(pages, title) {
+  return '<!doctype html><html lang="th"><head><meta charset="utf-8"><title>' + esc(title) + '</title>' +
+    // พอดี A4 หน้าเดียว: กว้างคงที่ 194 มม. · คอลัมน์ตายตัว (colgroup) · แถวสูงคงที่ ไม่ตัดบรรทัด (ยาวเกิน = …) · ยังล้น = ย่อทั้งหน้า (zoom) ก่อนสั่งพิมพ์
+    '<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet"><style>@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}html,body{margin:0;background:#fff}' +
+    '.pg{width:194mm;font:12px/1.2 Sarabun,"Noto Sans Thai",sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact;break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}' +
+    '@media screen{body{background:#e9ecea;padding:10px}.pg{background:#fff;margin:0 auto 12px;padding:4mm;box-shadow:0 2px 8px rgba(0,0,0,.15)}}' +
+    'table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{border:1px solid #000;padding:0 5px;height:5.7mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}' +
+    'th{font-weight:700;text-align:center;height:6.2mm}.c{text-align:center}.ttl{text-align:center;font-weight:700;font-size:15px;height:8mm}.na td{color:#777}.hd td{height:6.4mm}' +
+    '.bx{display:inline-block;width:30px;height:16px;border:1.5px solid #000;border-radius:4px;vertical-align:middle;text-align:center;line-height:13px;margin:0 10px 0 5px}.ft{display:flex;justify-content:space-between;margin-top:4px;font-size:11px}</style></head><body>' +
+    pages.join('') +
+    '<script>document.fonts.ready.then(function(){var max=279*96/25.4;document.querySelectorAll(".pg").forEach(function(p){var h=p.scrollHeight;if(h>max)p.style.zoom=(max/h).toFixed(3)});setTimeout(function(){window.print()},400)})<\/script></body></html>';
+}
+function fm16Page(d) {
+  const v = d.vehicle, by = {}, m = d.monthly, a = d.audit; d.rows.forEach((r) => (by[r.item_code] = r));
   const ck = (g) => '<span class="bx">' + (v.job_group === g ? '✓' : '') + '</span>';
   const cell = (x) => !x ? '' : (x.qty_found != null ? x.qty_found : '');
   const ver = (r) => { if (!r.audit) return ''; const au = r.audit, dr = r.driver;
@@ -700,14 +719,7 @@ function printFm16() {
     if (!r) return '<tr class="na"><td class="c">' + f.no + '</td><td>' + esc(f.name) + '</td><td class="c">-</td><td class="c">-</td><td></td><td></td></tr>';
     const dr = r.driver, sym = dr && dr.condition && dr.condition !== 'ปกติ' ? dr.condition + (dr.note ? ': ' + dr.note : '') : (dr && dr.note) || '';
     return '<tr><td class="c">' + f.no + '</td><td>' + esc(f.name) + '</td><td class="c">' + cell(dr) + '</td><td class="c">' + esc(r.unit) + '</td><td>' + esc(sym) + '</td><td>' + esc(ver(r)) + '</td></tr>'; }).join('');
-  const html = '<!doctype html><html lang="th"><head><meta charset="utf-8"><title>FM-TR-16 ' + esc(v.plate) + ' ' + d.month + '</title>' +
-    // พอดี A4 หน้าเดียว: กว้างคงที่ 194 มม. · คอลัมน์ตายตัว (colgroup) · แถวสูงคงที่ ไม่ตัดบรรทัด (ยาวเกิน = …) · ยังล้น = ย่อทั้งหน้า (zoom) ก่อนสั่งพิมพ์
-    '<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet"><style>@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}html,body{margin:0;background:#fff}' +
-    '#pg{width:194mm;font:12px/1.2 Sarabun,"Noto Sans Thai",sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-    'table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{border:1px solid #000;padding:0 5px;height:5.7mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}' +
-    'th{font-weight:700;text-align:center;height:6.2mm}.c{text-align:center}.ttl{text-align:center;font-weight:700;font-size:15px;height:8mm}.na td{color:#777}.hd td{height:6.4mm}' +
-    '.bx{display:inline-block;width:30px;height:16px;border:1.5px solid #000;border-radius:4px;vertical-align:middle;text-align:center;line-height:13px;margin:0 10px 0 5px}.ft{display:flex;justify-content:space-between;margin-top:4px;font-size:11px}</style></head><body><div id="pg">' +
-    '<table><colgroup><col style="width:7%"><col style="width:31%"><col style="width:9%"><col style="width:8%"><col style="width:25%"><col style="width:20%"></colgroup>' +
+  return '<div class="pg"><table><colgroup><col style="width:7%"><col style="width:31%"><col style="width:9%"><col style="width:8%"><col style="width:25%"><col style="width:20%"></colgroup>' +
     '<tr><td colspan="6" class="ttl">ตรวจเช็คอุปกรณ์ติดรถ</td></tr>' +
     '<tr class="hd"><td colspan="2"><b>ประจำเดือน</b></td><td colspan="4"><b>' + mFull(d.month) + '</b></td></tr>' +
     '<tr class="hd"><td colspan="2"><b>ประเภทขนส่ง</b></td><td colspan="4">ขนส่งPK.' + ck('Packing') + 'ขนส่งBULK' + ck('Bulk') + 'ขนส่งฝ่ายไร่' + ck('ไร่') + '</td></tr>' +
@@ -716,10 +728,7 @@ function printFm16() {
     '<tr><th>ตัวเลข</th><th>หน่วย</th><th>แจ้งอาการถ้าชำรุดเสียหาย</th></tr>' + rows +
     '<tr><td colspan="2" rowspan="2" class="c"><b>*** ตรวจเช็ค เดือนละ 1 ครั้ง ***</b></td><td colspan="2">ลงชื่อผู้ตรวจ</td><td colspan="2">' + esc(m ? m.by + ' · ' + dTxt(m.date) : '') + '</td></tr>' +
     '<tr><td colspan="2">ลงชื่อผู้ทวนสอบ</td><td colspan="2">' + esc(a ? a.by + ' · ' + dTxt(a.date) : '') + '</td></tr></table>' +
-    '<div class="ft"><span>พิมพ์จากระบบ SSB ' + dTxt(bkk()) + '</span><span>FM-TR-16 ประกาศใช้ 5 ม.ค. 67</span></div></div>' +
-    '<script>document.fonts.ready.then(function(){var p=document.getElementById("pg"),h=p.scrollHeight,max=279*96/25.4;if(h>max)p.style.zoom=(max/h).toFixed(3);setTimeout(function(){window.print()},300)})<\/script></body></html>';
-  const w = window.open('', '_blank'); if (!w) { toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ — อนุญาต popup แล้วกดอีกครั้ง', true); return; }
-  w.document.open(); w.document.write(html); w.document.close();
+    '<div class="ft"><span>พิมพ์จากระบบ SSB ' + dTxt(bkk()) + '</span><span>FM-TR-16 ประกาศใช้ 5 ม.ค. 67</span></div></div>';
 }
 async function audAct(params, msg) {
   let r; try { r = await api(params, true); } catch (e) { r = { error: 'เน็ตมีปัญหา' }; }
@@ -742,6 +751,7 @@ const RIC = {   // ไอคอนลายเส้น (stroke = currentColor)
   swap: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
   search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/><path d="M9 11l1.5 1.5L13.5 9"/>',
   grid: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/>',
+  doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 11h6M9 14h6M9 17h4"/>',
   report: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 17v-3M12 17v-6M15 17v-4"/>',
 };
 const rIco = (k, sz, sw) => '<svg width="' + (sz || 18) + '" height="' + (sz || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.9) + '" stroke-linecap="round" stroke-linejoin="round">' + RIC[k] + '</svg>';
@@ -750,15 +760,16 @@ const RKINDS = [
   { k: 'hold', ic: 'truck', clr: '#1d4ed8', t: 'อุปกรณ์ที่ถือ รายคัน', d: 'ของคันที่เปิดอยู่ · ขาด-เกิน · เลขเครื่อง · อายุใช้งาน', veh: true },
   { k: 'mv', ic: 'swap', clr: '#B45309', t: 'ประวัติเบิก-คืน รายคัน', d: 'ของคันที่เปิดอยู่ · ล่าสุดก่อน', veh: true },
   { k: 'all', ic: 'grid', clr: '#6D28D9', t: 'รถทั้งหมด: ที่เบิกมี + ที่ต้องเช็ค', d: 'ทุกคัน · ต้องมี/ถือ/ขาด · ข้อเช็ครายวัน + FM-TR-16 · Excel แก้แล้วอัปโหลดกลับได้', grp: true },
-  { k: 'fm16', ic: 'search', clr: '#B91C1C', t: 'FM-TR-16 รายเดือน + สุ่มตรวจ', d: 'คนขับส่งรายเดือนหรือยัง · ผลสุ่มตรวจตรง/ไม่ตรง', grp: true, month: true },
+  { k: 'fm16', ic: 'search', clr: '#B91C1C', t: 'FM-TR-16 รายเดือน + สุ่มตรวจ (สรุป)', d: 'คนขับส่งรายเดือนหรือยัง · ผลสุ่มตรวจตรง/ไม่ตรง', grp: true, month: true },
+  { k: 'fm16doc', ic: 'doc', clr: '#0F2A1E', t: 'ใบ FM-TR-16 (เอกสารควบคุม)', d: 'แบบฟอร์มตามกระดาษ คันละ 1 หน้า A4 · ตัวเลข/อาการที่คนขับกรอก + ผู้ทวนสอบ · ลงชื่อ', grp: true, month: true, doc: true },
 ];
-let RS = { kind: '', grp: '', month: '' };
+let RS = { kind: '', grp: '', month: '', fsent: false };
 const ymAdd = (ym, n) => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 const mShort = (ym) => TH_MS[+ym.slice(5, 7) - 1] + ' ' + String(+ym.slice(0, 4) + 543).slice(2);
 function openReport() {
   const def = VIEW === 'veh' && VTAB === 'set' ? 'all' : VIEW === 'sum' ? 'sum' : VIEW === 'aud' ? 'fm16' : V ? 'hold' : 'sum';
-  RS = { kind: RS.kind && (RS.kind !== 'hold' && RS.kind !== 'mv' || V) ? RS.kind : def, grp: GRP, month: bkk().slice(0, 7) };
-  if (VIEW !== 'veh' || !V) { if (RS.kind === 'hold' || RS.kind === 'mv') RS.kind = def; } else if (RS.kind === 'sum' || RS.kind === 'fm16') RS.kind = def;
+  RS = { kind: RS.kind && (RS.kind !== 'hold' && RS.kind !== 'mv' || V) ? RS.kind : def, grp: GRP, month: bkk().slice(0, 7), fsent: !!RS.fsent };
+  if (VIEW !== 'veh' || !V) { if (RS.kind === 'hold' || RS.kind === 'mv') RS.kind = def; } else if (RS.kind === 'sum' || RS.kind === 'fm16' || RS.kind === 'fm16doc') RS.kind = def;
   drawReport(); $('rpm').classList.add('open');
 }
 function drawReport() {
@@ -767,14 +778,16 @@ function drawReport() {
   const months = [0, -1, -2, -3, -4, -5].map((n) => ymAdd(bkk().slice(0, 7), n));
   const scope = K.veh ? '<div class="rps">🚚 รถที่เปิดอยู่: <b>' + esc(vTxt) + '</b></div>'
     : (ME && ME.groups.length > 1 ? '<div class="rpr"><span>กลุ่ม</span><div>' + ['', ...ME.groups].map((g) => chip(RS.grp === g, 'data-rg="' + esc(g) + '"', g ? (GICON[g] || '') + ' ' + g : 'ทุกกลุ่ม')).join('') + '</div></div>' : '') +
-      (K.month ? '<div class="rpr"><span>เดือน</span><div>' + months.map((m) => chip(RS.month === m, 'data-rm="' + m + '"', mShort(m))).join('') + '</div></div>' : '');
+      (K.month ? '<div class="rpr"><span>เดือน</span><div>' + months.map((m) => chip(RS.month === m, 'data-rm="' + m + '"', mShort(m))).join('') + '</div></div>' : '') +
+      (K.doc ? '<div class="rpr"><span>รถ</span><div>' + chip(!RS.fsent, 'data-rfs="0"', 'ทุกคัน (ยังไม่ส่ง = ใบเปล่าให้กรอกมือ)') + chip(RS.fsent, 'data-rfs="1"', 'เฉพาะคันที่คนขับส่งแล้ว') + '</div></div>' : '');
   $('rpb').innerHTML = '<div class="rph"><span class="rpi">' + rIco('box', 22) + '</span><div><b>ออกรายงานอุปกรณ์ติดรถ</b><div class="note">' + esc(rScopeTxt()) + (RS.grp === GRP ? ' · ตรงกับตัวกรองบนจอ' : '') + '</div></div><button class="rpx" id="rpX" aria-label="ปิด">✕</button></div>' +
     '<div class="rpl">1 · เลือกรายงาน</div>' + RKINDS.map((x) => { const dis = x.veh && !V;
       return '<button class="rpk' + (x.k === RS.kind ? ' on' : '') + '" data-rk="' + x.k + '" style="--c:' + x.clr + '"' + (dis ? ' disabled title="เปิดรถคันใดคันหนึ่งในมุมรายคันก่อน"' : '') + '><span class="rki">' + rIco(x.ic, 20) + '</span><span class="rkt"><b>' + x.t + '</b><span>' + (dis ? 'เปิดรถในมุม 🚚 รายคันก่อน' : x.veh ? x.d.replace('คันที่เปิดอยู่', vTxt) : x.d) + '</span></span><i></i></button>'; }).join('') +
     '<div class="rpl">2 · เลือกขอบเขต</div>' + scope +
+    (K.doc ? '<div class="rpl">3 · ปริ้น</div><div class="rpf" style="grid-template-columns:1fr"><button data-rdoc="1"><span style="background:#e7f0ea;color:#1B4332">A4</span><b>🖨️ เปิดใบพร้อมปริ้น</b><small>คันละ 1 หน้า A4 แนวตั้ง · เลือกเครื่องพิมพ์ หรือ บันทึกเป็น PDF</small></button></div>' :
     '<div class="rpl">3 · เลือกรูปแบบไฟล์</div><div class="rpf">' +
     [['xlsx', 'XLS', '#1d6f42', '#e3f1e8', 'Excel', 'กรอง/เรียงต่อได้'], ['pdf', 'PDF', '#b91c1c', '#fdeaea', 'PDF', 'A4 พร้อมพิมพ์'], ['jpg', 'JPG', '#0f766e', '#e6f4f1', 'JPEG', 'ภาพเดียว ส่งไลน์']]
-      .map(([k, ic, c, bg, t, d]) => '<button data-rf="' + k + '"><span style="background:' + bg + ';color:' + c + '">' + ic + '</span><b>' + t + '</b><small>' + (RS.kind === 'all' && k === 'xlsx' ? 'แก้แล้วอัปโหลดกลับได้' : d) + '</small></button>').join('') + '</div>' +
+      .map(([k, ic, c, bg, t, d]) => '<button data-rf="' + k + '"><span style="background:' + bg + ';color:' + c + '">' + ic + '</span><b>' + t + '</b><small>' + (RS.kind === 'all' && k === 'xlsx' ? 'แก้แล้วอัปโหลดกลับได้' : d) + '</small></button>').join('') + '</div>') +
     (RS.kind === 'all' && canEdit() ? '<div class="xa-up"><span>แก้ไฟล์ Excel แล้ว?</span><button class="btn gh" id="xaUp2">⬆ อัปโหลดไฟล์ที่แก้แล้ว</button></div>' : '');
 }
 function rScopeTxt() {
@@ -853,6 +866,27 @@ const RST = { 'ขาด รอเบิก': ['#a32d2d', '#fceded'], 'ครบ
 const MVST = { 'เบิก': ['#127a2e', '#e7f5ee'], 'คืน': ['#185fa5', '#e6f1fb'], 'เปลี่ยน': ['#5f5e5a', '#efefef'], 'ชำรุด': ['#8a5a0b', '#fef0d9'], 'สูญหาย': ['#a32d2d', '#fceded'], 'ปรับยอด': ['#5f5e5a', '#efefef'] };
 const rMade = () => { const d = new Date(Date.now() + 7 * 3600000).toISOString(); return dTxt(d.slice(0, 10)) + ' ' + d.slice(11, 16) + ' น.'; };
 const rName = (spec, ext) => spec.file.replace(/[\\/:*?"<>|\s]+/g, '_') + '_' + bkk().replace(/-/g, '') + '.' + ext;
+async function fm16DocGo(b) {
+  const w = window.open('', '_blank');   // เปิดก่อนรอข้อมูล ไม่งั้นเบราว์เซอร์บล็อก popup
+  if (!w) { toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ — อนุญาต popup แล้วกดอีกครั้ง', true); return; }
+  w.document.write('<p style="font:16px sans-serif;padding:24px">กำลังเตรียมใบ FM-TR-16…</p>');
+  const h = b.innerHTML; b.disabled = true;
+  try {
+    const s = await api({ action: 'fm16Sheet', group: RS.grp, month: RS.month });
+    if (!s.ok) throw new Error(s.error || 'โหลดรายชื่อรถไม่ได้');
+    const vs = (s.vehicles || []).filter((v) => !RS.fsent || v.monthly).sort((x, y) => String(x.plate_head || x.plate).localeCompare(String(y.plate_head || y.plate)));
+    if (!vs.length) { w.close(); toast(RS.fsent ? 'เดือนนี้ยังไม่มีคันที่คนขับส่ง' : 'ไม่มีรถในกลุ่มนี้', true); return; }
+    const out = new Array(vs.length); let i = 0, done = 0;
+    const one = async () => { while (i < vs.length) { const k = i++;
+      const d = await api({ action: 'fm16Sheet', vehicleId: vs[k].id, month: RS.month });
+      if (!d.ok) throw new Error((vs[k].plate_head || vs[k].plate) + ': ' + (d.error || 'โหลดใบไม่ได้'));
+      out[k] = fm16Page(d); done++; b.innerHTML = '<span>…</span><b>กำลังเตรียม ' + done + ' / ' + vs.length + ' คัน</b><small>รอสักครู่</small>'; } };
+    await Promise.all([one(), one(), one(), one()]);
+    fm16Open(w, fm16Doc(out, 'FM-TR-16 ' + (RS.grp || 'ทุกกลุ่ม') + ' ' + RS.month));
+    $('rpm').classList.remove('open');
+  } catch (e) { try { w.close(); } catch (x) {} toast('เตรียมใบไม่สำเร็จ: ' + (e.message || e), true); }
+  finally { b.innerHTML = h; b.disabled = false; }
+}
 async function reportGo(kind, b) {
   const h = b.innerHTML; b.disabled = true; b.innerHTML = '<span>…</span><b>กำลังสร้าง</b><small>รอสักครู่</small>';
   try {
@@ -964,6 +998,8 @@ $('rpm').addEventListener('click', (e) => {
   if (c('[data-rg]')) { RS.grp = c('[data-rg]').dataset.rg; drawReport(); return; }
   if (c('[data-rm]')) { RS.month = c('[data-rm]').dataset.rm; drawReport(); return; }
   if (c('#xaUp2')) { $('rpm').classList.remove('open'); xaPick(); return; }
+  if (c('[data-rfs]')) { RS.fsent = c('[data-rfs]').dataset.rfs === '1'; drawReport(); return; }
+  if (c('[data-rdoc]')) { fm16DocGo(c('[data-rdoc]')); return; }
   if (c('[data-rf]')) reportGo(c('[data-rf]').dataset.rf, c('[data-rf]'));
 });
 
