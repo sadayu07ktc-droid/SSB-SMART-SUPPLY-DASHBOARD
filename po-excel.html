@@ -63,6 +63,7 @@
   .sumt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   .sumt tfoot td{font-weight:700}
   @media(max-width:640px){.qbar{padding:8px}.sumt{font-size:12.5px}.sumt th,.sumt td{padding:5px 4px}.sumt th.n{white-space:normal}}
+  .qbtn{display:flex;gap:8px;flex-wrap:wrap}.nd-w{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--warnbg);color:var(--warn);font-weight:600}.nd-ok{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--okbg);color:var(--primary)}
   .qact{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;width:100%;margin-top:8px}
   .qbar{display:block;margin-bottom:12px;padding:10px 12px;border-radius:12px;background:var(--okbg);border:1px solid var(--line);color:var(--txt);font-size:13.5px}
   .qbar[hidden]{display:none}
@@ -171,7 +172,7 @@ let POS=[], QUEUE=[], RUNNING=0, PID=0;
 function shell(){
   $('body').innerHTML=$('body').querySelector('.bar').outerHTML+`
   <div class="card">
-    <div class="qbar" id="qbar" hidden><div id="qtab"></div><div class="qact"><span id="qsum"></span><button class="btn" type="button" id="bAll2">⬇ Excel รวมทุก PO</button></div></div>
+    <div class="qbar" id="qbar" hidden><div id="qtab"></div><div class="qact"><span id="qsum"></span><span class="qbtn"><button class="btn ghost" type="button" id="bNew" title="ล้างใบ PO บนจอ แล้วเลือกไฟล์ชุดใหม่">📄 อัปโหลดเอกสารใหม่</button><button class="btn" type="button" id="bAll2">⬇ Excel รวมทุก PO</button></span></div></div>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="เลือกไฟล์ใบสั่งซื้อ PDF รูป หรือ Excel">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--primary)"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
       <b>ลากไฟล์ PO มาวางที่นี่ หรือกดเพื่อเลือกไฟล์</b>
@@ -189,7 +190,7 @@ function shell(){
   ['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('on');}));
   d.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
   document.addEventListener('dragover',e=>e.preventDefault()); document.addEventListener('drop',e=>{ if(!d.contains(e.target)){ e.preventDefault(); addFiles(e.dataTransfer.files); } });
-  $('bAll').onclick=()=>dlAll(); $('bAll2').onclick=()=>dlAll(); $('bClear').onclick=()=>{ if(confirm('ล้างใบ PO ทั้งหมดบนจอ? (ยังไม่ได้ดาวน์โหลดจะหายไป)')){ POS=[]; QUEUE=QUEUE.filter(BUSY); drawQ(); drawPos(); } };
+  $('bAll').onclick=()=>dlAll(); $('bAll2').onclick=()=>dlAll(); $('bNew').onclick=()=>newDocDlg(); $('bClear').onclick=()=>{ if(confirm('ล้างใบ PO ทั้งหมดบนจอ? (ยังไม่ได้ดาวน์โหลดจะหายไป)')){ POS=[]; QUEUE=QUEUE.filter(BUSY); drawQ(); drawPos(); } };
   drawPos();
 }
 function addFiles(list){
@@ -224,14 +225,16 @@ async function readOne(q){
   q.st='up'; q.t0=Date.now(); q.msg=''; drawQ();
   try{
     if(q.xls){ const wb=await xlsBook(q); if(!q.bcm) q.bcm=xlsBarcodes(wb);
+      if(q.dead) return;
       if(!q.asPo&&q.bcm.rows&&(QUEUE.some(x=>!x.xls&&x.st!=='bad')||POS.some(p=>p.src!=='xls'))){ q.bc=1; q.st='ok'; applyXlsBc(); drawPos(); drawQ(); return; } }
     const body=q.xls?{name:q.name,mime:'text/csv',b64:await xlsText(q)}:{name:q.name,mime:q.f.type||'',b64:await b64Of(q.f)};
     if(q.gem){ q.st='run'; q.tr=Date.now(); drawQ(); takeResult(q,await api(Object.assign({action:'xls_read'},body)),'Gemini'); }
-    else{ const j=await api(Object.assign({action:'xls_submit'},body)); q.jid=j.id; q.st='queue'; q.tq=Date.now(); q.off=!j.online; q.ahead=0; startPoll(); }
+    else{ const j=await api(Object.assign({action:'xls_submit'},body)); q.jid=j.id; if(q.dead){ cancelJob(q); return; } q.st='queue'; q.tq=Date.now(); q.off=!j.online; q.ahead=0; startPoll(); }
   }catch(e){ q.st='bad'; q.msg=String(e.message||e); }
   drawQ();
 }
 function takeResult(q,j,who){
+  if(q.dead) return;   /* กด "อัปโหลดเอกสารใหม่" ระหว่างอ่าน */
   if(!j.pos||!j.pos.length){ q.st='bad'; q.msg='ไม่พบใบสั่งซื้อในไฟล์'+(j.issues&&j.issues.length?' · '+j.issues.join(' · '):''); return; }
   j.pos.forEach(p=>{ p.uid=++PID; p.file=q.name; p.issues=j.issues||[]; p.quality=j.quality||''; p.src=q.xls?'xls':'pdf'; p.qid=q.id; applyVendor(p); POS.push(p); });
   applyXlsBc();
@@ -514,9 +517,29 @@ async function dl(list,btn){
     const fn=one?'PO_'+safe(one.buyer_short||one.buyer||'')+'_'+safe(one.po_no||thStamp())+'.xlsx':'PO_รวม_'+thStamp()+'_'+list.length+'ใบ.xlsx';
     const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([out],{type:'application/octet-stream'})); a.download=fn.replace(/_+/g,'_'); document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
-    toast('⬇ ดาวน์โหลด '+a.download);
+    toast('⬇ ดาวน์โหลด '+a.download); list.forEach(p=>p.dld=1);
   }catch(e){ toast(e.message||e,1); }
   finally{ if(btn){ btn.disabled=false; btn.innerHTML=old; } }
+}
+/* 15 ธ.ค. คุณน้อง: "อยากได้ปุ่มอัปโหลดเอกสารใหม่ กดแล้วขึ้น popup ยืนยันก่อน" → ล้างใบ PO + คิวบนจอ แล้วเปิดเลือกไฟล์ชุดใหม่
+   บอกจำนวนใบที่ยังไม่ได้ดาวน์โหลด Excel (p.dld ตั้งตอนดาวน์โหลดสำเร็จ) · ไฟล์ที่ยังรอคิว/กำลังอ่าน = ยกเลิกด้วย */
+function newDocDlg(){
+  const n=POS.length, nd=POS.filter(p=>!p.dld).length, busy=QUEUE.filter(BUSY).length;
+  const m=modal('<div class="hd"><b>📄 อัปโหลดเอกสารใหม่?</b><button class="x" type="button" data-x aria-label="ปิด">×</button></div>'
+    +'<div class="bd">ใบ PO บนจอตอนนี้ <b>'+n+' ใบ</b>'+(busy?' และไฟล์ที่ยังอ่านอยู่ <b>'+busy+' ไฟล์</b>':'')+' จะถูกล้างออกทั้งหมด แล้วเปิดหน้าเลือกไฟล์ชุดใหม่'
+    +(nd?'<div class="nd-w">⚠️ ยังไม่ได้ดาวน์โหลด Excel '+nd+' ใบ · ล้างแล้วกู้คืนไม่ได้ ต้องอัปโหลดอ่านใหม่</div>':n?'<div class="nd-ok">✓ ดาวน์โหลด Excel ครบทุกใบแล้ว</div>':'')
+    +(busy?'<div class="nd-w">⏳ ไฟล์ที่ยังรอคิว/กำลังอ่าน จะถูกยกเลิก</div>':'')+'</div>'
+    +'<div class="ft"><button class="btn ghost" type="button" data-x>ยกเลิก</button>'
+    +(nd?'<button class="btn ghost" type="button" data-dl>⬇ ดาวน์โหลด Excel ก่อน</button>':'')
+    +'<button class="btn" type="button" data-go>ล้างแล้วเลือกไฟล์ใหม่</button></div>');
+  m.querySelector('.sheet').style.maxWidth='480px';
+  const d=m.querySelector('[data-dl]'); if(d) d.onclick=()=>{ m.close(); dlAll(); };
+  m.querySelector('[data-go]').onclick=()=>{
+    QUEUE.forEach(q=>{ q.dead=1; if(q.st==='queue'||q.st==='run') cancelJob(q); });
+    clearTimeout(POLL); POLL=0; POS=[]; QUEUE=[]; drawQ(); drawPos(); m.close();
+    window.scrollTo({top:0,behavior:'smooth'}); $('fin').click();
+  };
+  m.querySelector('[data-go]').focus();
 }
 function dlAll(){
   if(!POS.length) return toast('ยังไม่มีใบ PO',1);
