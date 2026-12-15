@@ -313,6 +313,7 @@ function mergeXml(){
       if(it.price!=null&&it.qty!=null&&it.amount!=null){ const ex=Math.round(it.price*it.qty*100)/100; if(ex&&Math.abs(it.amount-ex*1.07)<=Math.max(1,ex*0.0005)) it.amount=ex; }
       ['pid','pn','pc','p711','pu','pm'].forEach(k=>{ if(!it[k]&&q[k]) it[k]=q[k]; });
       if(!it.name&&q.name) it.name=q.name;
+      if(!it.unit&&q.unit) it.unit=q.unit; if(it.pack==null&&q.pack!=null) it.pack=q.pack;   /* 15 ธ.ค. คุณน้อง: ยึดตาม PO · XML GO Wholesale ไม่มีหน่วย → เอาหน่วยที่พิมพ์ใน PDF (PK/CAS/PCS) */
     });
     ['subtotal','vat','total'].forEach(k=>{ if(x[k]==null&&p[k]!=null) x[k]=p[k]; });
     x.pdf=p.file; x.bph=0; if(!x.vman) applyVendor(x); POS=POS.filter(z=>z!==p);
