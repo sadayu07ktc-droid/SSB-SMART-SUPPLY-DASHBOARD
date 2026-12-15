@@ -70,7 +70,7 @@
   .qi .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .st{font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap}
   .st.wait{background:var(--card);color:var(--txt2);border:1px solid var(--line)}
-  .st.run,.st.up{background:#e6f1fb;color:#185fa5}.st.queue{background:var(--warnbg);color:var(--warn)}.st.ok{background:var(--okbg);color:var(--primary)}.st.bad{background:var(--dangerbg);color:var(--danger)}
+  .st.run,.st.up{background:#e6f1fb;color:#185fa5}.st.queue{background:var(--warnbg);color:var(--warn)}.st.ok{background:var(--okbg);color:var(--primary)}td.bcf input{background:var(--okbg)}.st.bad{background:var(--dangerbg);color:var(--danger)}
   @media(prefers-color-scheme:dark){.st.run,.st.up{background:#18304a;color:#8cc4ff}}
   .spin{width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:sp .8s linear infinite;vertical-align:-2px}
   @keyframes sp{to{transform:rotate(360deg)}}
@@ -122,6 +122,8 @@
 const LIFF_ID='2010274217-Ot7vGhri';
 const EDGE='https://abihhdjcrbvwlkzwvjio.supabase.co/functions/v1/pk-po';
 const XLSX_LIB='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';
+/* 15 ธ.ค. TFF.XLS (Excel รุ่นเก่า ภาษาไทย codepage 874) พัง "reading 'utils'" → ต้องโหลดตาราง codepage ก่อนตัว xlsx (ตัว xlsx อ่าน cptable ตอนเริ่มเท่านั้น) */
+const CPEXCEL_LIB='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/cpexcel.js';
 const MAX_MB=12;
 let MY_UID='';
 const $=id=>document.getElementById(id);
@@ -173,7 +175,7 @@ function shell(){
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="เลือกไฟล์ใบสั่งซื้อ PDF รูป หรือ Excel">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--primary)"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
       <b>ลากไฟล์ PO มาวางที่นี่ หรือกดเพื่อเลือกไฟล์</b>
-      <small>PDF / รูป / Excel ของห้าง · ได้ทีละหลายไฟล์ · ไฟล์ละไม่เกิน ${MAX_MB} MB · ไฟล์เดียวมีหลายใบ PO ได้ · Claude ที่เครื่องในออฟฟิศอ่านให้ ไฟล์ละประมาณ 20–60 วิ · ลบไฟล์ทันทีหลังอ่าน</small>
+      <small>PDF / รูป / Excel ของห้าง · ได้ทีละหลายไฟล์ · ไฟล์ละไม่เกิน ${MAX_MB} MB · ไฟล์เดียวมีหลายใบ PO ได้ · ห้างที่บาร์โค้ดอยู่ใน Excel (ไทยฟู้ดส์) ลาก PDF + Excel มาพร้อมกัน ระบบเติมบาร์โค้ดให้ · Claude ที่เครื่องในออฟฟิศอ่านให้ ไฟล์ละประมาณ 20–60 วิ · ลบไฟล์ทันทีหลังอ่าน</small>
     </div>
     <input type="file" id="fin" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.xlsx,.xlsm,.xls,.csv" multiple hidden>
     <div class="q" id="q"></div>
@@ -206,9 +208,9 @@ function pump(){
 }
 const b64Of=f=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).replace(/^data:[^,]*,/,'')); r.onerror=()=>rej(new Error('อ่านไฟล์ไม่ได้')); r.readAsDataURL(f); });
 /* ห้างที่ส่ง PO เป็น Excel: อ่านในเครื่อง → CSV ทุกชีต (### ชื่อชีต) → ส่งเป็นข้อความให้ตัวอ่านตัวเดียวกับ PDF */
-async function xlsText(f){
-  await loadXlsx();
-  const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+async function xlsBook(q){ if(!q.wb){ await loadXlsx(); q.wb=XLSX.read(await q.f.arrayBuffer(),{type:'array',cellDates:true}); } return q.wb; }
+async function xlsText(q){
+  const wb=await xlsBook(q);
   const txt=wb.SheetNames.map(n=>'### '+n+'\n'+XLSX.utils.sheet_to_csv(wb.Sheets[n],{blankrows:false,dateNF:'yyyy-mm-dd'}).replace(/,+$/gm,'')).filter(t=>/\n\S/.test(t)).join('\n\n');
   const u8=new TextEncoder().encode(txt);
   if(!u8.length) throw new Error('ไฟล์ Excel ว่าง');
@@ -221,7 +223,9 @@ const BUSY=q=>q.st==='wait'||q.st==='up'||q.st==='queue'||q.st==='run';
 async function readOne(q){
   q.st='up'; q.t0=Date.now(); q.msg=''; drawQ();
   try{
-    const body=q.xls?{name:q.name,mime:'text/csv',b64:await xlsText(q.f)}:{name:q.name,mime:q.f.type||'',b64:await b64Of(q.f)};
+    if(q.xls){ const wb=await xlsBook(q); if(!q.bcm) q.bcm=xlsBarcodes(wb);
+      if(!q.asPo&&q.bcm.rows&&(QUEUE.some(x=>!x.xls&&x.st!=='bad')||POS.some(p=>p.src!=='xls'))){ q.bc=1; q.st='ok'; applyXlsBc(); drawPos(); drawQ(); return; } }
+    const body=q.xls?{name:q.name,mime:'text/csv',b64:await xlsText(q)}:{name:q.name,mime:q.f.type||'',b64:await b64Of(q.f)};
     if(q.gem){ q.st='run'; q.tr=Date.now(); drawQ(); takeResult(q,await api(Object.assign({action:'xls_read'},body)),'Gemini'); }
     else{ const j=await api(Object.assign({action:'xls_submit'},body)); q.jid=j.id; q.st='queue'; q.tq=Date.now(); q.off=!j.online; q.ahead=0; startPoll(); }
   }catch(e){ q.st='bad'; q.msg=String(e.message||e); }
@@ -230,6 +234,7 @@ async function readOne(q){
 function takeResult(q,j,who){
   if(!j.pos||!j.pos.length){ q.st='bad'; q.msg='ไม่พบใบสั่งซื้อในไฟล์'+(j.issues&&j.issues.length?' · '+j.issues.join(' · '):''); return; }
   j.pos.forEach(p=>{ p.uid=++PID; p.file=q.name; p.issues=j.issues||[]; p.quality=j.quality||''; p.src=q.xls?'xls':'pdf'; p.qid=q.id; applyVendor(p); POS.push(p); });
+  applyXlsBc();
   q.st='ok'; q.msg=j.pos.length+' ใบ · '+j.pos.reduce((s,p)=>s+p.items.length,0)+' รายการ · '+who+' '+Math.round((j.ms||0)/1000)+' วิ';
   drawPos();
 }
@@ -254,6 +259,8 @@ async function pollJobs(){
 function cancelJob(q){ if(q.jid&&!q.gem) api({action:'xls_cancel',id:q.jid}).catch(()=>{}); q.jid=0; }
 function qMsg(q){
   const sec=t=>Math.max(0,Math.round((Date.now()-t)/1000))+' วิ';
+  if(q.bc){ const it=POS.filter(p=>p.src!=='xls').flatMap(p=>p.items), f=it.filter(x=>x.bcsrc==='xls').length, miss=it.filter(x=>!bcDigits(x.barcode)).length;
+    return 'ไฟล์คู่ของ PDF · บาร์โค้ดใน Excel '+q.bcm.rows+' แถว · เติมให้ PDF แล้ว '+f+' รายการ'+(miss?' · ยังไม่มีบาร์โค้ด '+miss+' รายการ':''); }
   if(q.st==='up') return 'กำลังส่งไฟล์…';
   if(q.st==='run') return (q.gem?'Gemini':'Claude')+' กำลังอ่าน · '+sec(q.tr||q.t0)+(q.prev?' · ลองใหม่ (ครั้งก่อน: '+q.prev+')':'');
   if(q.st==='queue') return q.off?'⚠️ เครื่องอ่าน PO ในออฟฟิศปิดอยู่ · จะอ่านเมื่อเปิดเครื่อง':q.ahead?'รอ '+q.ahead+' ไฟล์ก่อนหน้า':'รอเครื่องในออฟฟิศรับงาน · '+sec(q.tq);
@@ -263,15 +270,19 @@ window.addEventListener('beforeunload',e=>{ if(QUEUE.some(BUSY)){ e.preventDefau
 function drawQ(){
   const ST={wait:['wait','รอส่ง'],up:['up','<span class="spin"></span> ส่งไฟล์'],queue:['queue','⏳ รอคิว'],run:['run','<span class="spin"></span> กำลังอ่าน'],ok:['ok','✓ อ่านแล้ว'],bad:['bad','✕ ไม่สำเร็จ']};
   const canRe=q=>q.st==='bad'&&q.f&&!/ไม่ใช่|ใหญ่เกิน/.test(q.msg), canGem=q=>canRe(q)||(q.st==='queue'&&(q.off||Date.now()-q.tq>180000));
-  $('q').innerHTML=QUEUE.slice().reverse().map(q=>'<div class="qi"><span class="st '+ST[q.st][0]+'">'+ST[q.st][1]+'</span><span class="nm" title="'+esc(q.name)+'">📄 '+esc(q.name)+'</span><span class="sub">'+esc(qMsg(q))+'</span>'
+  $('q').innerHTML=QUEUE.slice().reverse().map(q=>'<div class="qi"><span class="st '+ST[q.st][0]+'">'+(q.bc?'🔗 บาร์โค้ด':ST[q.st][1])+'</span><span class="nm" title="'+esc(q.name)+'">📄 '+esc(q.name)+'</span><span class="sub">'+esc(qMsg(q))+'</span>'
     +(canRe(q)?'<button class="btn ghost sm" type="button" data-retry="'+q.id+'">ลองใหม่</button>':'')
     +(canGem(q)?'<button class="btn ghost sm" type="button" data-gem="'+q.id+'" title="อ่านทันทีด้วย Gemini API (คิดเงินตามไฟล์)">อ่านด้วย Gemini แทน</button>':'')
+    +(q.bc?'<button class="btn ghost sm" type="button" data-aspo="'+q.id+'" title="ไม่ใช่ไฟล์คู่ · ให้อ่าน Excel นี้เป็นใบ PO">อ่านเป็น PO แทน</button>'
+      :q.xls&&q.st==='ok'&&q.bcm&&q.bcm.rows&&POS.some(p=>p.src!=='xls')?'<button class="btn ghost sm" type="button" data-asbc="'+q.id+'" title="Excel นี้เป็นไฟล์คู่ของ PDF · เอาใบ PO จาก Excel ออก แล้วใช้เติมบาร์โค้ดให้ PDF">ใช้เป็นไฟล์บาร์โค้ด</button>':'')
     +(q.st!=='run'&&q.st!=='up'?'<button class="x" type="button" title="เอาออกจากรายการ" aria-label="เอาออก" data-qx="'+q.id+'">×</button>':'')+'</div>').join('');
   const qOf=b=>QUEUE.find(x=>x.id==b.dataset.retry||x.id==b.dataset.gem);
   $('q').querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{ const q=qOf(b); cancelJob(q); q.gem=0; q.tr=0; q.prev=''; q.st='wait'; q.msg=''; drawQ(); pump(); });
   $('q').querySelectorAll('[data-gem]').forEach(b=>b.onclick=()=>{ if(!confirm('อ่านไฟล์นี้ด้วย Gemini แทน?\n(ได้ผลทันที แต่คิดค่าใช้จ่าย API ตามไฟล์ · ปกติให้ Claude ที่เครื่องในออฟฟิศอ่าน ไม่มีค่าใช้จ่ายเพิ่ม)')) return;
     const q=qOf(b); cancelJob(q); q.gem=1; q.tr=0; q.prev=''; q.st='wait'; q.msg=''; drawQ(); pump(); });
-  $('q').querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>{ const q=QUEUE.find(x=>x.id==b.dataset.qx); if(q&&q.st==='queue') cancelJob(q); QUEUE=QUEUE.filter(x=>x.id!=b.dataset.qx); drawQ(); });
+  $('q').querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>{ const q=QUEUE.find(x=>x.id==b.dataset.qx); if(q&&q.st==='queue') cancelJob(q); QUEUE=QUEUE.filter(x=>x.id!=b.dataset.qx); if(q&&q.bc){ applyXlsBc(); drawPos(); } drawQ(); });
+  $('q').querySelectorAll('[data-aspo]').forEach(b=>b.onclick=()=>{ const q=QUEUE.find(x=>x.id==b.dataset.aspo); q.bc=0; q.asPo=1; q.st='wait'; q.msg=''; applyXlsBc(); drawPos(); drawQ(); pump(); });
+  $('q').querySelectorAll('[data-asbc]').forEach(b=>b.onclick=()=>{ const q=QUEUE.find(x=>x.id==b.dataset.asbc); POS=POS.filter(p=>p.qid!==q.id); q.bc=1; q.asPo=0; applyXlsBc(); drawPos(); drawQ(); });
   drawBar();
 }
 /* ===== ฐาน Vendor (คุณน้อง 14 ธ.ค.: "ผู้จำหน่าย คือ ซีเจ ไม่ใช่รหัสพืช ดังนั้นต้องมีปุ่มตั้งค่า ฐาน Vendor")
@@ -354,7 +365,45 @@ function bcOk(v){
   let t=0; for(let i=d.length-2,k=3;i>=0;i--,k=4-k) t+=(+d[i])*k;
   return (10-t%10)%10===+d[d.length-1];
 }
-function bcState(it){ const d=bcDigits(it.barcode); return !d?'none':!bcOk(d)?'bad':(it.pid&&it.pm!=='บาร์โค้ด')?'nodb':'ok'; }
+function bcState(it){ const d=bcDigits(it.barcode); return !d?'none':!bcOk(d)?'bad':(it.pid&&it.pm!=='บาร์โค้ด'&&!(it.bcsrc==='xls'&&it.barcode===it.bcx))?'nodb':'ok'; }
+/* 15 ธ.ค. คุณน้อง: PO ไทยฟู้ดส์ต้องอัปโหลด PDF + Excel คู่กัน · PDF ไม่มีบาร์โค้ด บาร์โค้ดอยู่ใน Excel
+   → Excel ที่อัปโหลดพร้อม PDF = "ไฟล์บาร์โค้ด" อ่านในเครื่อง ไม่ส่งไปอ่านเป็น PO (กัน PO ซ้ำ)
+   ทุกแถวที่มีบาร์โค้ด (คอลัมน์หัว Barcode/บาร์โค้ด/EAN · หรือเลข 12–14 หลักที่เลขตรวจผ่าน) → จับรหัสในแถวเดียวกัน (รหัสห้าง 2100002245 ฯลฯ) และชื่อสินค้า
+   → เติมบาร์โค้ดให้รายการใน PDF ที่ "รหัสห้าง" ตรง (ไม่งั้นชื่อตรงเป๊ะ) · เติมเฉพาะช่องว่าง/เลขตรวจไม่ผ่าน · พิมพ์ทับเอง = ใช้ค่าที่พิมพ์ */
+const ckey=s=>String(s==null?'':s).replace(/[^0-9A-Za-z]/g,'').replace(/^0+/,'').toUpperCase();
+const nkey=s=>String(s||'').toLowerCase().replace(/[\s.,\-()\/*×]+/g,'');
+const cellTxt=v=>typeof v==='number'?(Number.isInteger(v)||Math.abs(v)>=1e7?String(Math.round(v)):String(v)):v instanceof Date?'':String(v==null?'':v).trim();
+function xlsBarcodes(wb){
+  const code=new Map(), name=new Map(), put=(m,k,v)=>m.set(k,m.has(k)&&m.get(k)!==v?'!':v);   /* '!' = รหัสเดียวมีหลายบาร์โค้ด ไม่ใช้ */
+  let rows=0;
+  wb.SheetNames.forEach(n=>{
+    let bcol=-1;
+    XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,blankrows:false,defval:''}).forEach(r=>{
+      const cs=r.map(cellTxt), h=cs.findIndex(c=>/bar\s*code|บาร์โค[้๊]ด|\bean\b|\bupc\b|gtin/i.test(c)&&!/^\d+$/.test(c));
+      if(h>=0){ bcol=h; return; }
+      const bi=bcol>=0&&/^(\d{8}|\d{12,14})$/.test(cs[bcol]||'')?bcol:cs.findIndex(c=>/^\d{12,14}$/.test(c)&&bcOk(c));
+      if(bi<0) return;
+      const bc=cs[bi]; rows++;
+      cs.forEach((c,j)=>{ if(j===bi||!c||/^\d+\.\d+$/.test(c)) return; const k=ckey(c); if(k.length>=5&&k.length<=20&&/\d/.test(k)) put(code,k,bc); });
+      const nm=cs.filter((c,j)=>j!==bi&&/[ก-๙a-z]{3}/i.test(c)).sort((a,b)=>b.length-a.length)[0], nk=nkey(nm);
+      if(nk.length>=6) put(name,nk,bc);
+    });
+  });
+  return {code,name,rows};
+}
+function bcFromXls(it){
+  const src=QUEUE.filter(q=>q.bc&&q.bcm), k=ckey(it.item_code), nk=nkey(it.name);
+  for(const q of src){ const v=k.length>=5&&q.bcm.code.get(k); if(v&&v!=='!') return v; }
+  if(nk.length>=6) for(const q of src){ const v=q.bcm.name.get(nk); if(v&&v!=='!') return v; }
+  return '';
+}
+function applyXlsBc(){
+  POS.forEach(p=>{ if(p.src==='xls') return; p.items.forEach(it=>{
+    if(it.bcsrc==='xls'){ if(it.barcode===it.bcx) it.barcode=it.bc0||''; delete it.bcsrc; delete it.bcx; }   /* ล้างค่าที่เคยเติม แล้วเติมใหม่ตามไฟล์คู่ที่เหลือ */
+    const d=bcDigits(it.barcode); if(d&&bcOk(d)) return;
+    const v=bcFromXls(it); if(v){ it.bc0=it.barcode||''; it.barcode=v; it.bcx=v; it.bcsrc='xls'; }
+  }); });
+}
 function checks(p){
   const w=[], bad=new Set();
   p.items.forEach((it,i)=>{ if(it.qty!=null&&it.price!=null&&it.amount!=null){ const c=r2(it.qty*it.price-(+it.disc||0)); if(Math.abs(c-it.amount)>Math.max(1,it.amount*0.002)) bad.add(i); } });
@@ -364,7 +413,7 @@ function checks(p){
   const near=x=>x!=null&&Math.abs(sum-x)<=1, ref=[p.subtotal,p.total,p.total!=null?r2(p.total/1.07):null].filter(x=>x!=null);
   if(sum&&ref.length&&!ref.some(near)) w.push('รวมจำนวนเงินทุกแถว '+fmt(sum)+' ไม่ตรง'+(p.subtotal!=null?'ยอดก่อน VAT '+fmt(p.subtotal)+' / ':'')+'ยอดสุทธิ '+fmt(p.total));
   const bs=p.items.map(bcState), bn=bs.filter(x=>x==='none').length, bb=bs.filter(x=>x==='bad').length, bd=bs.filter(x=>x==='nodb').length;
-  if(bn) w.push(bn+' รายการไม่มีบาร์โค้ด · โปรแกรมเข้า SAP จับสินค้าจากบาร์โค้ด ต้องใส่ก่อนดาวน์โหลด (ช่องสีแดง)');
+  if(bn) w.push(bn+' รายการไม่มีบาร์โค้ด · โปรแกรมเข้า SAP จับสินค้าจากบาร์โค้ด ต้องใส่ก่อนดาวน์โหลด (ช่องสีแดง)'+(QUEUE.some(q=>q.bc)?' · ไม่พบรหัสห้าง/ชื่อสินค้านี้ในไฟล์ Excel คู่':''));
   if(bb) w.push(bb+' รายการบาร์โค้ดเลขตรวจไม่ผ่าน (หลักสุดท้ายไม่สัมพันธ์กับหลักอื่น = น่าจะอ่านเลขผิด) · เทียบกับ PDF (ช่องสีแดง)');
   if(bd) w.push(bd+' รายการบาร์โค้ดไม่ตรงกับที่เก็บในฐานสินค้า SSB (จับสินค้าจากชื่อแทน) · ถ้า SAP ไม่ได้ผูกบาร์โค้ดนี้ จะจับสินค้าไม่ได้');
   const unk=p.items.filter(it=>!it.pc).length; if(unk) w.push(unk+' รายการไม่ตรงฐานสินค้า SSB (ช่องรหัสสินค้าไว้รีเช็คเท่านั้น · SAP จับจากบาร์โค้ด)');
@@ -382,11 +431,11 @@ function drawPos(){
       +'<div class="poh"><div class="grow"><h2>'+esc(p.buyer_short||p.buyer||'ไม่ทราบผู้ซื้อ')+(p.po_no?' · '+esc(p.po_no):'')+'</h2>'
       +'<div class="meta">📄 '+esc(p.file)+' · '+p.items.length+' รายการ · มูลค่า '+fmt(ck.sum)+' บาท'+(p.vendor_code?' · รหัสที่ห้างตั้งให้ SSB ใน PO: '+esc(p.vendor_code):'')+'</div></div>'
       +(p.vid?'<span class="chip gr" title="จับจากฐาน Vendor">Vendor: '+esc(p.vname)+' · '+esc(p.vsap)+'</span>':p.vman&&p.vsap?'<span class="chip wn">Vendor ใส่เอง</span>':'<button class="btn ghost sm" type="button" data-addv>➕ เพิ่มลงฐาน Vendor</button>')
-      +(p.src==='xls'?'<span class="chip gr">จากไฟล์ Excel ของห้าง</span>':'')+(dup.length?'<span class="chip bd">PO ซ้ำ</span>':'')
+      +(p.src==='xls'?'<span class="chip gr">จากไฟล์ Excel ของห้าง</span>':'')+((n=>n?'<span class="chip gr" title="จับจากรหัสห้างในไฟล์ Excel คู่ · ช่องสีเขียว">🔗 บาร์โค้ดจาก Excel '+n+' รายการ</span>':'')(p.items.filter(it=>it.bcsrc==='xls'&&it.barcode===it.bcx).length))+(dup.length?'<span class="chip bd">PO ซ้ำ</span>':'')
       +'<button class="btn sm" type="button" data-dl>⬇ Excel ใบนี้</button><button class="btn danger sm" type="button" data-rm title="เอาใบนี้ออกจากจอ">ลบ</button></div>'
       +'<div class="flds">'+HF.map(([k,l,t])=>'<div class="f"><label>'+l+'</label><input data-h="'+k+'"'+(t==='date'?' type="date"':'')+' value="'+esc(p[k])+'"></div>').join('')+'</div>'
       +'<div class="tw"><table><thead><tr>'+IF.map(c=>'<th'+(c[2]?' style="text-align:right"':'')+'>'+c[1]+'</th>').join('')+'<th>สินค้าในฐาน SSB</th></tr></thead><tbody>'
-      +p.items.map((it,i)=>'<tr'+(ck.bad.has(i)?' class="bad"':'')+'>'+IF.map(c=>'<td'+(c[2]?' class="n"':c[0]==='barcode'&&(ck.bs[i]==='none'||ck.bs[i]==='bad')?' class="bcx"':'')+'><input data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(c[2]?(it[c[0]]==null?'':it[c[0]]):it[c[0]])+'"'+(c[0]==='line'?' style="min-width:34px;width:40px"':c[0]==='name'?' style="min-width:240px"':c[0]==='barcode'?' style="min-width:138px"':c[0]==='pc'?' style="min-width:168px"':'')   /* 14 ธ.ค. คุณน้อง "ขยายช่องนี้หน่อย" บาร์โค้ด 13-14 หลักโดนตัด · รหัส SAP 19 ตัวก็ยาว */+' aria-label="'+c[1]+' แถว '+(i+1)+'"></td>').join('')
+      +p.items.map((it,i)=>'<tr'+(ck.bad.has(i)?' class="bad"':'')+'>'+IF.map(c=>'<td'+(c[2]?' class="n"':c[0]==='barcode'&&(ck.bs[i]==='none'||ck.bs[i]==='bad')?' class="bcx"':c[0]==='barcode'&&it.bcsrc==='xls'&&it.barcode===it.bcx?' class="bcf" title="เติมจากไฟล์ Excel คู่"':'')+'><input data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(c[2]?(it[c[0]]==null?'':it[c[0]]):it[c[0]])+'"'+(c[0]==='line'?' style="min-width:34px;width:40px"':c[0]==='name'?' style="min-width:240px"':c[0]==='barcode'?' style="min-width:138px"':c[0]==='pc'?' style="min-width:168px"':'')   /* 14 ธ.ค. คุณน้อง "ขยายช่องนี้หน่อย" บาร์โค้ด 13-14 หลักโดนตัด · รหัส SAP 19 ตัวก็ยาว */+' aria-label="'+c[1]+' แถว '+(i+1)+'"></td>').join('')
         +'<td class="pm" title="'+esc(it.pm?'จับจาก'+it.pm:'')+'">'+(it.pn?esc(it.pn)+(it.pm&&it.pm!=='บาร์โค้ด'?' <span class="chip wn">'+esc(it.pm)+'</span>':''):'<span class="chip bd">ไม่ตรงฐาน</span>')+'</td></tr>').join('')
       +'</tbody><tfoot><tr><td colspan="5" style="text-align:right">รวม</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.qty||0),0))+'</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.free||0),0))+'</td><td colspan="2"></td><td style="text-align:right">'+fmt(ck.sum)+'</td><td>'
       +(p.vat!=null?'VAT '+fmt(p.vat)+' · ':'')+(p.total!=null?'สุทธิ '+fmt(p.total):'')+'</td></tr></tfoot></table></div>'
@@ -426,7 +475,8 @@ function redraw(){
 
 /* ===== สร้าง Excel ===== */
 let _xl=null;
-function loadXlsx(){ return _xl||(_xl=new Promise((res,rej)=>{ if(window.XLSX) return res(); const s=document.createElement('script'); s.src=XLSX_LIB; s.onload=()=>res(); s.onerror=()=>{ _xl=null; rej(new Error('โหลดตัวสร้าง Excel ไม่ได้ · ตรวจอินเทอร์เน็ต')); }; document.head.appendChild(s); })); }
+function loadJs(u){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=u; s.onload=()=>res(); s.onerror=()=>rej(new Error('โหลดตัวอ่าน/สร้าง Excel ไม่ได้ · ตรวจอินเทอร์เน็ต')); document.head.appendChild(s); }); }
+function loadXlsx(){ return _xl||(_xl=(async()=>{ if(window.XLSX) return; if(!window.cptable) await loadJs(CPEXCEL_LIB); await loadJs(XLSX_LIB); })().catch(e=>{ _xl=null; throw e; })); }
 function cellOf(c,p,it,n){
   let v=c.k==='line'?(it?n:''):c.lv==='it'?(it?it[c.k]:''):p[c.k];   /* คุณน้อง 14 ธ.ค.: Line = ลำดับจริงในใบ 1,2,3 (CJ พิมพ์ 10,20,30 → ดูเหมือนมี 10 รายการ) */
   if(c.date){ if(/^\d{4}-\d{2}-\d{2}$/.test(v||'')){ const [y,mo,d]=v.split('-').map(Number); return {v:(Date.UTC(y,mo-1,d)-Date.UTC(1899,11,30))/864e5,t:'n',z:'dd/mm/yyyy'}; } return {v:'',t:'s'}; }
