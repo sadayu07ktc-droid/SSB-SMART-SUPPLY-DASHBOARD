@@ -63,6 +63,7 @@
   .sumt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   .sumt tfoot td{font-weight:700}
   @media(max-width:640px){.qbar{padding:8px}.sumt{font-size:12.5px}.sumt th,.sumt td{padding:5px 4px}.sumt th.n{white-space:normal}}
+  .vck{display:flex;gap:8px;align-items:center;font-size:13.5px;cursor:pointer}.vck input{width:18px;height:18px}.vck small{color:var(--txt2)}
   .qbtn{display:flex;gap:8px;flex-wrap:wrap}.nd-w{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--warnbg);color:var(--warn);font-weight:600}.nd-ok{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--okbg);color:var(--primary)}
   .qact{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;width:100%;margin-top:8px}
   .qbar{display:block;margin-bottom:12px;padding:10px 12px;border-radius:12px;background:var(--okbg);border:1px solid var(--line);color:var(--txt);font-size:13.5px}
@@ -308,7 +309,17 @@ function vendorOf(p){
   VENDORS.forEach(v=>[v.name].concat(String(v.match||'').split(/[,\n]/)).map(vkey).filter(t=>t.length>=2).forEach(t=>{ if(t.length>bl&&hay.includes(t)){ best=v; bl=t.length; } }));
   return best;
 }
-function applyVendor(p){ if(p.vman) return; const v=vendorOf(p); p.vsap=v?v.sap_code:''; p.vname=v?v.name:''; p.vid=v?v.id:0; }
+function applyVendor(p){ if(!p.vman){ const v=vendorOf(p); p.vsap=v?v.sap_code:''; p.vname=v?v.name:''; p.vid=v?v.id:0; p.vbc=!!(v&&v.code_as_barcode); } codeAsBc(p); }
+/* 15 ธ.ค. คุณน้อง (ถามเจ้าหน้าที่ SAP): "เคสไทยฟู้ด … ใช้รหัสสินค้าของเขามาเป็นตัวเชื่อม ดังนั้นตรงเลขบาร์โค้ดของไทยฟู้ดก็เป็นรหัสสินค้าของเค้า"
+   → ห้างที่ติ๊ก "ใช้รหัสห้างแทนบาร์โค้ด" ในฐาน Vendor (pk_po_vendors.code_as_barcode) = ใส่รหัสห้าง (2100002245) ลงช่องบาร์โค้ด · ไม่ตรวจเลข GTIN
+   เติมเฉพาะช่องว่าง/ที่เคยเติมเอง · พิมพ์ทับเอง = ใช้ค่าที่พิมพ์ · เอาติ๊กออก = ล้างค่าที่เคยเติม */
+function codeAsBc(p){
+  p.items.forEach(it=>{
+    const auto=it.bcsrc==='code'&&it.barcode===it.bcx;
+    if(p.vbc){ const c=String(it.item_code||'').trim(); if(c&&(auto||!bcDigits(it.barcode))){ if(!auto) it.bc0=it.barcode||''; it.barcode=c; it.bcx=c; it.bcsrc='code'; } }
+    else if(auto){ it.barcode=it.bc0||''; delete it.bcsrc; delete it.bcx; }
+  });
+}
 const custOf=p=>p.vname||p.buyer_short||p.buyer||'ไม่ทราบลูกค้า';
 async function loadVendors(){ try{ VENDORS=(await api({action:'xls_vendors'})).rows||[]; POS.forEach(applyVendor); if(POS.length) drawPos(); }catch(e){ toast('โหลดฐาน Vendor ไม่ได้: '+e.message,1); } }
 function modal(html){ const m=document.createElement('div'); m.className='mask'; m.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>'; document.body.appendChild(m); m.close=()=>m.remove(); m.onclick=e=>{ if(e.target===m) m.close(); }; m.querySelectorAll('[data-x]').forEach(b=>b.onclick=m.close); return m; }
@@ -323,15 +334,16 @@ function vendorDlg(pre){
       +'<div class="f"><label>เลขผู้เสียภาษี (13 หลัก)</label><input id="vt" inputmode="numeric" value="'+esc(f.tax_id)+'"></div>'
       +'<div class="f wide"><label>คำค้นเพิ่ม (คั่นด้วย ,) · ถ้าชื่อใน PO เขียนไม่เหมือนกัน เช่น CJ MORE, ซีเจ</label><input id="vm" value="'+esc(f.match)+'"></div>'
       +'<div class="f wide"><label>หมายเหตุ</label><input id="vo" value="'+esc(f.note)+'"></div>'
+      +'<label class="wide vck"><input type="checkbox" id="vb"'+(f.code_as_barcode?' checked':'')+'> ใช้รหัสสินค้าของห้างแทนบาร์โค้ด <small>(SAP ผูกรหัสห้างไว้ที่ช่องบาร์โค้ด เช่น ไทยฟู้ดส์ 2100002245 · ไม่ตรวจเลขบาร์โค้ด)</small></label>'
       +'<div class="wide" style="display:flex;gap:8px;justify-content:flex-end">'+(f.id?'<button class="btn ghost" type="button" id="vnew">+ เพิ่มรายการใหม่แทน</button>':'')+'<button class="btn" type="button" id="vsave">'+(f.id?'บันทึกการแก้ไข':'+ เพิ่มลงฐาน')+'</button></div></div>'
       +(VENDORS.length?'<table class="vt"><thead><tr><th>ห้าง / ลูกค้า</th><th>Vendor Code</th><th>เลขผู้เสียภาษี</th><th>คำค้นเพิ่ม</th><th></th></tr></thead><tbody>'
-        +VENDORS.map(v=>'<tr><td>'+esc(v.name)+(v.note?'<div class="sub" style="font-size:11.5px;color:var(--txt2)">'+esc(v.note)+'</div>':'')+'</td><td class="c">'+esc(v.sap_code)+'</td><td>'+esc(v.tax_id||'')+'</td><td>'+esc(v.match||'')+'</td>'
+        +VENDORS.map(v=>'<tr><td>'+esc(v.name)+(v.note?'<div class="sub" style="font-size:11.5px;color:var(--txt2)">'+esc(v.note)+'</div>':'')+'</td><td class="c">'+esc(v.sap_code)+'</td><td>'+esc(v.tax_id||'')+'</td><td>'+esc(v.match||'')+(v.code_as_barcode?' <span class="chip gr">บาร์โค้ด = รหัสห้าง</span>':'')+'</td>'
           +'<td style="white-space:nowrap"><button class="btn ghost sm" type="button" data-ve="'+v.id+'">แก้</button> <button class="btn danger sm" type="button" data-vd="'+v.id+'">ลบ</button></td></tr>').join('')+'</tbody></table>'
         :'<div style="color:var(--txt2);font-size:13px;text-align:center;padding:14px">ยังไม่มีห้างในฐาน · เพิ่มด้านบน หรือกด "➕ เพิ่มลงฐาน Vendor" ในการ์ด PO (ชื่อและเลขผู้เสียภาษีกรอกให้เอง)</div>');
     const q=id=>m.querySelector('#'+id);
     if(q('vnew')) q('vnew').onclick=()=>{ ed=null; draw(); };
     q('vsave').onclick=async e=>{
-      const b=e.currentTarget, v={id:f.id||0,name:q('vn').value.trim(),sap_code:q('vc').value.trim(),tax_id:q('vt').value.trim(),match:q('vm').value.trim(),note:q('vo').value.trim()};
+      const b=e.currentTarget, v={id:f.id||0,name:q('vn').value.trim(),sap_code:q('vc').value.trim(),tax_id:q('vt').value.trim(),match:q('vm').value.trim(),note:q('vo').value.trim(),code_as_barcode:q('vb').checked};
       if(!v.name||!v.sap_code) return toast('ใส่ชื่อห้างและ Vendor Code',1);
       b.disabled=true;
       try{ const j=await api({action:'xls_vendor_save',v}); VENDORS=VENDORS.filter(x=>x.id!==j.row.id).concat(j.row).sort((a,c)=>a.name.localeCompare(c.name,'th'));
@@ -375,7 +387,7 @@ function bcOk(v){
   let t=0; for(let i=d.length-2,k=3;i>=0;i--,k=4-k) t+=(+d[i])*k;
   return (10-t%10)%10===+d[d.length-1];
 }
-function bcState(it){ const d=bcDigits(it.barcode); return !d?'none':!bcOk(d)?'bad':(it.pid&&it.pm!=='บาร์โค้ด'&&!(it.bcsrc==='xls'&&it.barcode===it.bcx))?'nodb':'ok'; }
+function bcState(it,p){ const d=bcDigits(it.barcode); return !d?'none':p&&p.vbc?'ok':!bcOk(d)?'bad':(it.pid&&it.pm!=='บาร์โค้ด'&&!(it.bcsrc==='xls'&&it.barcode===it.bcx))?'nodb':'ok'; }
 /* 15 ธ.ค. คุณน้อง: PO ไทยฟู้ดส์ต้องอัปโหลด PDF + Excel คู่กัน · PDF ไม่มีบาร์โค้ด บาร์โค้ดอยู่ใน Excel
    → Excel ที่อัปโหลดพร้อม PDF = "ไฟล์บาร์โค้ด" อ่านในเครื่อง ไม่ส่งไปอ่านเป็น PO (กัน PO ซ้ำ)
    ทุกแถวที่มีบาร์โค้ด (คอลัมน์หัว Barcode/บาร์โค้ด/EAN · หรือเลข 12–14 หลักที่เลขตรวจผ่าน) → จับรหัสในแถวเดียวกัน (รหัสห้าง 2100002245 ฯลฯ) และชื่อสินค้า
@@ -408,7 +420,7 @@ function bcFromXls(it){
   return '';
 }
 function applyXlsBc(){
-  POS.forEach(p=>{ if(p.src==='xls') return; p.items.forEach(it=>{
+  POS.forEach(p=>{ if(p.src==='xls'||p.vbc) return; p.items.forEach(it=>{
     if(it.bcsrc==='xls'){ if(it.barcode===it.bcx) it.barcode=it.bc0||''; delete it.bcsrc; delete it.bcx; }   /* ล้างค่าที่เคยเติม แล้วเติมใหม่ตามไฟล์คู่ที่เหลือ */
     const d=bcDigits(it.barcode); if(d&&bcOk(d)) return;
     const v=bcFromXls(it); if(v){ it.bc0=it.barcode||''; it.barcode=v; it.bcx=v; it.bcsrc='xls'; }
@@ -422,8 +434,9 @@ function checks(p){
   /* บางห้างราคาต่อหน่วยรวม VAT แล้ว (ทวีกิจ: แถวรวม = ยอดสุทธิ) → ตรงยอดก่อน VAT หรือยอดสุทธิอย่างใดอย่างหนึ่งก็ผ่าน */
   const near=x=>x!=null&&Math.abs(sum-x)<=1, ref=[p.subtotal,p.total,p.total!=null?r2(p.total/1.07):null].filter(x=>x!=null);
   if(sum&&ref.length&&!ref.some(near)) w.push('รวมจำนวนเงินทุกแถว '+fmt(sum)+' ไม่ตรง'+(p.subtotal!=null?'ยอดก่อน VAT '+fmt(p.subtotal)+' / ':'')+'ยอดสุทธิ '+fmt(p.total));
-  const bs=p.items.map(bcState), bn=bs.filter(x=>x==='none').length, bb=bs.filter(x=>x==='bad').length, bd=bs.filter(x=>x==='nodb').length;
-  if(bn) w.push(bn+' รายการไม่มีบาร์โค้ด · โปรแกรมเข้า SAP จับสินค้าจากบาร์โค้ด ต้องใส่ก่อนดาวน์โหลด (ช่องสีแดง)'+(QUEUE.some(q=>q.bc)?' · ไม่พบรหัสห้าง/ชื่อสินค้านี้ในไฟล์ Excel คู่':''));
+  const bs=p.items.map(it=>bcState(it,p)), bn=bs.filter(x=>x==='none').length, bb=bs.filter(x=>x==='bad').length, bd=bs.filter(x=>x==='nodb').length;
+  if(bn&&p.vbc) w.push(bn+' รายการไม่มีรหัสห้าง · ห้างนี้ SAP จับสินค้าจากรหัสห้างในช่องบาร์โค้ด ต้องใส่ก่อนดาวน์โหลด (ช่องสีแดง)');
+  else if(bn) w.push(bn+' รายการไม่มีบาร์โค้ด · โปรแกรมเข้า SAP จับสินค้าจากบาร์โค้ด ต้องใส่ก่อนดาวน์โหลด (ช่องสีแดง)'+(QUEUE.some(q=>q.bc)?' · ไม่พบรหัสห้าง/ชื่อสินค้านี้ในไฟล์ Excel คู่':''));
   if(bb) w.push(bb+' รายการบาร์โค้ดเลขตรวจไม่ผ่าน (หลักสุดท้ายไม่สัมพันธ์กับหลักอื่น = น่าจะอ่านเลขผิด) · เทียบกับ PDF (ช่องสีแดง)');
   if(bd) w.push(bd+' รายการบาร์โค้ดไม่ตรงกับที่เก็บในฐานสินค้า SSB (จับสินค้าจากชื่อแทน) · ถ้า SAP ไม่ได้ผูกบาร์โค้ดนี้ จะจับสินค้าไม่ได้');
   const unk=p.items.filter(it=>!it.pc).length; if(unk) w.push(unk+' รายการไม่ตรงฐานสินค้า SSB (ช่องรหัสสินค้าไว้รีเช็คเท่านั้น · SAP จับจากบาร์โค้ด)');
@@ -441,11 +454,11 @@ function drawPos(){
       +'<div class="poh"><div class="grow"><h2>'+esc(p.buyer_short||p.buyer||'ไม่ทราบผู้ซื้อ')+(p.po_no?' · '+esc(p.po_no):'')+'</h2>'
       +'<div class="meta">📄 '+esc(p.file)+' · '+p.items.length+' รายการ · มูลค่า '+fmt(ck.sum)+' บาท'+(p.vendor_code?' · รหัสที่ห้างตั้งให้ SSB ใน PO: '+esc(p.vendor_code):'')+'</div></div>'
       +(p.vid?'<span class="chip gr" title="จับจากฐาน Vendor">Vendor: '+esc(p.vname)+' · '+esc(p.vsap)+'</span>':p.vman&&p.vsap?'<span class="chip wn">Vendor ใส่เอง</span>':'<button class="btn ghost sm" type="button" data-addv>➕ เพิ่มลงฐาน Vendor</button>')
-      +(p.src==='xls'?'<span class="chip gr">จากไฟล์ Excel ของห้าง</span>':'')+((n=>n?'<span class="chip gr" title="จับจากรหัสห้างในไฟล์ Excel คู่ · ช่องสีเขียว">🔗 บาร์โค้ดจาก Excel '+n+' รายการ</span>':'')(p.items.filter(it=>it.bcsrc==='xls'&&it.barcode===it.bcx).length))+(dup.length?'<span class="chip bd">PO ซ้ำ</span>':'')
+      +(p.src==='xls'?'<span class="chip gr">จากไฟล์ Excel ของห้าง</span>':'')+(p.vbc?'<span class="chip gr" title="ตั้งในฐาน Vendor · SAP ผูกรหัสสินค้าของห้างไว้ที่ช่องบาร์โค้ด">บาร์โค้ด = รหัสห้าง</span>':'')+((n=>n?'<span class="chip gr" title="จับจากรหัสห้างในไฟล์ Excel คู่ · ช่องสีเขียว">🔗 บาร์โค้ดจาก Excel '+n+' รายการ</span>':'')(p.items.filter(it=>it.bcsrc==='xls'&&it.barcode===it.bcx).length))+(dup.length?'<span class="chip bd">PO ซ้ำ</span>':'')
       +'<button class="btn sm" type="button" data-dl>⬇ Excel ใบนี้</button><button class="btn danger sm" type="button" data-rm title="เอาใบนี้ออกจากจอ">ลบ</button></div>'
       +'<div class="flds">'+HF.map(([k,l,t])=>'<div class="f"><label>'+l+'</label><input data-h="'+k+'"'+(t==='date'?' type="date"':'')+' value="'+esc(p[k])+'"></div>').join('')+'</div>'
       +'<div class="tw"><table><thead><tr>'+IF.map(c=>'<th'+(c[2]?' style="text-align:right"':'')+'>'+c[1]+'</th>').join('')+'<th>สินค้าในฐาน SSB</th></tr></thead><tbody>'
-      +p.items.map((it,i)=>'<tr'+(ck.bad.has(i)?' class="bad"':'')+'>'+IF.map(c=>'<td'+(c[2]?' class="n"':c[0]==='barcode'&&(ck.bs[i]==='none'||ck.bs[i]==='bad')?' class="bcx"':c[0]==='barcode'&&it.bcsrc==='xls'&&it.barcode===it.bcx?' class="bcf" title="เติมจากไฟล์ Excel คู่"':'')+'><input data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(c[2]?(it[c[0]]==null?'':it[c[0]]):it[c[0]])+'"'+(c[0]==='line'?' style="min-width:34px;width:40px"':c[0]==='name'?' style="min-width:240px"':c[0]==='barcode'?' style="min-width:138px"':c[0]==='pc'?' style="min-width:168px"':'')   /* 14 ธ.ค. คุณน้อง "ขยายช่องนี้หน่อย" บาร์โค้ด 13-14 หลักโดนตัด · รหัส SAP 19 ตัวก็ยาว */+' aria-label="'+c[1]+' แถว '+(i+1)+'"></td>').join('')
+      +p.items.map((it,i)=>'<tr'+(ck.bad.has(i)?' class="bad"':'')+'>'+IF.map(c=>'<td'+(c[2]?' class="n"':c[0]==='barcode'&&(ck.bs[i]==='none'||ck.bs[i]==='bad')?' class="bcx"':c[0]==='barcode'&&it.bcsrc&&it.barcode===it.bcx?' class="bcf" title="'+(it.bcsrc==='code'?'รหัสห้าง (ห้างนี้ SAP จับด้วยรหัสห้าง)':'เติมจากไฟล์ Excel คู่')+'"':'')+'><input data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(c[2]?(it[c[0]]==null?'':it[c[0]]):it[c[0]])+'"'+(c[0]==='line'?' style="min-width:34px;width:40px"':c[0]==='name'?' style="min-width:240px"':c[0]==='barcode'?' style="min-width:138px"':c[0]==='pc'?' style="min-width:168px"':'')   /* 14 ธ.ค. คุณน้อง "ขยายช่องนี้หน่อย" บาร์โค้ด 13-14 หลักโดนตัด · รหัส SAP 19 ตัวก็ยาว */+' aria-label="'+c[1]+' แถว '+(i+1)+'"></td>').join('')
         +'<td class="pm" title="'+esc(it.pm?'จับจาก'+it.pm:'')+'">'+(it.pn?esc(it.pn)+(it.pm&&it.pm!=='บาร์โค้ด'?' <span class="chip wn">'+esc(it.pm)+'</span>':''):'<span class="chip bd">ไม่ตรงฐาน</span>')+'</td></tr>').join('')
       +'</tbody><tfoot><tr><td colspan="5" style="text-align:right">รวม</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.qty||0),0))+'</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.free||0),0))+'</td><td colspan="2"></td><td style="text-align:right">'+fmt(ck.sum)+'</td><td>'
       +(p.vat!=null?'VAT '+fmt(p.vat)+' · ':'')+(p.total!=null?'สุทธิ '+fmt(p.total):'')+'</td></tr></tfoot></table></div>'
@@ -465,6 +478,7 @@ function drawPos(){
       if(num){ const v=inp.value.replace(/[,\s฿]/g,''); it[k]=v===''?null:(isNaN(+v)?it[k]:+v); }
       else it[k]=inp.value.trim();
       if(k==='pc'){ it.pm=it.pc?'แก้เอง':''; it.pn=it.pc?'(ใส่รหัสเอง)':''; }
+      if(k==='item_code') codeAsBc(p);
       redraw();
     });
   });
@@ -512,7 +526,7 @@ function sheetOf(list){
 const safe=s=>String(s||'').replace(/[\\\/:*?"<>|\[\]]+/g,'-').replace(/\s+/g,' ').trim().slice(0,60);
 function thStamp(){ const d=new Date(Date.now()+7*3600e3); return d.toISOString().slice(0,10).replace(/-/g,''); }
 async function dl(list,btn){
-  const nb=list.reduce((s,p)=>s+p.items.filter(it=>{ const x=bcState(it); return x==='none'||x==='bad'; }).length,0);
+  const nb=list.reduce((s,p)=>s+p.items.filter(it=>{ const x=bcState(it,p); return x==='none'||x==='bad'; }).length,0);
   if(nb&&!confirm(nb+' รายการบาร์โค้ดว่างหรือเลขไม่ถูกต้อง · โปรแกรมเข้า SAP จะจับสินค้าไม่ได้\nดาวน์โหลดต่อไหม? (แนะนำแก้ให้ครบก่อน)')) return;
   const nv=list.filter(p=>!p.vsap).length;
   if(nv&&!confirm(nv+' ใบยังไม่มี Vendor Code (ห้างยังไม่อยู่ในฐาน Vendor) · ช่องนี้ใน Excel จะว่าง\nดาวน์โหลดต่อไหม?')) return;
