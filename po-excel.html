@@ -162,6 +162,7 @@ const OUT=[
   {k:'ship_to',h:'Ship To',lv:'po',w:30},
   {k:'ship_code',h:'Ship To Code',lv:'po',w:12},
   {k:'ship_addr',h:'Ship To Address',lv:'po',w:40},
+  {k:'bill_code',h:'Bill To Code',lv:'po',w:12},   /* 15 ธ.ค. คุณน้อง: ไม่แจ้งสาขา = สำนักงานใหญ่ 00000 · แจ้งสาขา = รหัสสาขานั้น · ทุก PO ทุกลูกค้า */
   {k:'bill_to',h:'Bill To',lv:'po',w:30},
   {k:'tax_id',h:'Bill To Tax ID',lv:'po',w:15},
   {k:'bill_addr',h:'Bill To Address',lv:'po',w:40},
@@ -253,6 +254,10 @@ function xmlPos(txt){
         price:pos(T(l,'POWCS2')), disc:pos(T(l,'PT_PDISC')), amount:pos(T(l,'POWENT'))}))}; });
   return null;
 }
+/* สาขาผู้ซื้อ (ใบกำกับภาษี) → รหัส 5 หลัก: "สำนักงานใหญ่"/ไม่แจ้ง = 00000 · "สาขาที่ 12" / "00012" = 00012 */
+function billCode(b){ const t=String(b||'').trim(); if(!t||/สำนักงานใหญ่|สนญ|head\s*office|^h\.?o\.?$/i.test(t)) return '00000';
+  const d=(t.match(/\d+/g)||[]).pop(); return d&&d.length<=5?d.padStart(5,'0'):'00000'; }
+function setBill(p){ if(!p.bcman) p.bill_code=billCode(p.bill_branch); }
 function normPo(p){ const m=String(p.po_no||'').trim().match(/^(\d{3})\.(\d{5,})$/); if(m){ p.po_no=m[2]; if(!p.ship_code) p.ship_code=m[1]; } }
 const pkey=s=>String(s||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase();
 function mergeXml(){
@@ -294,7 +299,7 @@ function takeResult(q,j,who){
   if(q.dead) return;   /* กด "อัปโหลดเอกสารใหม่" ระหว่างอ่าน */
   if(!j.pos||!j.pos.length){ q.st='bad'; q.msg='ไม่พบใบสั่งซื้อในไฟล์'+(j.issues&&j.issues.length?' · '+j.issues.join(' · '):''); return; }
   j.pos.forEach(p=>{ p.uid=++PID; p.file=q.name; p.issues=j.issues||[]; p.quality=j.quality||''; p.src=q.xmlf&&q.st==='run'&&!q.jid&&!q.gem?'xml':q.xls?'xls':'pdf'; p.qid=q.id; normPo(p); applyVendor(p); POS.push(p); });
-  mergeXml(); applyXlsBc();
+  mergeXml(); POS.forEach(setBill); applyXlsBc();
   q.st='ok'; q.msg=j.pos.length+' ใบ · '+j.pos.reduce((s,p)=>s+p.items.length,0)+' รายการ · '+who+' '+Math.round((j.ms||0)/1000)+' วิ';
   drawPos();
 }
@@ -426,7 +431,7 @@ function drawBar(){
 }
 
 /* ===== การ์ดใบ PO ===== */
-const HF=[['po_no','เลขที่ PO'],['po_date','วันที่ PO','date'],['due_date','วันที่ส่ง/รับของ','date'],['vsap','Vendor Code (SAP)'],['buyer','ผู้ซื้อ'],['bill_to','Bill to'],['tax_id','เลขผู้เสียภาษีผู้ซื้อ'],['ship_to','Ship to'],['ship_code','รหัสสาขา/คลัง'],['ship_addr','ที่อยู่ส่งของ'],['payment','เงื่อนไขชำระ'],['remark','หมายเหตุ']];
+const HF=[['po_no','เลขที่ PO'],['po_date','วันที่ PO','date'],['due_date','วันที่ส่ง/รับของ','date'],['vsap','Vendor Code (SAP)'],['buyer','ผู้ซื้อ'],['bill_to','Bill to'],['tax_id','เลขผู้เสียภาษีผู้ซื้อ'],['ship_to','Ship to'],['ship_code','รหัสสาขา/คลัง'],['ship_addr','ที่อยู่ส่งของ'],['bill_code','Bill to code (00000 = สนญ.)'],['payment','เงื่อนไขชำระ'],['remark','หมายเหตุ']];
 const IF=[['line','#',0,'w:38px'],['barcode','บาร์โค้ด'],['item_code','รหัสห้าง'],['pc','รหัสสินค้า SSB (รีเช็ค)'],['name','รายละเอียด'],['qty','จำนวน',1],['free','แถม',1],['unit','หน่วย'],['price','ราคา/หน่วย',1],['amount','จำนวนเงิน',1]];
 /* 14 ธ.ค. คุณน้อง: "item … โปรแกรมเขาจะอ่านจากบาร์โค้ด แล้วไปแมชที่ฐาน SAP เอง … รหัสสินค้าโชว์ไว้ให้คนแปลงไฟล์รีเช็คเฉยๆ"
    → บาร์โค้ดคือช่องที่ต้องถูกที่สุด: ว่าง = แดง · เลขตรวจหลักสุดท้าย (GTIN 8/12/13/14) ไม่ผ่าน = แดง (อ่านเลขผิด) · ไม่มีในฐานสินค้า SSB = ป้ายเหลือง */
@@ -522,6 +527,7 @@ function drawPos(){
     card.querySelector('[data-dl]').onclick=e=>dl([p],e.currentTarget);
     card.querySelector('[data-rm]').onclick=()=>{ POS=POS.filter(x=>x!==p); drawPos(); };
     card.querySelectorAll('[data-h]').forEach(inp=>inp.onchange=()=>{ const k=inp.dataset.h; p[k]=inp.value.trim();
+      if(k==='bill_code'){ const d=p.bill_code.replace(/\D/g,''); p.bcman=!!d; p.bill_code=d?d.slice(-5).padStart(5,'0'):billCode(p.bill_branch); inp.value=p.bill_code; }
       if(k==='vsap'){ p.vman=!!p.vsap; p.vid=0; p.vname=''; if(!p.vman) applyVendor(p); redraw(); }
       else if(/^(buyer|bill_to|tax_id)$/.test(k)&&!p.vman){ applyVendor(p); redraw(); } });
     const av=card.querySelector('[data-addv]'); if(av) av.onclick=()=>vendorDlg({name:(p.buyer||p.bill_to||'').replace(/^(บริษัท|บจก\.?)\s*|\s*จำกัด.*$/g,'').replace(/\(\s+/g,'(').replace(/\s+\)/g,')').trim(),tax_id:String(p.tax_id||'').replace(/\D/g,''),match:p.buyer_short&&p.buyer_short!==p.buyer?p.buyer_short:''});
