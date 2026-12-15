@@ -114,6 +114,7 @@
   <div class="bar">
     <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13l2.5 3L9 19M15 13l-2.5 3 2.5 3"/></svg></div>
     <div class="grow"><h1>PDF → Excel · ใบสั่งซื้อ (PO)</h1><div class="sub">อัปโหลด PO ของห้าง/บริษัท (PDF / รูป / Excel) → ระบบอ่านให้ → ตรวจแล้วดาวน์โหลด Excel แบบเดียวกันทุกห้าง</div></div>
+    <button class="btn ghost" id="bVenR" type="button" hidden title="โหลดฐานลูกค้า (Vendor) ล่าสุด แล้วจับรหัสให้ทุก PO บนจอใหม่ · ใช้เมื่อเพิ่ม/แก้ฐานจากเครื่องอื่นหรือแท็บอื่น">🔄 รีเฟรชฐานลูกค้า</button>
     <button class="btn ghost" id="bVen" type="button" hidden>⚙️ ฐาน Vendor</button>
     <a class="btn ghost" href="pk-daily.html">← แพลนรถ Packing</a>
   </div>
@@ -242,7 +243,7 @@ function xmlPos(txt){
   const ymd=s=>/^\d{8}$/.test(s)?s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6):/^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):'';
   const root=d.documentElement.tagName;
   if(root==='MAKRO_POS') return [...d.getElementsByTagName('MAKRO_PO')].map(m=>{ const h=m.getElementsByTagName('POHEADER')[0]||m, pt=T(h,'PAYMENTTERMS');
-    return {po_no:T(h,'PONO')||T(m,'POHEADNO'), po_date:ymd(T(h,'PODATE')), due_date:ymd(T(h,'SHIPTODATE')), buyer:'แม็คโคร', buyer_short:'แม็คโคร', bph:1, ship_code:T(h,'STORENO'),
+    return {po_no:T(h,'PONO')||T(m,'POHEADNO'), po_date:ymd(T(h,'PODATE')), due_date:ymd(T(h,'SHIPTODATE')), buyer:'บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)', bill_to:'บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)', buyer_short:'แม็คโคร', bph:1, ship_code:T(h,'STORENO'),
       payment:pt?(/^\d+$/.test(pt)?'เครดิต '+pt+' วัน':pt):'', currency:'THB', xmlq:num(T(h,'TOTALQUANTITY')), subtotal:null, vat:null, total:null,
       items:[...h.getElementsByTagName('POLINE')].map((l,i)=>({line:T(l,'POLINENUM')||String(i+1), barcode:T(l,'PRODUCTCODE'), item_code:T(l,'BUYERARTNO'), name:T(l,'PRODUCTDESCRIPTION'),
         qty:num(T(l,'ORDERQUANTITY')), free:0, unit:T(l,'UNITTYPE'), pack:num(T(l,'QUANTITYPERPACK')), price:null, disc:null, amount:null}))}; });
@@ -375,7 +376,15 @@ function codeAsBc(p){
   });
 }
 const custOf=p=>p.vname||p.buyer_short||p.buyer||'ไม่ทราบลูกค้า';
-async function loadVendors(){ try{ VENDORS=(await api({action:'xls_vendors'})).rows||[]; POS.forEach(applyVendor); if(POS.length) drawPos(); }catch(e){ toast('โหลดฐาน Vendor ไม่ได้: '+e.message,1); } }
+/* 15 ธ.ค. คุณน้อง: เพิ่มฐานลูกค้าแล้วใบบนจอต้องจับใหม่ได้ → ปุ่ม 🔄 + โหลดเองเมื่อกลับมาที่แท็บนี้ (ห่างกัน ≥ 60 วิ · ตารางเล็ก ไม่เปลืองโควตา) */
+let VEN_AT=0;
+async function loadVendors(btn){ const old=btn&&btn.innerHTML; if(btn){ btn.disabled=true; btn.innerHTML='<span class="spin"></span> กำลังโหลด'; }
+  try{ const before=POS.filter(p=>p.vid).length; VENDORS=(await api({action:'xls_vendors'})).rows||[]; VEN_AT=Date.now();
+    POS.forEach(p=>{ if(p.vid&&!VENDORS.some(v=>v.id===p.vid)) p.vid=0; applyVendor(p); }); if(POS.length) drawPos();
+    if(btn){ const now=POS.filter(p=>p.vid).length; toast('ฐานลูกค้า '+VENDORS.length+' ราย'+(POS.length?' · จับรหัสได้ '+now+'/'+POS.length+' ใบ'+(now>before?' (เพิ่ม '+(now-before)+')':''):'')); } }
+  catch(e){ toast('โหลดฐาน Vendor ไม่ได้: '+e.message,1); }
+  finally{ if(btn){ btn.disabled=false; btn.innerHTML=old; } } }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&VEN_AT&&Date.now()-VEN_AT>60000) loadVendors(); });
 function modal(html){ const m=document.createElement('div'); m.className='mask'; m.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>'; document.body.appendChild(m); m.close=()=>m.remove(); m.onclick=e=>{ if(e.target===m) m.close(); }; m.querySelectorAll('[data-x]').forEach(b=>b.onclick=m.close); return m; }
 function vendorDlg(pre){
   let ed=pre||null;
@@ -627,7 +636,7 @@ function dlAll(){
   dl(POS.map((p,i)=>[p,i]).sort((a,b)=>(a[0].qid-b[0].qid)||(a[1]-b[1])).map(x=>x[0]),$('bAll2'));
 }
 
-function boot(){ shell(); const b=$('bVen'); if(b){ b.hidden=false; b.onclick=()=>vendorDlg(); } loadVendors(); }
+function boot(){ shell(); const b=$('bVen'); if(b){ b.hidden=false; b.onclick=()=>vendorDlg(); } const r=$('bVenR'); if(r){ r.hidden=false; r.onclick=()=>loadVendors(r); } loadVendors(); }
 (async function(){
   try{
     await liff.init({liffId:LIFF_ID});
