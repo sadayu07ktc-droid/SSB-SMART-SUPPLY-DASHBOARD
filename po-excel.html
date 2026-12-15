@@ -340,7 +340,9 @@ function mergeSplit(){
 }
 /* ===== ก้อนเมฆความคืบหน้า · ประมาณจากเวลาจริงที่เครื่องออฟฟิศใช้ (แม็คโคร 40 หน้า/20 ใบ ≈ 150 วิ) · ไฟล์ที่แบ่งชุด = นับชุดที่เสร็จจริง */
 const cloudItem=q=>!q.bc&&!q.split&&!(q.xmlf&&!q.jid&&!q.gem&&q.st==='ok');   /* XML อ่านในเครื่องเสร็จทันที ไม่นับ */
-function qExp(q){ if(q.xmlf&&!q.jid&&!q.gem) return 2; if(q.gem) return 25; if(q.pg) return 25+q.pg*3.2; if(q.xls||q.xmlf) return 45; return 70; }
+/* เวลาที่คาด · ชุดที่แบ่งจากไฟล์เดียวกันอ่านเสร็จแล้ว = ใช้วินาที/หน้าจริงของชุดนั้น (15 ธ.ค. แม็คโครจริง ~80 วิ/40 หน้า) */
+function qExp(q){ if(q.xmlf&&!q.jid&&!q.gem) return 2; if(q.gem) return 25;
+  if(q.pg){ const d=QUEUE.filter(x=>x.grp===q.grp&&x.st==='ok'&&x.rsec&&x.pg); if(d.length) return Math.max(15,q.pg*d.reduce((s,x)=>s+x.rsec/x.pg,0)/d.length); return 20+q.pg*1.6; } if(q.xls||q.xmlf) return 45; return 70; }
 function qProg(q){ const st=q.st; if(st==='ok'||st==='bad') return 1; if(st==='wait') return 0; if(st==='up') return .06; if(st==='queue') return .1;
   const t=(Date.now()-(q.tr||q.t0||Date.now()))/1000; return Math.min(.96,.12+.84*(1-Math.exp(-1.7*t/qExp(q)))); }
 let UC_T=0, UC_HIDE=0, UC_WAS=0;
@@ -398,6 +400,7 @@ function takeResult(q,j,who){
   if(!j.pos||!j.pos.length){ q.st='bad'; q.msg='ไม่พบใบสั่งซื้อในไฟล์'+(j.issues&&j.issues.length?' · '+j.issues.join(' · '):''); return; }
   j.pos.forEach(p=>{ p.uid=++PID; p.file=q.name; p.issues=j.issues||[]; p.quality=j.quality||''; p.src=q.xmlf&&q.st==='run'&&!q.jid&&!q.gem?'xml':q.xls?'xls':'pdf'; p.qid=q.id; normPo(p); applyVendor(p); POS.push(p); });
   mergeSplit(); mergeXml(); POS.forEach(setBill); applyXlsBc();
+  q.rsec=j.ms?j.ms/1000:q.tr?(Date.now()-q.tr)/1000:0;
   q.st='ok'; q.msg=j.pos.length+' ใบ · '+j.pos.reduce((s,p)=>s+p.items.length,0)+' รายการ · '+who+' '+Math.round((j.ms||0)/1000)+' วิ';
   drawPos();
 }
@@ -432,7 +435,7 @@ function qMsg(q){
 window.addEventListener('beforeunload',e=>{ if(QUEUE.some(BUSY)){ e.preventDefault(); e.returnValue=''; } });
 function drawQ(){
   const ST={wait:['wait','รอส่ง'],up:['up','<span class="spin"></span> ส่งไฟล์'],queue:['queue','⏳ รอคิว'],run:['run','<span class="spin"></span> กำลังอ่าน'],ok:['ok','✓ อ่านแล้ว'],bad:['bad','✕ ไม่สำเร็จ']};
-  const canRe=q=>q.st==='bad'&&q.f&&!/ไม่ใช่|ใหญ่เกิน/.test(q.msg), canGem=q=>canRe(q)||(q.st==='queue'&&(q.off||Date.now()-q.tq>180000));
+  const canRe=q=>q.st==='bad'&&q.f&&!/ไม่ใช่|ใหญ่เกิน/.test(q.msg), canGem=q=>canRe(q)||(q.st==='queue'&&(q.off||Date.now()-q.tq>180000&&!q.ahead));   /* รอคิวหลังไฟล์อื่น = ปกติ ไม่ต้องเสนอ Gemini */
   $('q').innerHTML=QUEUE.slice().reverse().map(q=>'<div class="qi"><span class="st '+ST[q.st][0]+'">'+(q.bc?'🔗 บาร์โค้ด':ST[q.st][1])+'</span><span class="nm" title="'+esc(q.name)+'">📄 '+esc(q.name)+(q.part?' · '+esc(q.part):'')+'</span><span class="sub">'+esc(qMsg(q))+'</span>'
     +(canRe(q)?'<button class="btn ghost sm" type="button" data-retry="'+q.id+'">ลองใหม่</button>':'')
     +(canGem(q)?'<button class="btn ghost sm" type="button" data-gem="'+q.id+'" title="อ่านทันทีด้วย Gemini API (คิดเงินตามไฟล์)">อ่านด้วย Gemini แทน</button>':'')
