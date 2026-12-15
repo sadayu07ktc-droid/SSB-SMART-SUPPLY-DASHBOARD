@@ -356,17 +356,20 @@ function drawQ(){
    จับคู่: เลขผู้เสียภาษีตรง → ไม่งั้นชื่อ/คำค้นอยู่ในชื่อผู้ซื้อหรือ Bill to (คำยาวสุดชนะ) · พิมพ์ทับในการ์ด = ใช้ค่านั้น (vman) */
 let VENDORS=[];
 const vkey=s=>String(s||'').toLowerCase().replace(/บริษัท|บจก\.?|หจก\.?|จำกัด|\(มหาชน\)|มหาชน|สำนักงานใหญ่|ประเทศไทย|co\.?,?\s*ltd\.?|public|company|limited/g,'').replace(/[\s.,\-()\/&]+/g,'');
+/* 15 ธ.ค. ลูกค้าเดียวกันมีหลายรหัส (แม็คโคร C100142 / แม็คโครโปร C100142-001 เลขภาษีเดียวกัน) → ใบโปรเลือกรหัสที่ลงท้าย -NNN · ใบธรรมดาเลือกรหัสหลัก */
+function pickV(list,p){ if(list.length<2) return list[0]||null; const sub=v=>/-\d{3}$/.test(v.sap_code||''), pro=isPro(p);
+  return list.find(v=>sub(v)===pro)||list[0]; }
 function vendorOf(p){
   const tax=String(p.tax_id||'').replace(/\D/g,'');
-  if(tax.length===13){ const v=VENDORS.find(v=>v.tax_id===tax); if(v) return v; }
+  if(tax.length===13){ const v=pickV(VENDORS.filter(v=>v.tax_id===tax),p); if(v) return v; }
   const hay=vkey([p.buyer,p.bill_to,p.buyer_short].concat(isPro(p)?['makro']:[]).join(' '));
-  let best=null, bl=0;
-  VENDORS.forEach(v=>[v.name].concat(String(v.match||'').split(/[,\n]/)).map(vkey).filter(t=>t.length>=2).forEach(t=>{ if(t.length>bl&&hay.includes(t)){ best=v; bl=t.length; } }));
-  return best;
+  let best=[], bl=0;
+  VENDORS.forEach(v=>[v.name].concat(String(v.match||'').split(/[,\n]/)).map(vkey).filter(t=>t.length>=2).forEach(t=>{ if(!hay.includes(t)) return; if(t.length>bl){ best=[v]; bl=t.length; } else if(t.length===bl&&!best.includes(v)) best.push(v); }));
+  return pickV(best,p);
 }
 /* 15 ธ.ค. คุณน้อง: "แม็คโคร กับ แม็คโครโปร คือบริษัทเดียวกัน โปรเป็นสั่งออนไลน์ รหัส SAP จะใช้ -001 ต่อท้าย customer code"
    → ใบแม็คโครโปร (เลข PO/ชื่อไฟล์ MAKROPRO…) = รหัสลูกค้าแม็คโคร + "-001" เช่น C100142-001 */
-const isPro=p=>/makro\s*pro/i.test([p.po_no,p.file,p.buyer,p.buyer_short,p.ship_to,p.remark,p.vendor_name].join(' '));
+const isPro=p=>/makro\s*pro/i.test([p.po_no,p.file].join(' '));
 function applyVendor(p){ if(!p.vman){ const v=vendorOf(p), sfx=v&&isPro(p)&&!/-\d{3}$/.test(v.sap_code)?'-001':'';
     p.vsap=v?v.sap_code+sfx:''; p.vname=v?v.name:''; p.vid=v?v.id:0; p.vpro=!!sfx; p.vbc=!!(v&&v.code_as_barcode); }
   /* 15 ธ.ค. ใบที่ไม่มีเลขผู้เสียภาษี (XML แม็คโคร) → เติม Bill To Tax ID จากฐานลูกค้า · ชื่อ Bill To ว่างก็เติมชื่อจากฐาน */
