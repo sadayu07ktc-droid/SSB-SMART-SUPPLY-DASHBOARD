@@ -359,12 +359,16 @@ const vkey=s=>String(s||'').toLowerCase().replace(/บริษัท|บจก\
 function vendorOf(p){
   const tax=String(p.tax_id||'').replace(/\D/g,'');
   if(tax.length===13){ const v=VENDORS.find(v=>v.tax_id===tax); if(v) return v; }
-  const hay=vkey([p.buyer,p.bill_to,p.buyer_short].join(' '));
+  const hay=vkey([p.buyer,p.bill_to,p.buyer_short].concat(isPro(p)?['makro']:[]).join(' '));
   let best=null, bl=0;
   VENDORS.forEach(v=>[v.name].concat(String(v.match||'').split(/[,\n]/)).map(vkey).filter(t=>t.length>=2).forEach(t=>{ if(t.length>bl&&hay.includes(t)){ best=v; bl=t.length; } }));
   return best;
 }
-function applyVendor(p){ if(!p.vman){ const v=vendorOf(p); p.vsap=v?v.sap_code:''; p.vname=v?v.name:''; p.vid=v?v.id:0; p.vbc=!!(v&&v.code_as_barcode); } codeAsBc(p); }
+/* 15 ธ.ค. คุณน้อง: "แม็คโคร กับ แม็คโครโปร คือบริษัทเดียวกัน โปรเป็นสั่งออนไลน์ รหัส SAP จะใช้ -001 ต่อท้าย customer code"
+   → ใบแม็คโครโปร (เลข PO/ชื่อไฟล์ MAKROPRO…) = รหัสลูกค้าแม็คโคร + "-001" เช่น C100142-001 */
+const isPro=p=>/makro\s*pro/i.test([p.po_no,p.file,p.buyer,p.buyer_short,p.ship_to,p.remark,p.vendor_name].join(' '));
+function applyVendor(p){ if(!p.vman){ const v=vendorOf(p), sfx=v&&isPro(p)&&!/-\d{3}$/.test(v.sap_code)?'-001':'';
+    p.vsap=v?v.sap_code+sfx:''; p.vname=v?v.name:''; p.vid=v?v.id:0; p.vpro=!!sfx; p.vbc=!!(v&&v.code_as_barcode); } codeAsBc(p); }
 /* 15 ธ.ค. คุณน้อง (ถามเจ้าหน้าที่ SAP): "เคสไทยฟู้ด … ใช้รหัสสินค้าของเขามาเป็นตัวเชื่อม ดังนั้นตรงเลขบาร์โค้ดของไทยฟู้ดก็เป็นรหัสสินค้าของเค้า"
    → ห้างที่ติ๊ก "ใช้รหัสห้างแทนบาร์โค้ด" ในฐาน Vendor (pk_po_vendors.code_as_barcode) = ใส่รหัสห้าง (2100002245) ลงช่องบาร์โค้ด · ไม่ตรวจเลข GTIN
    เติมเฉพาะช่องว่าง/ที่เคยเติมเอง · พิมพ์ทับเอง = ใช้ค่าที่พิมพ์ · เอาติ๊กออก = ล้างค่าที่เคยเติม */
@@ -519,7 +523,7 @@ function drawPos(){
     return '<div class="card po" data-p="'+p.uid+'">'
       +'<div class="poh"><div class="grow"><h2>'+esc(p.buyer_short||p.buyer||'ไม่ทราบผู้ซื้อ')+(p.po_no?' · '+esc(p.po_no):'')+'</h2>'
       +'<div class="meta">📄 '+esc(p.file)+' · '+p.items.length+' รายการ · มูลค่า '+fmt(ck.sum)+' บาท'+(p.vendor_code?' · รหัสที่ห้างตั้งให้ SSB ใน PO: '+esc(p.vendor_code):'')+'</div></div>'
-      +(p.vid?'<span class="chip gr" title="จับจากฐาน Vendor">Vendor: '+esc(p.vname)+' · '+esc(p.vsap)+'</span>':p.vman&&p.vsap?'<span class="chip wn">Vendor ใส่เอง</span>':'<button class="btn ghost sm" type="button" data-addv>➕ เพิ่มลงฐาน Vendor</button>')
+      +(p.vid?'<span class="chip gr" title="จับจากฐาน Vendor'+(p.vpro?' · แม็คโครโปร (สั่งออนไลน์) = รหัสแม็คโคร + -001':'')+'">Vendor: '+esc(p.vname)+' · '+esc(p.vsap)+(p.vpro?' · แม็คโครโปร':'')+'</span>':p.vman&&p.vsap?'<span class="chip wn">Vendor ใส่เอง</span>':'<button class="btn ghost sm" type="button" data-addv>➕ เพิ่มลงฐาน Vendor</button>')
       +(p.src==='xls'?'<span class="chip gr">จากไฟล์ Excel ของห้าง</span>':'')+(p.src==='xml'?'<span class="chip gr" title="เลข PO บาร์โค้ด จำนวน จาก XML ของห้าง'+(p.pdf?' · ราคา/ที่อยู่จาก '+esc(p.pdf):'')+'">XML'+(p.pdf?' + PDF':'')+'</span>':'')+(p.vbc?'<span class="chip gr" title="ตั้งในฐาน Vendor · SAP ผูกรหัสสินค้าของห้างไว้ที่ช่องบาร์โค้ด">บาร์โค้ด = รหัสห้าง</span>':'')+((n=>n?'<span class="chip gr" title="จับจากรหัสห้างในไฟล์ Excel คู่ · ช่องสีเขียว">🔗 บาร์โค้ดจาก Excel '+n+' รายการ</span>':'')(p.items.filter(it=>it.bcsrc==='xls'&&it.barcode===it.bcx).length))+(dup.length?'<span class="chip bd">PO ซ้ำ</span>':'')
       +'<button class="btn sm" type="button" data-dl>⬇ Excel ใบนี้</button><button class="btn danger sm" type="button" data-rm title="เอาใบนี้ออกจากจอ">ลบ</button></div>'
       +'<div class="flds">'+HF.map(([k,l,t])=>'<div class="f"><label>'+l+'</label><input data-h="'+k+'"'+(t==='date'?' type="date"':'')+' value="'+esc(p[k])+'"></div>').join('')+'</div>'
