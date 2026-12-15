@@ -43,32 +43,74 @@
   .drop.on{border-color:var(--primary);background:var(--okbg)}
   .drop b{font-size:16px;display:block}.drop small{color:var(--txt2)}
   .q{margin-top:10px;display:grid;gap:6px}
-  /* 15 ธ.ค. ก้อนเมฆอัปโหลด (คุณน้องส่งคลิปตัวอย่าง) · ไฟล์ลอยเข้าเมฆ · เมฆเติมสีตามความคืบหน้า · เสร็จ = เขียว + ✓ · พลาด = แดง */
-  .upc{position:relative;display:flex;align-items:center;gap:18px;margin-top:10px;padding:14px 18px;border:1px solid var(--line);border-radius:16px;background:radial-gradient(120% 140% at 0% 0%,var(--okbg),var(--card) 60%);overflow:visible}
+  /* 15 ธ.ค. ก้อนเมฆอัปโหลด v2 (คุณน้อง: "ของเค้ามันดูเคลื่อนไหว มีชีวิตชีวามาก") · เมฆมันวาว · ลูกศรพุ่งขึ้นวน · น้ำเติมเป็นคลื่น+ฟอง
+     · การ์ดไฟล์ซ้อนใต้เมฆ โดนดูดขึ้นทีละใบเมื่ออ่านเสร็จ · พลาด = การ์ดเด้งออกข้างป้ายแดง · เสร็จ = เมฆเด้งเป็นสีเขียว + ✓ + ประกาย */
+  .upc{position:relative;display:flex;align-items:center;gap:18px;margin-top:10px;padding:12px 18px;border:1px solid var(--line);border-radius:16px;background:radial-gradient(120% 140% at 0% 0%,var(--ucbg),var(--card) 62%);overflow:visible;--ucbg:#e8f1fd;--ucb1:#fff;--ucb2:#d5e3f6;--uca:#2f80ed;--ucw:#2f80ed;--ucw2:#93c3ff}
+  @media(prefers-color-scheme:dark){.upc{--ucbg:#16263a;--ucb1:#3a4856;--ucb2:#1e2933;--uca:#6aa9ff;--ucw:#2f7be0;--ucw2:#2a5c9e}}
+  .upc.done{--ucbg:var(--okbg);--uca:#1f8a52;--ucw:#22a35d;--ucw2:#8fe0b3}
+  .upc.bad{--ucbg:var(--dangerbg);--uca:var(--danger);--ucw:var(--danger);--ucw2:#f4a6a0}
+  @media(prefers-color-scheme:dark){.upc.done{--ucw2:#2c7a52}.upc.bad{--ucw2:#7a3330}}
   .upc[hidden]{display:none}
   .mono{font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--primary2)}
-  .upc .cl{position:relative;flex:none;width:132px;height:88px}
-  .upc .cl svg{width:132px;height:88px;overflow:visible;filter:drop-shadow(0 10px 14px rgba(27,67,50,.18))}
-  .upc .cl .lvl{transition:y 1s cubic-bezier(.3,.7,.3,1),fill .5s}
-  .upc .cl .ck{stroke-dasharray:40;stroke-dashoffset:40;transition:stroke-dashoffset .6s .25s ease-out}
-  .upc.done .cl .ck{stroke-dashoffset:0}
-  .upc.busy .cl svg{animation:ucBob 2.6s ease-in-out infinite}
-  .upc.bad .cl svg{animation:ucShake .5s}
-  @keyframes ucBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  .upc .cl{position:relative;flex:none;width:156px;height:120px;isolation:isolate}
+  .upc .cl svg{position:absolute;left:12px;top:4px;width:132px;height:96px;overflow:visible;z-index:1}
+  .upc .cb{transform-origin:68px 84px;filter:drop-shadow(0 8px 10px rgba(30,70,130,.16))}
+  .upc.busy .cb{animation:ucBob 2.6s ease-in-out infinite}
+  .upc.done .cb{animation:ucPop .7s cubic-bezier(.3,1.7,.5,1)}
+  .upc.bad .cb{animation:ucShake .5s}
+  .upc .sh{transform-origin:68px 98px;fill:rgba(20,50,90,.16)}
+  .upc.busy .sh{animation:ucSh 2.6s ease-in-out infinite}
+  @keyframes ucBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  @keyframes ucSh{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.8);opacity:.55}}
+  @keyframes ucPop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
   @keyframes ucShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-  .upc .pct{position:absolute;left:0;right:0;top:46%;text-align:center;font:700 15px/1 inherit;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:none;transition:opacity .3s}
-  .upc.done .pct{opacity:0}
+  .upc .lq,.upc .lqc{transition:transform 1.1s cubic-bezier(.3,.7,.3,1)}
+  .upc .wv{fill:var(--ucw);transition:fill .5s;animation:ucWave 2.2s linear infinite}
+  .upc .wv2{fill:var(--ucw2);transition:fill .5s;animation:ucWave 3.4s linear infinite reverse}
+  @keyframes ucWave{from{transform:translateX(0)}to{transform:translateX(-44px)}}
+  .upc .bb{fill:#fff;opacity:0}
+  .upc.busy .bb{animation:ucBub 2.4s ease-in infinite}
+  .upc.busy .bb:nth-of-type(2){animation-delay:.8s;animation-duration:2.9s}.upc.busy .bb:nth-of-type(3){animation-delay:1.5s;animation-duration:2.2s}
+  @keyframes ucBub{0%{transform:translateY(0);opacity:0}20%{opacity:.75}100%{transform:translateY(-26px);opacity:0}}
+  .upc .arw{opacity:0;transition:opacity .3s}
+  .upc .arw path{fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+  .upc .arw.a1 path{stroke:var(--uca)} .upc .arw.a2 path{stroke:#fff}
+  .upc.busy .arw{animation:ucArw 1.6s cubic-bezier(.4,0,.3,1) infinite}
+  @keyframes ucArw{0%{transform:translateY(12px);opacity:0}28%{transform:translateY(0);opacity:1}68%{transform:translateY(-2px);opacity:1}100%{transform:translateY(-18px);opacity:0}}
+  .upc .ck,.upc .xm{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+  .upc .ck{stroke-dasharray:44;stroke-dashoffset:44;transition:stroke-dashoffset .55s .3s ease-out}
+  .upc.done .ck{stroke-dashoffset:0}
+  .upc .xm{opacity:0;transition:opacity .3s .2s}.upc.bad .xm{opacity:1}
+  .upc .stk{position:absolute;inset:0;pointer-events:none}
+  .upc .fc{position:absolute;left:50%;bottom:0;width:30px;height:38px;margin-left:-15px;z-index:2;transform:translate(var(--dx,0),0) rotate(var(--r,0deg));transition:transform .6s cubic-bezier(.3,1.5,.5,1)}
+  .upc .fi{position:absolute;inset:0;border-radius:6px;background:var(--card);border:1px solid var(--line2);box-shadow:0 4px 10px rgba(20,40,70,.16);padding:6px 5px 0}
+  .upc .fi i{display:block;height:3px;border-radius:2px;background:var(--line2);margin-bottom:3px}.upc .fi i:nth-child(2){width:70%}.upc .fi i:nth-child(3){width:85%}
+  .upc .fi b{position:absolute;left:3px;right:3px;bottom:3px;border-radius:3px;font-size:7.5px;line-height:11px;font-weight:800;color:#fff;text-align:center;background:var(--t,#e5484d);letter-spacing:.03em}
+  .upc .fi u{position:absolute;top:-7px;right:-7px;width:15px;height:15px;border-radius:50%;background:var(--danger);color:#fff;font:800 10px/15px system-ui,sans-serif;text-align:center;text-decoration:none;box-shadow:0 0 0 2px var(--card);transform:scale(0);transition:transform .35s cubic-bezier(.3,1.7,.5,1)}
+  .upc .fc.bad .fi u{transform:scale(1)}
+  .upc .fc.bad .fi{border-color:var(--danger);animation:ucSpit .55s}
+  .upc .fc.run .fi{animation:ucSuck 1.3s ease-in-out infinite}
+  @keyframes ucSuck{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(.94)}}
+  @keyframes ucSpit{0%{transform:scale(.7)}40%{transform:scale(1.14) rotate(-8deg)}70%{transform:scale(.96) rotate(4deg)}100%{transform:none}}
+  .upc .more{position:absolute;right:6px;bottom:6px;z-index:3;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--card);border:1px solid var(--line2);color:var(--txt2)}
+  .upc .more:empty{display:none}
+  .upc .spk span{position:absolute;left:78px;top:50px;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:#2fbf71;opacity:0;z-index:3}
+  .upc .spk span:nth-child(even){background:#C9A227;width:5px;height:5px;margin:-2.5px}
+  .upc.done .spk span{animation:ucSpk .9s .2s ease-out}
+  @keyframes ucSpk{0%{opacity:1;transform:translate(0,0) scale(.3)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}
   .upc .tx{flex:1;min-width:0}
-  .upc .tx b{display:block;font-size:15px}
+  .upc .tr{display:flex;align-items:baseline;gap:10px}
+  .upc .tr b{flex:1;min-width:0;font-size:15px}
+  .upc .pc{font-size:22px;font-weight:800;line-height:1;color:var(--uca);font-variant-numeric:tabular-nums}
   .upc .tx small{display:block;color:var(--txt2);font-size:12.5px;margin-top:2px}
   .upc .ucbar{height:8px;border-radius:99px;background:var(--line);margin-top:9px;overflow:hidden}
-  .upc .ucbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--primary),#5fd08f);transition:width 1s cubic-bezier(.3,.7,.3,1)}
-  .upc.bad .ucbar i{background:var(--danger)}
-  .ufly{position:fixed;z-index:60;pointer-events:none;font-size:12px;font-weight:600;padding:5px 10px;border-radius:9px;background:var(--card);border:1px solid var(--line2);box-shadow:0 6px 16px rgba(0,0,0,.14);white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+  .upc .ucbar i{position:relative;display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--ucw),var(--ucw2));overflow:hidden;transition:width 1s cubic-bezier(.3,.7,.3,1)}
+  .upc.busy .ucbar i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:ucShim 1.5s linear infinite}
+  @keyframes ucShim{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
   .qi{position:relative;overflow:hidden}
   .qi .qb{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--primary);transition:width 1s linear;opacity:.85}
   .qi .qb.bad{background:var(--danger)}
-  @media(prefers-reduced-motion:reduce){.upc .cl svg,.upc .bar i,.upc .cl .lvl,.upc .ucbar i,.qi .qb{animation:none!important;transition:none!important}}
+  @media(prefers-reduced-motion:reduce){.upc *,.upc *::after,.qi .qb{animation:none!important;transition:none!important}.upc.busy .arw{opacity:1}}
   .qi{display:flex;gap:8px;align-items:center;font-size:13px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2)}
   .x{background:none;border:0;font-size:20px;color:var(--txt2);cursor:pointer;padding:2px 8px;border-radius:8px}
   .mask{position:fixed;inset:0;background:rgba(10,20,30,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px}
@@ -211,15 +253,29 @@ function shell(){
     </div>
     <input type="file" id="fin" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.xlsx,.xlsm,.xls,.csv,.xml" multiple hidden>
     <div class="upc" id="upc" hidden aria-live="polite">
-      <div class="cl"><svg viewBox="0 0 132 88" aria-hidden="true">
+      <div class="cl"><svg viewBox="0 0 132 96" aria-hidden="true">
         <defs><clipPath id="ucClip"><path d="M34 84h68a26 26 0 0 0 3-51.8A34 34 0 0 0 39.6 22 24 24 0 0 0 34 84z"/></clipPath>
-          <linearGradient id="ucGl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-        <path d="M34 84h68a26 26 0 0 0 3-51.8A34 34 0 0 0 39.6 22 24 24 0 0 0 34 84z" fill="var(--card2)" stroke="var(--line2)" stroke-width="1.5"/>
-        <g clip-path="url(#ucClip)"><rect class="lvl" id="ucLvl" x="0" y="88" width="132" height="88" fill="var(--primary)"/>
-          <path d="M34 84h68a26 26 0 0 0 3-51.8A34 34 0 0 0 39.6 22 24 24 0 0 0 34 84z" fill="url(#ucGl)"/></g>
-        <path class="ck" d="M52 56l10 10 20-22" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg><div class="pct" id="ucPct"></div></div>
-      <div class="tx"><b id="ucT"></b><small id="ucS"></small><div class="ucbar"><i id="ucBar"></i></div></div>
+          <clipPath id="ucLC"><rect class="lqc" id="ucLR" x="-30" y="-2" width="200" height="160" style="transform:translateY(84px)"/></clipPath>
+          <radialGradient id="ucBd" cx=".36" cy=".28" r=".85"><stop offset="0" style="stop-color:var(--ucb1)"/><stop offset="1" style="stop-color:var(--ucb2)"/></radialGradient>
+          <linearGradient id="ucGl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+        <ellipse class="sh" cx="68" cy="98" rx="40" ry="4.5"/>
+        <g class="cb">
+          <path d="M34 84h68a26 26 0 0 0 3-51.8A34 34 0 0 0 39.6 22 24 24 0 0 0 34 84z" fill="url(#ucBd)" stroke="rgba(110,140,180,.22)" stroke-width="1"/>
+          <g clip-path="url(#ucClip)">
+            <g class="lq" id="ucLq" style="transform:translateY(84px)">
+              <path class="wv2" d="M-44 0q11-5 22 0t22 0t22 0t22 0t22 0t22 0t22 0t22 0t22 0t22 0t22 0t22 0V130H-44z" transform="translate(-11 -3)"/><path class="wv" d="M-44 0q11-5 22 0t22 0t22 0t22 0t22 0t22 0t22 0t22 0t22 0t22 0t22 0t22 0V130H-44z"/>
+              <circle class="bb" cx="50" cy="26" r="2.2"/><circle class="bb" cx="80" cy="30" r="1.6"/><circle class="bb" cx="94" cy="22" r="2"/>
+            </g>
+            <path d="M34 84h68a26 26 0 0 0 3-51.8A34 34 0 0 0 39.6 22 24 24 0 0 0 34 84z" fill="url(#ucGl)"/>
+            <ellipse cx="48" cy="36" rx="15" ry="6.5" fill="#fff" opacity=".55" transform="rotate(-24 48 36)"/>
+          </g>
+          <g class="arw a1"><path d="M68 68V42M56 53l12-12 12 12"/></g>
+          <g clip-path="url(#ucLC)"><g class="arw a2"><path d="M68 68V42M56 53l12-12 12 12"/></g></g>
+          <path class="ck" d="M53 58l10 10 20-22"/>
+          <path class="xm" d="M68 42v16M68 68v.5"/>
+        </g>
+      </svg><div class="stk" id="ucStk"></div><div class="more" id="ucMore"></div><div class="spk"><span style="--x:-60px;--y:-30px"></span><span style="--x:60px;--y:-34px"></span><span style="--x:-70px;--y:8px"></span><span style="--x:72px;--y:4px"></span><span style="--x:-40px;--y:-52px"></span><span style="--x:44px;--y:-54px"></span><span style="--x:-20px;--y:40px"></span><span style="--x:26px;--y:42px"></span></div></div>
+      <div class="tx"><div class="tr"><b id="ucT"></b><span class="pc" id="ucPct"></span></div><small id="ucS"></small><div class="ucbar"><i id="ucBar"></i></div></div>
     </div>
     <div class="q" id="q"></div>
   </div>
@@ -350,32 +406,51 @@ let UC_T=0, UC_HIDE=0, UC_WAS=0;
 function cloudTick(){
   const box=$('upc'); if(!box) return;
   const its=QUEUE.filter(cloudItem), busy=its.some(BUSY);
-  if(!its.length||(!busy&&!UC_WAS)){ box.hidden=true; return; }
+  if(!its.length||(!busy&&!UC_WAS)){ box.hidden=true; $('ucStk').innerHTML=''; return; }
   if(busy){ UC_WAS=1; clearTimeout(UC_HIDE); UC_HIDE=0; }
   const p=its.reduce((s,q)=>s+qProg(q),0)/its.length, nOk=its.filter(q=>q.st==='ok').length, nBad=its.filter(q=>q.st==='bad').length, pc=Math.round(p*100);
   box.hidden=false; box.classList.toggle('busy',busy); box.classList.toggle('done',!busy&&!nBad); box.classList.toggle('bad',!busy&&!!nBad);
-  const lv=$('ucLvl'); lv.setAttribute('y',String(88-88*(busy?Math.max(.04,p):1))); lv.setAttribute('fill',!busy&&nBad?'var(--danger)':!busy?'#1f8a52':'var(--primary)');
-  $('ucPct').textContent=busy?pc+'%':''; $('ucPct').style.color=p<.5?'var(--primary2)':'#fff'; $('ucPct').style.textShadow=p<.5?'none':''; $('ucBar').style.width=(busy?pc:100)+'%';
+  const ty=(84-96*(busy?Math.max(.05,p):1)).toFixed(1)+'px'; $('ucLq').style.transform='translateY('+ty+')'; $('ucLR').style.transform='translateY('+ty+')';
+  $('ucPct').textContent=busy?pc+'%':''; $('ucBar').style.width=(busy?pc:100)+'%';
   const left=its.filter(BUSY).reduce((s,q)=>s+Math.max(0,qExp(q)*(1-qProg(q))),0), run=its.filter(q=>q.st==='run').length, wq=its.filter(q=>q.st==='queue'||q.st==='wait'||q.st==='up').length;
   const tot=its.length, unit=its.some(q=>q.part)?'ชุด':'ไฟล์', eta=left<60?'ไม่ถึง 1 นาที':'~'+Math.ceil(left/60)+' นาที';
   $('ucT').textContent=busy?'กำลังอ่าน · เสร็จแล้ว '+nOk+'/'+tot+' '+unit:nBad?'อ่านไม่สำเร็จ '+nBad+' '+unit+' · กด "ลองใหม่" ที่แถวสีแดง':'อ่านครบทุก'+unit+'แล้ว ✓';
   $('ucS').textContent=busy?(run?'Claude กำลังอ่าน '+run+' '+unit:'')+(wq?(run?' · ':'')+'รอคิว '+wq+' '+unit:'')+' · เหลือประมาณ '+eta:POS.length+' ใบ PO บนจอ · ตรวจแล้วดาวน์โหลด Excel ด้านล่าง';
   document.querySelectorAll('[data-qb]').forEach(b=>{ const q=QUEUE.find(x=>x.id==b.dataset.qb); if(q) b.style.width=Math.round(qProg(q)*100)+'%'; });
+  ucStack(its);
   if(busy){ if(!UC_T) UC_T=setInterval(cloudTick,1000); }
-  else{ clearInterval(UC_T); UC_T=0; if(!nBad&&!UC_HIDE) UC_HIDE=setTimeout(()=>{ UC_WAS=0; UC_HIDE=0; box.hidden=true; },6000); }
+  else{ clearInterval(UC_T); UC_T=0; if(!nBad&&!UC_HIDE) UC_HIDE=setTimeout(()=>{ UC_WAS=0; UC_HIDE=0; box.hidden=true; $('ucStk').innerHTML=''; },6000); }
 }
-function flyIn(q){
-  try{ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; cloudTick();
-    const cl=document.querySelector('#upc .cl'), dz=$('drop'); if(!cl||!dz||$('upc').hidden) return;
-    const a=dz.getBoundingClientRect(), b=cl.getBoundingClientRect(), el=document.createElement('div'); el.className='ufly';
-    el.textContent='📄 '+q.name+(q.part?' · '+q.part.split(' / ')[0]:''); document.body.appendChild(el);
-    const x0=a.left+a.width/2-60+(Math.random()*80-40), y0=a.top+a.height/2, x1=b.left+b.width/2-30, y1=b.top+b.height/2-8;
-    el.style.left=x0+'px'; el.style.top=y0+'px';
-    el.animate([{transform:'translate(0,0) scale(1)',opacity:0},{transform:'translate(0,-14px) scale(1)',opacity:1,offset:.18},
-      {transform:'translate('+(x1-x0)*.6+'px,'+((y1-y0)*.6-40)+'px) scale(.8)',opacity:1,offset:.62},{transform:'translate('+(x1-x0)+'px,'+(y1-y0)+'px) scale(.2)',opacity:0}],
-      {duration:1100,easing:'cubic-bezier(.4,0,.2,1)'}).onfinish=()=>el.remove();
-  }catch(e){}
+/* การ์ดไฟล์ใต้เมฆ · ไม่เกิน 3 ใบ (ที่กำลังอ่านอยู่บนสุด) + "+N" · อ่านเสร็จ = ถูกดูดขึ้นเมฆ · พลาด = เด้งออกซ้าย ป้ายแดง · ไฟล์ใหม่บินมาจากช่องวางไฟล์ */
+const UC_SLOT=[{dx:0,r:-4},{dx:-21,r:-14},{dx:21,r:11}], UC_BADP={dx:-60,r:-16};
+function ucExt(q){ const e=((q.name||'').match(/\.(\w+)$/)||[])[1]||'', u=e.toUpperCase().slice(0,4);
+  return [u||'FILE',/^pdf$/i.test(e)?'#e5484d':/^xml$/i.test(e)?'#e8890c':/^(xlsx?|xlsm|csv)$/i.test(e)?'#1f8a52':'#2f80ed']; }
+function ucStack(its){
+  const box=$('ucStk'); if(!box) return; const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const act=its.filter(BUSY).sort((a,b)=>(b.st==='run')-(a.st==='run')), want=new Map();
+  act.slice(0,3).forEach((q,i)=>want.set(String(q.id),{q,p:UC_SLOT[i],z:5-i}));
+  its.filter(q=>q.st==='bad').slice(0,1).forEach(q=>want.set(String(q.id),{q,p:UC_BADP,z:6,bad:1}));
+  $('ucMore').textContent=act.length>3?'+'+(act.length-3):'';
+  box.querySelectorAll('.fc:not([data-go])').forEach(el=>{ if(want.has(el.dataset.id)) return; el.dataset.go=1;
+    const q=QUEUE.find(x=>String(x.id)===el.dataset.id);
+    if(rm){ el.remove(); return; }
+    if(q&&q.st==='ok'){ el.style.zIndex=0; el.animate([{transform:getComputedStyle(el).transform,opacity:1},{transform:'translate(0,-30px) scale(.8)',opacity:1,offset:.45},{transform:'translate(0,-50px) scale(.2)',opacity:0}],{duration:750,easing:'cubic-bezier(.5,0,.6,1)'}).onfinish=()=>el.remove(); }
+    else el.animate([{opacity:1},{opacity:0}],{duration:250}).onfinish=()=>el.remove(); });
+  const dz=$('drop'), a=dz&&dz.getBoundingClientRect();
+  want.forEach((w,id)=>{ let el=box.querySelector('.fc[data-id="'+id+'"]:not([data-go])'); const isNew=!el;
+    if(isNew){ const [t,c]=ucExt(w.q); el=document.createElement('div'); el.className='fc'; el.dataset.id=id;
+      el.innerHTML='<div class="fi" style="--t:'+c+'"><i></i><i></i><i></i><b>'+t+'</b><u>!</u></div>'; box.appendChild(el); }
+    el.style.setProperty('--dx',w.p.dx+'px'); el.style.setProperty('--r',w.p.r+'deg'); el.style.zIndex=w.z;
+    el.classList.toggle('run',w.q.st==='run'); el.classList.toggle('bad',!!w.bad);
+    if(isNew&&!rm){ const rest='translate('+w.p.dx+'px,0) rotate('+w.p.r+'deg)';
+      if(w.bad){ el.animate([{transform:'translate(0,-34px) scale(.4)',opacity:0},{transform:rest,opacity:1}],{duration:600,easing:'cubic-bezier(.3,1.6,.5,1)'}); return; }
+      const b=el.getBoundingClientRect();
+      if(a&&a.width&&b.width&&a.bottom>0&&a.top<innerHeight){ const ox=a.left+a.width/2-(b.left+b.width/2), oy=a.top+a.height/2-(b.top+b.height/2);
+        el.animate([{transform:'translate('+(w.p.dx+ox)+'px,'+oy+'px) rotate(0deg) scale(1.3)',opacity:0},{transform:'translate('+(w.p.dx+ox*.45)+'px,'+(oy*.45-46)+'px) rotate('+(w.p.r*2)+'deg) scale(1.1)',opacity:1,offset:.5},{transform:rest,opacity:1}],{duration:900,easing:'cubic-bezier(.35,.1,.25,1)'}); }
+      else el.animate([{transform:'translate('+w.p.dx+'px,20px) scale(.5)',opacity:0},{transform:rest,opacity:1}],{duration:450,easing:'cubic-bezier(.3,1.5,.5,1)'}); }
+  });
 }
+function flyIn(q){ try{ cloudTick(); }catch(e){} }
 const BUSY=q=>q.st==='wait'||q.st==='up'||q.st==='queue'||q.st==='run';
 /* ส่งไฟล์เข้าคิวเครื่องออฟฟิศ (Claude) · q.gem = แอดมินกด "อ่านด้วย Gemini แทน" */
 async function readOne(q){
