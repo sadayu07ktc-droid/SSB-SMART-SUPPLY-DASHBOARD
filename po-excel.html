@@ -122,6 +122,7 @@
   .vt{width:100%;border-collapse:collapse;font-size:13px}
   .vt th,.vt td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
   .vt th{font-size:11.5px;color:var(--txt2);font-weight:600}
+  .vt th.n{text-align:right}
   .vt .c{font-variant-numeric:tabular-nums;font-weight:600}
   .vform{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:14px;background:var(--card2)}
   .vform .wide{grid-column:1/-1}
@@ -139,6 +140,14 @@
   .qbar .wn{color:var(--warn)} .qbar .bd{color:var(--danger)}
   .qi .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .st{font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap}
+  /* ติ๊กเขียวไล่สี + เส้นติ๊กวาดเอง ชุดเดียวกับเมฆตอนอ่านครบ */
+  .st.ok{display:inline-flex;align-items:center;gap:5px;padding-left:4px}
+  .okck{width:16px;height:16px;flex:none;overflow:visible;filter:drop-shadow(0 1px 2px rgba(31,138,82,.35))}
+  .okck circle{fill:#22a35d}.okck.nw circle{animation:okPop .45s cubic-bezier(.3,1.7,.5,1)}
+  .okck path{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:12;stroke-dashoffset:0}.okck.nw path{stroke-dashoffset:12;animation:okDraw .4s .2s ease-out forwards}   /* เล่นครั้งเดียวตอนเพิ่งอ่านเสร็จ (q.okSeen) ไม่เล่นซ้ำทุกครั้งที่วาดรายการใหม่ */
+  @keyframes okPop{0%{transform:scale(.3);transform-origin:8px 8px}100%{transform:scale(1);transform-origin:8px 8px}}
+  @keyframes okDraw{to{stroke-dashoffset:0}}
+  @media(prefers-reduced-motion:reduce){.okck circle,.okck path{animation:none;stroke-dashoffset:0}}
   .st.wait{background:var(--card);color:var(--txt2);border:1px solid var(--line)}
   .st.run,.st.up{background:#e6f1fb;color:#185fa5}.st.queue{background:var(--warnbg);color:var(--warn)}.st.ok{background:var(--okbg);color:var(--primary)}td.bcf input{background:var(--okbg)}.st.bad{background:var(--dangerbg);color:var(--danger)}
   @media(prefers-color-scheme:dark){.st.run,.st.up{background:#18304a;color:#8cc4ff}}
@@ -187,6 +196,7 @@
     <div class="grow"><h1>PDF → Excel · ใบสั่งซื้อ (PO)</h1><div class="sub">อัปโหลด PO ของห้าง/บริษัท (PDF / รูป / Excel) → ระบบอ่านให้ → ตรวจแล้วดาวน์โหลด Excel แบบเดียวกันทุกห้าง</div></div>
     <button class="btn ghost" id="bVenR" type="button" hidden title="โหลดฐานลูกค้าล่าสุด แล้วจับรหัสให้ทุก PO บนจอใหม่ · ใช้เมื่อเพิ่ม/แก้ฐานจากเครื่องอื่นหรือแท็บอื่น">🔄 รีเฟรชฐานลูกค้า</button>
     <button class="btn ghost" id="bVen" type="button" hidden>⚙️ ฐานลูกค้า</button>
+    <button class="btn ghost" id="bHist" type="button" hidden title="PO ที่ออก Excel ไปแล้วทั้งหมด (ทุกเครื่อง) · ค้นเลข PO ได้">📜 ประวัติ PO</button>
     <a class="btn ghost" href="pk-daily.html">← แพลนรถ Packing</a>
   </div>
   <div class="msg">กำลังเข้าสู่ระบบ…</div>
@@ -364,8 +374,38 @@ const pkey=s=>String(s||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase();
    → ป้ายแดงที่ใบ + แถบสรุปบน + เด้งเตือนตอนอ่านเจอ + ถามก่อนดาวน์โหลด */
 const poKey=p=>pkey(p&&p.po_no).replace(/^0+/,'');
 const PO_HK='poxls_hist_v1'; let PO_HIST={}; try{ PO_HIST=JSON.parse(localStorage.getItem(PO_HK)||'{}')||{}; }catch(e){}
-function histSave(list){ const now=Date.now(); Object.keys(PO_HIST).forEach(k=>{ if(now-(PO_HIST[k].t||0)>120*864e5) delete PO_HIST[k]; });
-  list.forEach(p=>{ const k=poKey(p); if(k) PO_HIST[k]={t:now,no:p.po_no,c:custOf(p)||'',f:p.file||''}; }); try{ localStorage.setItem(PO_HK,JSON.stringify(PO_HIST)); }catch(e){} }
+/* 15 ธ.ค. คุณน้อง "เก็บประวัติ PO" → ประวัติกลาง pk_po_xls_hist (Edge pk-po xls_hist_*) ทุกเครื่องเห็นร่วมกัน · localStorage = สำรองตอนเน็ต/เซิร์ฟเวอร์ล่ม
+   ถามเซิร์ฟเวอร์เฉพาะเลขที่ยังไม่เคยถาม (H_ASKED) ครั้งละชุด · ไม่ poll */
+const H_ASKED=new Set(); let H_T=0;
+function histLocal(){ try{ localStorage.setItem(PO_HK,JSON.stringify(PO_HIST)); }catch(e){} }
+function histSync(){ clearTimeout(H_T); H_T=setTimeout(async()=>{
+  const ks=[...new Set(POS.map(poKey).filter(k=>k.length>=3&&!H_ASKED.has(k)))].slice(0,400); if(!ks.length) return;
+  ks.forEach(k=>H_ASKED.add(k));
+  try{ const j=await api({action:'xls_hist_check',keys:ks}); let ch=0;
+    Object.entries(j.hits||{}).forEach(([k,h])=>{ const t=Date.parse(h.at)||0, o=PO_HIST[k]; if(!o||o.t<=t||!o.srv){ PO_HIST[k]={t,no:h.po_no,c:h.customer||'',f:h.file||'',x:h.excel||'',by:h.by||'',n:h.n||1,srv:1}; ch=1; } });
+    if(ch){ histLocal(); drawPos(); } }
+  catch(e){ ks.forEach(k=>H_ASKED.delete(k)); }
+},400); }
+function histSave(list,excel){ const now=Date.now(); Object.keys(PO_HIST).forEach(k=>{ if(now-(PO_HIST[k].t||0)>120*864e5) delete PO_HIST[k]; });
+  list.forEach(p=>{ const k=poKey(p); if(k){ const o=PO_HIST[k]; PO_HIST[k]={t:now,no:p.po_no,c:custOf(p)||'',f:p.file||'',x:excel||'',by:'คุณ',n:((o&&o.n)||0)+1}; } }); histLocal();
+  api({action:'xls_hist_save',excel:excel||'',list:list.map(p=>({po_no:p.po_no,ship_code:p.ship_code||'',customer:custOf(p),sap_code:p.vsap||'',file:p.file||'',items:p.items.length,amount:Math.round(p.items.reduce((s,it)=>s+(+it.amount||0),0)*100)/100}))})
+    .catch(e=>toast('บันทึกประวัติ PO เข้าระบบกลางไม่สำเร็จ ('+(e.message||e)+') · จำไว้ในเครื่องนี้แทน',1)); }
+const histTxt=h=>'เคยออก Excel ไปแล้ว'+(h.n>1?' '+h.n+' ครั้ง · ล่าสุด':'')+' เมื่อ '+thDT(h.t)+(h.by?' โดย '+h.by:'')+(h.f?' (ไฟล์ '+h.f+')':'');
+/* ป้ายประวัติ PO ทั้งหมด (ทุกเครื่อง) · ค้นเลข PO ได้ */
+async function histDlg(){
+  const m=modal('<div class="hd"><b>📜 ประวัติออก Excel ใบ PO</b><button class="x" type="button" data-x aria-label="ปิด">×</button></div>'
+    +'<div class="bd"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><input id="hQ" placeholder="ค้นเลข PO" style="flex:1;min-width:160px">'
+    +'<select id="hD"><option value="7">7 วัน</option><option value="30">30 วัน</option><option value="90" selected>90 วัน</option><option value="365">1 ปี</option></select></div><div id="hB">กำลังโหลด…</div></div>');
+  m.querySelector('.sheet').style.maxWidth='980px';
+  const go=async()=>{ const b=m.querySelector('#hB'); b.innerHTML='<span class="spin"></span> กำลังโหลด…';
+    try{ const j=await api({action:'xls_hist_list',q:m.querySelector('#hQ').value,days:+m.querySelector('#hD').value}), rows=j.rows||[];
+      const cnt=new Map(); rows.forEach(r=>{ const k=pkey(r.po_no).replace(/^0+/,''); cnt.set(k,(cnt.get(k)||0)+1); });
+      b.innerHTML=rows.length?'<div style="font-size:12.5px;color:var(--txt2);margin-bottom:6px">'+rows.length+' ครั้ง'+(rows.length>=300?' (แสดง 300 ล่าสุด)':'')+' · ⚠ = เลขเดียวกันออกมากกว่า 1 ครั้ง</div><div style="overflow:auto"><table class="vt"><thead><tr><th>วันที่ออก</th><th>เลข PO</th><th>ลูกค้า</th><th>รหัส SAP</th><th class="n">รายการ</th><th class="n">มูลค่า</th><th>ไฟล์ PO</th><th>ไฟล์ Excel</th><th>โดย</th></tr></thead><tbody>'
+        +rows.map(r=>{ const d=cnt.get(pkey(r.po_no).replace(/^0+/,''))>1; return '<tr'+(d?' style="background:var(--dangerbg)"':'')+'><td style="white-space:nowrap">'+thDT(Date.parse(r.exported_at))+'</td><td class="c">'+(d?'⚠ ':'')+esc(r.po_no)+(r.ship_code?' <small style="color:var(--txt2)">สาขา '+esc(r.ship_code)+'</small>':'')+'</td><td>'+esc(r.customer||'')+'</td><td class="mono">'+esc(r.sap_code||'')+'</td><td class="c" style="text-align:right">'+(r.items||0)+'</td><td class="c" style="text-align:right">'+(r.amount!=null?money(r.amount):'')+'</td><td style="font-size:12px">'+esc(r.file||'')+'</td><td style="font-size:12px">'+esc(r.excel_name||'')+'</td><td>'+esc(r.by||'')+'</td></tr>'; }).join('')+'</tbody></table></div>'
+        :'<div class="empty">ยังไม่มีประวัติในช่วงนี้</div>'; }
+    catch(e){ b.innerHTML='<div class="warn">โหลดประวัติไม่สำเร็จ: '+esc(e.message||e)+'</div>'; } };
+  let t=0; m.querySelector('#hQ').oninput=()=>{ clearTimeout(t); t=setTimeout(go,450); }; m.querySelector('#hD').onchange=go; go(); m.querySelector('#hQ').focus();
+}
 const histOf=p=>{ const k=poKey(p); return k&&!p.dld&&PO_HIST[k]||null; };
 const dupOf=p=>{ const k=poKey(p); return k?POS.filter(x=>x!==p&&poKey(x)===k):[]; };
 const thDT=t=>{ const d=new Date(t); return d.getDate()+'/'+(d.getMonth()+1)+'/'+(d.getFullYear()+543)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
@@ -524,14 +564,14 @@ function qMsg(q){
 }
 window.addEventListener('beforeunload',e=>{ if(QUEUE.some(BUSY)){ e.preventDefault(); e.returnValue=''; } });
 function drawQ(){
-  const ST={wait:['wait','รอส่ง'],up:['up','<span class="spin"></span> ส่งไฟล์'],queue:['queue','⏳ รอคิว'],run:['run','<span class="spin"></span> กำลังอ่าน'],ok:['ok','✓ อ่านแล้ว'],bad:['bad','✕ ไม่สำเร็จ']};
+  const ST={wait:['wait','รอส่ง'],up:['up','<span class="spin"></span> ส่งไฟล์'],queue:['queue','⏳ รอคิว'],run:['run','<span class="spin"></span> กำลังอ่าน'],ok:['ok','<svg class="okck" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8"/><path d="M4.6 8.3l2.2 2.2 4.6-4.9"/></svg>อ่านแล้ว'],bad:['bad','✕ ไม่สำเร็จ']};
   const canRe=q=>q.st==='bad'&&q.f&&!/ไม่ใช่|ใหญ่เกิน/.test(q.msg), canGem=q=>canRe(q)||(q.st==='queue'&&(q.off||Date.now()-q.tq>180000&&!q.ahead));   /* รอคิวหลังไฟล์อื่น = ปกติ ไม่ต้องเสนอ Gemini */
-  $('q').innerHTML=QUEUE.slice().reverse().map(q=>'<div class="qi"><span class="st '+ST[q.st][0]+'">'+(q.bc?'🔗 บาร์โค้ด':ST[q.st][1])+'</span><span class="nm" title="'+esc(q.name)+'">📄 '+esc(q.name)+(q.part?' · '+esc(q.part):'')+'</span><span class="sub">'+esc(qMsg(q))+'</span>'
+  $('q').innerHTML=QUEUE.slice().reverse().map(q=>'<div class="qi"><span class="st '+ST[q.st][0]+'">'+(q.bc?'🔗 บาร์โค้ด':ST[q.st][1].replace('class="okck"','class="okck'+(q.okSeen?'':' nw')+'"'))+'</span><span class="nm" title="'+esc(q.name)+'">📄 '+esc(q.name)+(q.part?' · '+esc(q.part):'')+'</span><span class="sub">'+esc(qMsg(q))+'</span>'
     +(canRe(q)?'<button class="btn ghost sm" type="button" data-retry="'+q.id+'">ลองใหม่</button>':'')
     +(canGem(q)?'<button class="btn ghost sm" type="button" data-gem="'+q.id+'" title="อ่านทันทีด้วย Gemini API (คิดเงินตามไฟล์)">อ่านด้วย Gemini แทน</button>':'')
     +(q.bc?'<button class="btn ghost sm" type="button" data-aspo="'+q.id+'" title="ไม่ใช่ไฟล์คู่ · ให้อ่าน Excel นี้เป็นใบ PO">อ่านเป็น PO แทน</button>'
       :q.xls&&q.st==='ok'&&q.bcm&&q.bcm.rows&&POS.some(p=>p.src!=='xls')?'<button class="btn ghost sm" type="button" data-asbc="'+q.id+'" title="Excel นี้เป็นไฟล์คู่ของ PDF · เอาใบ PO จาก Excel ออก แล้วใช้เติมบาร์โค้ดให้ PDF">ใช้เป็นไฟล์บาร์โค้ด</button>':'')
-    +(q.st!=='run'&&q.st!=='up'?'<button class="x" type="button" title="เอาออกจากรายการ" aria-label="เอาออก" data-qx="'+q.id+'">×</button>':'')+(cloudItem(q)?'<i class="qb'+(q.st==='bad'?' bad':'')+'" data-qb="'+q.id+'" style="width:'+Math.round(qProg(q)*100)+'%"></i>':'')+'</div>').join('');
+    +(q.st!=='run'&&q.st!=='up'?'<button class="x" type="button" title="เอาออกจากรายการ" aria-label="เอาออก" data-qx="'+q.id+'">×</button>':'')+(cloudItem(q)?'<i class="qb'+(q.st==='bad'?' bad':'')+'" data-qb="'+q.id+'" style="width:'+Math.round(qProg(q)*100)+'%"></i>':'')+'</div>').join(''); setTimeout(()=>QUEUE.forEach(q=>{ if(q.st==='ok') q.okSeen=1; }),0);
   cloudTick();
   const qOf=b=>QUEUE.find(x=>x.id==b.dataset.retry||x.id==b.dataset.gem);
   $('q').querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{ const q=qOf(b); cancelJob(q); q.gem=0; q.tr=0; q.prev=''; q.st='wait'; q.msg=''; drawQ(); pump(); });
@@ -727,13 +767,13 @@ function drawPos(){
   if(!POS.length){ box.innerHTML='<div class="card empty">ยังไม่มีใบ PO · อัปโหลดไฟล์ด้านบน</div>'; $('foot').hidden=true; return; }
   box.innerHTML=POS.map(p=>{
     const ck=checks(p), dup=dupOf(p), hs=histOf(p);
-    if(hs) ck.w.unshift('🔁 เลข PO นี้เคยออก Excel ไปแล้วเมื่อ '+thDT(hs.t)+(hs.f?' (ไฟล์ '+hs.f+')':'')+' · ระวังส่งเข้า SAP ซ้ำ');
+    if(hs) ck.w.unshift('🔁 เลข PO นี้'+histTxt(hs)+' · ระวังส่งเข้า SAP ซ้ำ');
     if(dup.length) ck.w.unshift('PO เลขนี้ซ้ำกับไฟล์ '+dup.map(x=>x.file).join(', ')+' · ถ้าเป็นใบเดียวกัน (PDF + Excel ของห้าง) ให้ลบใบที่ไม่ใช้ออก ไม่งั้นใน Excel จะซ้ำ');
     return '<div class="card po'+(dup.length||hs?' dupc':'')+'" data-p="'+p.uid+'">'
       +'<div class="poh"><div class="grow"><h2>'+esc(p.buyer_short||p.buyer||'ไม่ทราบผู้ซื้อ')+(p.po_no?' · '+esc(p.po_no):'')+'</h2>'
       +'<div class="meta">📄 '+esc(p.file)+' · '+p.items.length+' รายการ · มูลค่า '+fmt(ck.sum)+' บาท'+(p.vendor_code?' · รหัสที่ห้างตั้งให้ SSB ใน PO: '+esc(p.vendor_code):'')+'</div></div>'
       +(p.vid?'<span class="chip gr" title="จับจากฐานลูกค้า'+(p.vpro?' · แม็คโครโปร (สั่งออนไลน์) = รหัสแม็คโคร + -001':'')+'">ลูกค้า: '+esc(p.vname)+' · '+esc(p.vsap)+(p.vpro?' · แม็คโครโปร':'')+'</span>':p.vman&&p.vsap?'<span class="chip wn">รหัสลูกค้าใส่เอง</span>':'<button class="btn ghost sm" type="button" data-addv>➕ เพิ่มลงฐานลูกค้า</button>')
-      +(p.src==='xls'?'<span class="chip gr">จากไฟล์ Excel ของห้าง</span>':'')+(p.src==='xml'?'<span class="chip gr" title="เลข PO บาร์โค้ด จำนวน จาก XML ของห้าง'+(p.pdf?' · ราคา/ที่อยู่จาก '+esc(p.pdf):'')+'">XML'+(p.pdf?' + PDF':'')+'</span>':'')+(p.vbc?'<span class="chip gr" title="ตั้งในฐานลูกค้า · SAP ผูกรหัสสินค้าของห้างไว้ที่ช่องบาร์โค้ด">บาร์โค้ด = รหัสห้าง</span>':'')+((n=>n?'<span class="chip gr" title="จับจากรหัสห้างในไฟล์ Excel คู่ · ช่องสีเขียว">🔗 บาร์โค้ดจาก Excel '+n+' รายการ</span>':'')(p.items.filter(it=>it.bcsrc==='xls'&&it.barcode===it.bcx).length))+(dup.length?'<span class="chip bd">⚠ PO ซ้ำ '+(dup.length+1)+' ใบ</span>':'')+(hs?'<span class="chip bd" title="ออก Excel ไปแล้วเมื่อ '+thDT(hs.t)+'">🔁 เคยออก Excel แล้ว</span>':'')
+      +(p.src==='xls'?'<span class="chip gr">จากไฟล์ Excel ของห้าง</span>':'')+(p.src==='xml'?'<span class="chip gr" title="เลข PO บาร์โค้ด จำนวน จาก XML ของห้าง'+(p.pdf?' · ราคา/ที่อยู่จาก '+esc(p.pdf):'')+'">XML'+(p.pdf?' + PDF':'')+'</span>':'')+(p.vbc?'<span class="chip gr" title="ตั้งในฐานลูกค้า · SAP ผูกรหัสสินค้าของห้างไว้ที่ช่องบาร์โค้ด">บาร์โค้ด = รหัสห้าง</span>':'')+((n=>n?'<span class="chip gr" title="จับจากรหัสห้างในไฟล์ Excel คู่ · ช่องสีเขียว">🔗 บาร์โค้ดจาก Excel '+n+' รายการ</span>':'')(p.items.filter(it=>it.bcsrc==='xls'&&it.barcode===it.bcx).length))+(dup.length?'<span class="chip bd">⚠ PO ซ้ำ '+(dup.length+1)+' ใบ</span>':'')+(hs?'<span class="chip bd" title="'+esc(histTxt(hs))+'">🔁 เคยออก Excel แล้ว'+(hs.n>1?' '+hs.n+' ครั้ง':'')+'</span>':'')
       +'<button class="btn sm" type="button" data-dl>⬇ Excel ใบนี้</button><button class="btn danger sm" type="button" data-rm title="เอาใบนี้ออกจากจอ">ลบ</button></div>'
       +'<div class="flds">'+HF.map(([k,l,t])=>'<div class="f"><label>'+l+'</label><input data-h="'+k+'"'+(t==='date'?' type="date"':'')+' value="'+esc(p[k])+'"></div>').join('')+'</div>'
       +'<div class="tw"><table><thead><tr>'+IF.map(c=>'<th'+(c[2]?' style="text-align:right"':'')+'>'+c[1]+'</th>').join('')+'<th>สินค้าในฐาน SSB</th></tr></thead><tbody>'
@@ -765,6 +805,7 @@ function drawPos(){
   $('foot').hidden=false;
   const n=POS.length, it=POS.reduce((s,p)=>s+p.items.length,0);
   $('fsum').textContent=n+' ใบ · '+it+' รายการ'; drawBar();
+  histSync();
 }
 
 /* วาดใหม่หลังแก้ช่อง · คืนโฟกัสช่องเดิม/ช่องที่กด Tab ไป (วาดทั้งการ์ดแล้วโฟกัสหาย) */
@@ -813,7 +854,7 @@ async function dl(list,btn){
   { const ks=new Map(); list.forEach(p=>{ const k=poKey(p); if(k) ks.set(k,[...(ks.get(k)||[]),p]); });
     const dd=[...ks.values()].filter(v=>v.length>1), hh=list.filter(histOf);
     if(dd.length&&!confirm('⚠ เลข PO ซ้ำ '+dd.length+' เลข: '+dd.slice(0,8).map(v=>v[0].po_no+' ('+v.length+' ใบ)').join(', ')+(dd.length>8?' …':'')+'\nใน Excel จะมีออเดอร์ซ้ำ · ควรลบใบที่ซ้ำออกก่อน\n\nดาวน์โหลดต่อทั้งที่ซ้ำ?')) return;
-    if(hh.length&&!confirm('🔁 '+hh.length+' ใบเคยออก Excel ไปแล้ว: '+hh.slice(0,8).map(p=>p.po_no+' ('+thDT(histOf(p).t)+')').join(', ')+(hh.length>8?' …':'')+'\nถ้าส่งเข้า SAP ไปแล้ว จะเปิดออเดอร์ซ้ำ\n\nดาวน์โหลดต่อ?')) return; }
+    if(hh.length&&!confirm('🔁 '+hh.length+' ใบเคยออก Excel ไปแล้ว: '+hh.slice(0,8).map(p=>{ const h=histOf(p); return p.po_no+' ('+thDT(h.t)+(h.by?' '+h.by:'')+')'; }).join(', ')+(hh.length>8?' …':'')+'\nถ้าส่งเข้า SAP ไปแล้ว จะเปิดออเดอร์ซ้ำ\n\nดาวน์โหลดต่อ?')) return; }
   const nb=list.reduce((s,p)=>s+p.items.filter(it=>{ const x=bcState(it,p); return x==='none'||x==='bad'; }).length,0);
   if(nb&&!confirm(nb+' รายการบาร์โค้ดว่างหรือเลขไม่ถูกต้อง · โปรแกรมเข้า SAP จะจับสินค้าไม่ได้\nดาวน์โหลดต่อไหม? (แนะนำแก้ให้ครบก่อน)')) return;
   const nv=list.filter(p=>!p.vsap).length;
@@ -826,7 +867,7 @@ async function dl(list,btn){
     const fn=one?'PO_'+safe(one.buyer_short||one.buyer||'')+'_'+safe(one.po_no||thStamp())+'.xlsx':'PO_รวม_'+thStamp()+'_'+list.length+'ใบ.xlsx';
     const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([out],{type:'application/octet-stream'})); a.download=fn.replace(/_+/g,'_'); document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
-    toast('⬇ ดาวน์โหลด '+a.download); histSave(list); list.forEach(p=>p.dld=1); drawPos();
+    toast('⬇ ดาวน์โหลด '+a.download); histSave(list,a.download); list.forEach(p=>p.dld=1); drawPos();
   }catch(e){ toast(e.message||e,1); }
   finally{ if(btn){ btn.disabled=false; btn.innerHTML=old; } }
 }
@@ -857,7 +898,7 @@ function dlAll(){
   dl(POS.map((p,i)=>[p,i]).sort((a,b)=>(a[0].qid-b[0].qid)||(a[1]-b[1])).map(x=>x[0]),$('bAll2'));
 }
 
-function boot(){ shell(); const b=$('bVen'); if(b){ b.hidden=false; b.onclick=()=>vendorDlg(); } const r=$('bVenR'); if(r){ r.hidden=false; r.onclick=()=>loadVendors(r); } loadVendors(); }
+function boot(){ shell(); const b=$('bVen'); if(b){ b.hidden=false; b.onclick=()=>vendorDlg(); } const r=$('bVenR'); if(r){ r.hidden=false; r.onclick=()=>loadVendors(r); } const hb=$('bHist'); if(hb){ hb.hidden=false; hb.onclick=()=>histDlg(); } loadVendors(); }
 (async function(){
   try{
     await liff.init({liffId:LIFF_ID});
