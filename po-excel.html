@@ -128,6 +128,8 @@ const XLSX_LIB='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundl
 /* 15 ธ.ค. TFF.XLS (Excel รุ่นเก่า ภาษาไทย codepage 874) พัง "reading 'utils'" → ต้องโหลดตาราง codepage ก่อนตัว xlsx (ตัว xlsx อ่าน cptable ตอนเริ่มเท่านั้น) */
 const CPEXCEL_LIB='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/cpexcel.js';
 const MAX_MB=12;
+/* 15 ธ.ค. PDF แม็คโคร 296 หน้า 148 ใบ → Claude อ่านได้แค่ 60 ใบแล้วหยุด → PDF ยาวเกิน 40 หน้า แบ่งเป็นชุดละ 40 หน้า (เลขคู่ · แม็คโคร 1 ใบ = 2 หน้า ไม่ขาดกลางใบ) ส่งอ่านทีละชุด แล้วรวมใบเลขเดียวกันกลับ */
+const PDF_LIB='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js', PDF_SPLIT=40;
 let MY_UID='';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -270,12 +272,34 @@ function mergeXml(){
       const q=p.items.find(y=>y.item_code&&ckey(y.item_code)===ckey(it.item_code))||p.items.find(y=>bcDigits(y.barcode)&&bcDigits(y.barcode)===bcDigits(it.barcode))||(p.items.length===x.items.length?p.items[i]:null);
       if(!q) return;
       ['price','disc','amount'].forEach(k=>{ if(it[k]==null&&q[k]!=null) it[k]=q[k]; });
+      /* PDF แม็คโครพิมพ์ยอดต่อแถวรวม VAT (240 × 827.11 = 198,506.40 แต่พิมพ์ 212,401.85) → ใช้ราคา × จำนวน (ก่อน VAT) ให้เหมือนห้างอื่น */
+      if(it.price!=null&&it.qty!=null&&it.amount!=null){ const ex=Math.round(it.price*it.qty*100)/100; if(ex&&Math.abs(it.amount-ex*1.07)<=Math.max(1,ex*0.0005)) it.amount=ex; }
       ['pid','pn','pc','p711','pu','pm'].forEach(k=>{ if(!it[k]&&q[k]) it[k]=q[k]; });
       if(!it.name&&q.name) it.name=q.name;
     });
     ['subtotal','vat','total'].forEach(k=>{ if(x[k]==null&&p[k]!=null) x[k]=p[k]; });
     x.pdf=p.file; x.bph=0; if(!x.vman) applyVendor(x); POS=POS.filter(z=>z!==p);
   });
+}
+async function splitPdf(q){
+  let doc; try{ if(!window.PDFLib) await loadJs(PDF_LIB); doc=await PDFLib.PDFDocument.load(await q.f.arrayBuffer(),{ignoreEncryption:true}); }catch(e){ return false; }   /* แบ่งไม่ได้ = ส่งทั้งไฟล์ตามเดิม */
+  let n=0; try{ n=doc.getPageCount(); }catch(e){ return false; } if(n<=PDF_SPLIT||q.dead) return false;
+  const parts=[], k=Math.ceil(n/PDF_SPLIT);
+  try{ for(let i=0;i<k;i++){ const a=i*PDF_SPLIT, b=Math.min(n,a+PDF_SPLIT), d=await PDFLib.PDFDocument.create();
+    (await d.copyPages(doc,Array.from({length:b-a},(_,j)=>a+j))).forEach(pg=>d.addPage(pg));
+    parts.push({id:++PID,f:new File([await d.save()],q.name,{type:'application/pdf'}),name:q.name,part:'หน้า '+(a+1)+'–'+b+' / '+n,grp:q.id,st:'wait',msg:'',gem:q.gem}); } }catch(e){ return false; }
+  if(q.dead) return true;
+  QUEUE.splice(QUEUE.indexOf(q)+1,0,...parts); q.st='ok'; q.split=k; q.msg=n+' หน้า · แบ่งส่งอ่าน '+k+' ชุด ชุดละ '+PDF_SPLIT+' หน้า';
+  drawQ(); return true;
+}
+/* ใบเลขเดียวกันจากไฟล์เดียวกัน (ขาดคร่อมชุด) → รวมเป็นใบเดียว */
+function mergeSplit(){
+  const seen=new Map();
+  POS.slice().forEach(p=>{ if(p.src==='xml'||!p.po_no) return; const k=p.file+'|'+pkey(p.po_no)+'|'+(p.ship_code||''), o=seen.get(k);
+    if(!o){ seen.set(k,p); return; }
+    p.items.forEach(it=>{ if(!o.items.some(y=>y.line===it.line&&ckey(y.item_code)===ckey(it.item_code)&&+y.qty===+it.qty)) o.items.push(it); });
+    Object.keys(p).forEach(f=>{ if(f!=='items'&&(o[f]==null||o[f]==='')&&p[f]!=null&&p[f]!=='') o[f]=p[f]; });
+    POS=POS.filter(z=>z!==p); });
 }
 const BUSY=q=>q.st==='wait'||q.st==='up'||q.st==='queue'||q.st==='run';
 /* ส่งไฟล์เข้าคิวเครื่องออฟฟิศ (Claude) · q.gem = แอดมินกด "อ่านด้วย Gemini แทน" */
@@ -290,6 +314,7 @@ async function readOne(q){
     if(q.xls){ const wb=await xlsBook(q); if(!q.bcm) q.bcm=xlsBarcodes(wb);
       if(q.dead) return;
       if(!q.asPo&&q.bcm.rows&&(QUEUE.some(x=>!x.xls&&x.st!=='bad')||POS.some(p=>p.src!=='xls'))){ q.bc=1; q.st='ok'; applyXlsBc(); drawPos(); drawQ(); return; } }
+    if(!q.xls&&!q.xmlb64&&!q.part&&(/pdf$/i.test(q.f.type)||/\.pdf$/i.test(q.name))&&await splitPdf(q)) return;
     const body=q.xmlb64?{name:q.name,mime:'text/plain',b64:q.xmlb64}:q.xls?{name:q.name,mime:'text/csv',b64:await xlsText(q)}:{name:q.name,mime:q.f.type||'',b64:await b64Of(q.f)};
     if(q.gem){ q.st='run'; q.tr=Date.now(); drawQ(); takeResult(q,await api(Object.assign({action:'xls_read'},body)),'Gemini'); }
     else{ const j=await api(Object.assign({action:'xls_submit'},body)); q.jid=j.id; if(q.dead){ cancelJob(q); return; } q.st='queue'; q.tq=Date.now(); q.off=!j.online; q.ahead=0; startPoll(); }
@@ -300,7 +325,7 @@ function takeResult(q,j,who){
   if(q.dead) return;   /* กด "อัปโหลดเอกสารใหม่" ระหว่างอ่าน */
   if(!j.pos||!j.pos.length){ q.st='bad'; q.msg='ไม่พบใบสั่งซื้อในไฟล์'+(j.issues&&j.issues.length?' · '+j.issues.join(' · '):''); return; }
   j.pos.forEach(p=>{ p.uid=++PID; p.file=q.name; p.issues=j.issues||[]; p.quality=j.quality||''; p.src=q.xmlf&&q.st==='run'&&!q.jid&&!q.gem?'xml':q.xls?'xls':'pdf'; p.qid=q.id; normPo(p); applyVendor(p); POS.push(p); });
-  mergeXml(); POS.forEach(setBill); applyXlsBc();
+  mergeSplit(); mergeXml(); POS.forEach(setBill); applyXlsBc();
   q.st='ok'; q.msg=j.pos.length+' ใบ · '+j.pos.reduce((s,p)=>s+p.items.length,0)+' รายการ · '+who+' '+Math.round((j.ms||0)/1000)+' วิ';
   drawPos();
 }
@@ -336,7 +361,7 @@ window.addEventListener('beforeunload',e=>{ if(QUEUE.some(BUSY)){ e.preventDefau
 function drawQ(){
   const ST={wait:['wait','รอส่ง'],up:['up','<span class="spin"></span> ส่งไฟล์'],queue:['queue','⏳ รอคิว'],run:['run','<span class="spin"></span> กำลังอ่าน'],ok:['ok','✓ อ่านแล้ว'],bad:['bad','✕ ไม่สำเร็จ']};
   const canRe=q=>q.st==='bad'&&q.f&&!/ไม่ใช่|ใหญ่เกิน/.test(q.msg), canGem=q=>canRe(q)||(q.st==='queue'&&(q.off||Date.now()-q.tq>180000));
-  $('q').innerHTML=QUEUE.slice().reverse().map(q=>'<div class="qi"><span class="st '+ST[q.st][0]+'">'+(q.bc?'🔗 บาร์โค้ด':ST[q.st][1])+'</span><span class="nm" title="'+esc(q.name)+'">📄 '+esc(q.name)+'</span><span class="sub">'+esc(qMsg(q))+'</span>'
+  $('q').innerHTML=QUEUE.slice().reverse().map(q=>'<div class="qi"><span class="st '+ST[q.st][0]+'">'+(q.bc?'🔗 บาร์โค้ด':ST[q.st][1])+'</span><span class="nm" title="'+esc(q.name)+'">📄 '+esc(q.name)+(q.part?' · '+esc(q.part):'')+'</span><span class="sub">'+esc(qMsg(q))+'</span>'
     +(canRe(q)?'<button class="btn ghost sm" type="button" data-retry="'+q.id+'">ลองใหม่</button>':'')
     +(canGem(q)?'<button class="btn ghost sm" type="button" data-gem="'+q.id+'" title="อ่านทันทีด้วย Gemini API (คิดเงินตามไฟล์)">อ่านด้วย Gemini แทน</button>':'')
     +(q.bc?'<button class="btn ghost sm" type="button" data-aspo="'+q.id+'" title="ไม่ใช่ไฟล์คู่ · ให้อ่าน Excel นี้เป็นใบ PO">อ่านเป็น PO แทน</button>'
