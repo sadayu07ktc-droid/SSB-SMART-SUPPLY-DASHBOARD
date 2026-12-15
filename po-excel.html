@@ -459,7 +459,14 @@ function drawQ(){
 let VENDORS=[];
 const vkey=s=>String(s||'').toLowerCase().replace(/บริษัท|บจก\.?|หจก\.?|จำกัด|\(มหาชน\)|มหาชน|สำนักงานใหญ่|ประเทศไทย|co\.?,?\s*ltd\.?|public|company|limited/g,'').replace(/[\s.,\-()\/&]+/g,'');
 /* 15 ธ.ค. ลูกค้าเดียวกันมีหลายรหัส (แม็คโคร C100142 / แม็คโครโปร C100142-001 เลขภาษีเดียวกัน) → ใบโปรเลือกรหัสที่ลงท้าย -NNN · ใบธรรมดาเลือกรหัสหลัก */
+/* 15 ธ.ค. ลูกค้ามีรหัสแยกสาขา (เซ็นทรัล ฟู้ด โฮลเซลล์ C100133-001 สาขาศรีนครินทร์ 1 … · รีเทล C100144-001 บางนา กม.23)
+   → ชื่อสาขาในฐาน (หลังคำว่า "สาขา") ตรงกับที่ส่ง/Bill to ใน PO = ใช้รหัสสาขานั้น · ไม่ตรงสาขาไหน = รหัสหลัก (ไม่มี -NNN) · แม็คโครโปร = -NNN */
+function brKeys(v){ const m=String(v.name||'').match(/สาขา\s*(.+)$/); if(!m) return []; const t=m[1], par=(t.match(/\(([^)]*)\)/)||[])[1];
+  return [t.replace(/\([^)]*\)/g,''),par||''].map(vkey).filter(k=>k.length>=2); }
 function pickV(list,p){ if(list.length<2) return list[0]||null; const sub=v=>/-\d{3}$/.test(v.sap_code||''), pro=isPro(p);
+  const hay=vkey([p.ship_to,p.ship_addr,p.bill_to,p.bill_branch,p.buyer].join(' '));
+  let br=null, bl=0; list.forEach(v=>brKeys(v).forEach(k=>{ let i=hay.indexOf(k); while(i>=0){ if(!/\d/.test(hay[i+k.length]||'')&&k.length>bl){ br=v; bl=k.length; } i=hay.indexOf(k,i+1); } }));
+  if(br) return br;
   return list.find(v=>sub(v)===pro)||list[0]; }
 function vendorOf(p){
   const tax=String(p.tax_id||'').replace(/\D/g,'');
