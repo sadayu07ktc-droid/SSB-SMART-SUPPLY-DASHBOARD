@@ -209,7 +209,14 @@ function pump(){
 }
 const b64Of=f=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).replace(/^data:[^,]*,/,'')); r.onerror=()=>rej(new Error('อ่านไฟล์ไม่ได้')); r.readAsDataURL(f); });
 /* ห้างที่ส่ง PO เป็น Excel: อ่านในเครื่อง → CSV ทุกชีต (### ชื่อชีต) → ส่งเป็นข้อความให้ตัวอ่านตัวเดียวกับ PDF */
-async function xlsBook(q){ if(!q.wb){ await loadXlsx(); q.wb=XLSX.read(await q.f.arrayBuffer(),{type:'array',cellDates:true}); } return q.wb; }
+/* 15 ธ.ค. TFF.XLS ของไทยฟู้ดส์ = ไฟล์ข้อความ (ส่งออกจาก SAP) ภาษาไทย TIS-620 แต่ตั้งชื่อ .XLS → อ่านตรงๆ ไทยเพี้ยน
+   ไฟล์ที่ไม่ใช่ Excel จริง (ไม่ขึ้นต้นด้วยหัวไฟล์ OLE/ZIP และ 2KB แรกไม่มีไบต์ 0) → ถอดเป็น UTF-8 ถ้าไม่ใช่ UTF-8 ใช้ windows-874 แล้วค่อยให้ตัว xlsx อ่าน */
+function xlsDecode(u8){
+  if((u8[0]===0xD0&&u8[1]===0xCF)||(u8[0]===0x50&&u8[1]===0x4B)||u8.subarray(0,2048).includes(0)) return null;
+  try{ return new TextDecoder('utf-8',{fatal:true}).decode(u8).replace(/^\uFEFF/,''); }catch(e){ return new TextDecoder('windows-874').decode(u8); }
+}
+async function xlsBook(q){ if(!q.wb){ await loadXlsx(); const u8=new Uint8Array(await q.f.arrayBuffer()), t=xlsDecode(u8);
+  q.wb=t!=null?XLSX.read(t,{type:'string',cellDates:true}):XLSX.read(u8,{type:'array',cellDates:true}); } return q.wb; }
 async function xlsText(q){
   const wb=await xlsBook(q);
   const txt=wb.SheetNames.map(n=>'### '+n+'\n'+XLSX.utils.sheet_to_csv(wb.Sheets[n],{blankrows:false,dateNF:'yyyy-mm-dd'}).replace(/,+$/gm,'')).filter(t=>/\n\S/.test(t)).join('\n\n');
@@ -384,7 +391,7 @@ function xlsBarcodes(wb){
     XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,blankrows:false,defval:''}).forEach(r=>{
       const cs=r.map(cellTxt), h=cs.findIndex(c=>/bar\s*code|บาร์โค[้๊]ด|\bean\b|\bupc\b|gtin/i.test(c)&&!/^\d+$/.test(c));
       if(h>=0){ bcol=h; return; }
-      const bi=bcol>=0&&/^(\d{8}|\d{12,14})$/.test(cs[bcol]||'')?bcol:cs.findIndex(c=>/^\d{12,14}$/.test(c)&&bcOk(c));
+      const bi=bcol>=0&&/^(\d{8}|\d{12,14})$/.test(cs[bcol]||'')?bcol:cs.findIndex(c=>/^\d{13,14}$/.test(c)&&bcOk(c));   /* ไม่มีหัวคอลัมน์ = 13–14 หลักเท่านั้น (TFF มี Old Material Number 12 หลัก) */
       if(bi<0) return;
       const bc=cs[bi]; rows++;
       cs.forEach((c,j)=>{ if(j===bi||!c||/^\d+\.\d+$/.test(c)) return; const k=ckey(c); if(k.length>=5&&k.length<=20&&/\d/.test(k)) put(code,k,bc); });
