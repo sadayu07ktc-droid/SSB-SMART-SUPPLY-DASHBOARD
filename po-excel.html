@@ -177,9 +177,9 @@ function shell(){
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="เลือกไฟล์ใบสั่งซื้อ PDF รูป หรือ Excel">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--primary)"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
       <b>ลากไฟล์ PO มาวางที่นี่ หรือกดเพื่อเลือกไฟล์</b>
-      <small>PDF / รูป / Excel ของห้าง · ได้ทีละหลายไฟล์ · ไฟล์ละไม่เกิน ${MAX_MB} MB · ไฟล์เดียวมีหลายใบ PO ได้ · ไทยฟู้ดส์ใช้ PDF ไฟล์เดียว (บาร์โค้ด = รหัสห้าง ใส่ให้เอง) · Claude ที่เครื่องในออฟฟิศอ่านให้ ไฟล์ละประมาณ 20–60 วิ · ลบไฟล์ทันทีหลังอ่าน</small>
+      <small>PDF / รูป / Excel / XML ของห้าง · ได้ทีละหลายไฟล์ · ไฟล์ละไม่เกิน ${MAX_MB} MB · ไฟล์เดียวมีหลายใบ PO ได้ · ไทยฟู้ดส์ใช้ PDF ไฟล์เดียว (บาร์โค้ด = รหัสห้าง ใส่ให้เอง) · แม็คโคร/GoWholesale ใส่ XML + PDF คู่กัน (XML อ่านทันที · PDF เติมราคา/ที่อยู่) · Claude ที่เครื่องในออฟฟิศอ่านให้ ไฟล์ละประมาณ 20–60 วิ · ลบไฟล์ทันทีหลังอ่าน</small>
     </div>
-    <input type="file" id="fin" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.xlsx,.xlsm,.xls,.csv" multiple hidden>
+    <input type="file" id="fin" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.xlsx,.xlsm,.xls,.csv,.xml" multiple hidden>
     <div class="q" id="q"></div>
   </div>
   <div id="pos"></div>
@@ -196,10 +196,10 @@ function shell(){
 }
 function addFiles(list){
   [...(list||[])].forEach(f=>{
-    const xls=/\.(xlsx|xlsm|xls|csv)$/i.test(f.name);
-    const ok=xls||/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)||/^image\/(jpeg|png|webp)$/.test(f.type);
-    const q={id:++PID,f,name:f.name,st:'wait',msg:'',xls};
-    if(!ok){ q.st='bad'; q.msg='ไม่ใช่ PDF / รูป / Excel'; }
+    const xls=/\.(xlsx|xlsm|xls|csv)$/i.test(f.name), xmlf=/\.xml$/i.test(f.name);
+    const ok=xls||xmlf||/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)||/^image\/(jpeg|png|webp)$/.test(f.type);
+    const q={id:++PID,f,name:f.name,st:'wait',msg:'',xls,xmlf};
+    if(!ok){ q.st='bad'; q.msg='ไม่ใช่ PDF / รูป / Excel / XML'; }
     else if(f.size>MAX_MB*1048576){ q.st='bad'; q.msg='ใหญ่เกิน '+MAX_MB+' MB · แยกไฟล์ก่อน'; }
     QUEUE.push(q);
   });
@@ -213,6 +213,9 @@ const b64Of=f=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>r
 /* 15 ธ.ค. TFF.XLS ของไทยฟู้ดส์ = ไฟล์ข้อความ (ส่งออกจาก SAP) ภาษาไทย TIS-620 แต่ตั้งชื่อ .XLS → อ่านตรงๆ ไทยเพี้ยน
    ไฟล์ที่ไม่ใช่ Excel จริง (ไม่ขึ้นต้นด้วยหัวไฟล์ OLE/ZIP และ 2KB แรกไม่มีไบต์ 0) → ถอดเป็น UTF-8 ถ้าไม่ใช่ UTF-8 ใช้ windows-874 แล้วค่อยให้ตัว xlsx อ่าน */
 function xlsDecode(u8){
+  /* TFF.XLS ตัวจริง = SpreadsheetML (XML ของ Excel 2003) เข้ารหัส UTF-16 แต่หัวไฟล์เขียน utf-8 → ตัว xlsx ถอดผิด ไทยเพี้ยน → ถอด UTF-16 เองตาม BOM */
+  if(u8[0]===0xFF&&u8[1]===0xFE) return new TextDecoder('utf-16le').decode(u8.subarray(2));
+  if(u8[0]===0xFE&&u8[1]===0xFF) return new TextDecoder('utf-16be').decode(u8.subarray(2));
   if((u8[0]===0xD0&&u8[1]===0xCF)||(u8[0]===0x50&&u8[1]===0x4B)||u8.subarray(0,2048).includes(0)) return null;
   try{ return new TextDecoder('utf-8',{fatal:true}).decode(u8).replace(/^\uFEFF/,''); }catch(e){ return new TextDecoder('windows-874').decode(u8); }
 }
@@ -227,15 +230,61 @@ async function xlsText(q){
   let b=''; for(let i=0;i<u8.length;i+=0x8000) b+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
   return btoa(b);
 }
+/* ===== 15 ธ.ค. ห้างที่ส่ง XML มาด้วย (แม็คโคร · GoWholesale/เซ็นทรัล ฟู้ด โฮลเซลล์) → อ่านในเครื่องเลย ไม่ต้องรอ Claude · ตัวเลข/บาร์โค้ดตรงเป๊ะ
+   แม็คโคร XML: เลข PO วันที่ สาขา บาร์โค้ด (PRODUCTCODE) รหัสห้าง (BUYERARTNO) จำนวน · ไม่มีราคา/ชื่อสาขา/ที่อยู่ → อัปโหลด PDF คู่กัน ระบบเอาราคา+ที่อยู่จาก PDF มาเติม (mergeXml)
+   คุณน้อง: "สามเลขหน้าจะเป็นรหัสสาขา ส่วนเลขหลังจะเป็นเลข PO" 882.3093841 → สาขา 882 · PO 3093841 (normPo) */
+function xmlPos(txt){
+  const d=new DOMParser().parseFromString(txt,'application/xml');
+  if(d.getElementsByTagName('parsererror').length) throw new Error('ไฟล์ XML เสีย อ่านไม่ได้');
+  const T=(el,t)=>{ const x=el&&el.getElementsByTagName(t)[0]; return x?x.textContent.replace(/\s+/g,' ').trim():''; };
+  const num=v=>{ v=String(v==null?'':v).replace(/,/g,'').trim(); return v===''||isNaN(+v)?null:+v; };
+  const ymd=s=>/^\d{8}$/.test(s)?s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6):/^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):'';
+  const root=d.documentElement.tagName;
+  if(root==='MAKRO_POS') return [...d.getElementsByTagName('MAKRO_PO')].map(m=>{ const h=m.getElementsByTagName('POHEADER')[0]||m, pt=T(h,'PAYMENTTERMS');
+    return {po_no:T(h,'PONO')||T(m,'POHEADNO'), po_date:ymd(T(h,'PODATE')), due_date:ymd(T(h,'SHIPTODATE')), buyer:'แม็คโคร', buyer_short:'แม็คโคร', bph:1, ship_code:T(h,'STORENO'),
+      payment:pt?(/^\d+$/.test(pt)?'เครดิต '+pt+' วัน':pt):'', currency:'THB', xmlq:num(T(h,'TOTALQUANTITY')), subtotal:null, vat:null, total:null,
+      items:[...h.getElementsByTagName('POLINE')].map((l,i)=>({line:T(l,'POLINENUM')||String(i+1), barcode:T(l,'PRODUCTCODE'), item_code:T(l,'BUYERARTNO'), name:T(l,'PRODUCTDESCRIPTION'),
+        qty:num(T(l,'ORDERQUANTITY')), free:0, unit:T(l,'UNITTYPE'), pack:num(T(l,'QUANTITYPERPACK')), price:null, disc:null, amount:null}))}; });
+  if(root==='PWB') return [...d.getElementsByTagName('PO')].map(po=>{ const h=po.getElementsByTagName('Header')[0]||po, st=T(h,'POWSTRNAME'), pos=v=>{ const x=num(v); return x?x:null; };
+    const nm=st.replace(/\s*(บจ\.?|บริษัท|สาขา).*$/,'').trim();
+    return {po_no:T(h,'PONUMBER')||po.getAttribute('PO_NUM')||'', po_date:ymd(T(h,'ORDERDATE')), due_date:ymd(T(h,'DELIVERYDATE')), buyer:nm, buyer_short:nm, bph:1, ship_to:st, ship_code:T(h,'POWSTR'),
+      payment:T(h,'POTERM'), currency:'THB', subtotal:pos(T(h,'POWCST')), vat:pos(T(h,'POWVAT')), total:pos(T(h,'POWNET')),
+      items:[...po.getElementsByTagName('Detail')].map((l,i)=>({line:String(i+1), barcode:T(l,'POWUPC'), item_code:T(l,'SKUCODE'), name:T(l,'PRNAME'), qty:num(T(l,'QUANT')), free:0, unit:'',
+        price:pos(T(l,'POWCS2')), disc:pos(T(l,'PT_PDISC')), amount:pos(T(l,'POWENT'))}))}; });
+  return null;
+}
+function normPo(p){ const m=String(p.po_no||'').trim().match(/^(\d{3})\.(\d{5,})$/); if(m){ p.po_no=m[2]; if(!p.ship_code) p.ship_code=m[1]; } }
+const pkey=s=>String(s||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase();
+function mergeXml(){
+  const xs=POS.filter(p=>p.src==='xml'); if(!xs.length) return;
+  POS.filter(p=>p.src!=='xml').forEach(p=>{
+    const x=xs.find(x=>pkey(x.po_no)===pkey(p.po_no)&&(!/^\d+$/.test(x.ship_code||"")||!/^\d+$/.test(p.ship_code||"")||+x.ship_code===+p.ship_code)); if(!x) return;
+    ['buyer','buyer_short','bill_to','bill_addr','tax_id','bill_branch','ship_to','ship_addr','vendor_code','vendor_name','payment','contact','remark'].forEach(k=>{ if(p[k]&&(!x[k]||(x.bph&&/^buyer/.test(k)))) x[k]=p[k]; });
+    x.items.forEach((it,i)=>{
+      const q=p.items.find(y=>y.item_code&&ckey(y.item_code)===ckey(it.item_code))||p.items.find(y=>bcDigits(y.barcode)&&bcDigits(y.barcode)===bcDigits(it.barcode))||(p.items.length===x.items.length?p.items[i]:null);
+      if(!q) return;
+      ['price','disc','amount'].forEach(k=>{ if(it[k]==null&&q[k]!=null) it[k]=q[k]; });
+      ['pid','pn','pc','p711','pu','pm'].forEach(k=>{ if(!it[k]&&q[k]) it[k]=q[k]; });
+      if(!it.name&&q.name) it.name=q.name;
+    });
+    ['subtotal','vat','total'].forEach(k=>{ if(x[k]==null&&p[k]!=null) x[k]=p[k]; });
+    x.pdf=p.file; x.bph=0; if(!x.vman) applyVendor(x); POS=POS.filter(z=>z!==p);
+  });
+}
 const BUSY=q=>q.st==='wait'||q.st==='up'||q.st==='queue'||q.st==='run';
 /* ส่งไฟล์เข้าคิวเครื่องออฟฟิศ (Claude) · q.gem = แอดมินกด "อ่านด้วย Gemini แทน" */
 async function readOne(q){
   q.st='up'; q.t0=Date.now(); q.msg=''; drawQ();
   try{
+    if(q.xmlf&&!q.gem){ const t=await q.f.text(), pos=xmlPos(t); if(q.dead) return;
+      if(pos){ q.st='run'; takeResult(q,{pos,issues:[],ms:Date.now()-q.t0},'อ่าน XML ในเครื่อง'); drawQ(); return; }
+      /* XML รูปแบบที่ยังไม่รู้จัก → ส่งเป็นข้อความให้ Claude อ่าน */
+      const u8=new TextEncoder().encode(t); if(u8.length>600*1024) throw new Error('XML ยาวเกิน · แยกไฟล์ก่อน');
+      let b=''; for(let i=0;i<u8.length;i+=0x8000) b+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); q.xmlb64=btoa(b); }
     if(q.xls){ const wb=await xlsBook(q); if(!q.bcm) q.bcm=xlsBarcodes(wb);
       if(q.dead) return;
       if(!q.asPo&&q.bcm.rows&&(QUEUE.some(x=>!x.xls&&x.st!=='bad')||POS.some(p=>p.src!=='xls'))){ q.bc=1; q.st='ok'; applyXlsBc(); drawPos(); drawQ(); return; } }
-    const body=q.xls?{name:q.name,mime:'text/csv',b64:await xlsText(q)}:{name:q.name,mime:q.f.type||'',b64:await b64Of(q.f)};
+    const body=q.xmlb64?{name:q.name,mime:'text/plain',b64:q.xmlb64}:q.xls?{name:q.name,mime:'text/csv',b64:await xlsText(q)}:{name:q.name,mime:q.f.type||'',b64:await b64Of(q.f)};
     if(q.gem){ q.st='run'; q.tr=Date.now(); drawQ(); takeResult(q,await api(Object.assign({action:'xls_read'},body)),'Gemini'); }
     else{ const j=await api(Object.assign({action:'xls_submit'},body)); q.jid=j.id; if(q.dead){ cancelJob(q); return; } q.st='queue'; q.tq=Date.now(); q.off=!j.online; q.ahead=0; startPoll(); }
   }catch(e){ q.st='bad'; q.msg=String(e.message||e); }
@@ -244,8 +293,8 @@ async function readOne(q){
 function takeResult(q,j,who){
   if(q.dead) return;   /* กด "อัปโหลดเอกสารใหม่" ระหว่างอ่าน */
   if(!j.pos||!j.pos.length){ q.st='bad'; q.msg='ไม่พบใบสั่งซื้อในไฟล์'+(j.issues&&j.issues.length?' · '+j.issues.join(' · '):''); return; }
-  j.pos.forEach(p=>{ p.uid=++PID; p.file=q.name; p.issues=j.issues||[]; p.quality=j.quality||''; p.src=q.xls?'xls':'pdf'; p.qid=q.id; applyVendor(p); POS.push(p); });
-  applyXlsBc();
+  j.pos.forEach(p=>{ p.uid=++PID; p.file=q.name; p.issues=j.issues||[]; p.quality=j.quality||''; p.src=q.xmlf&&q.st==='run'&&!q.jid&&!q.gem?'xml':q.xls?'xls':'pdf'; p.qid=q.id; normPo(p); applyVendor(p); POS.push(p); });
+  mergeXml(); applyXlsBc();
   q.st='ok'; q.msg=j.pos.length+' ใบ · '+j.pos.reduce((s,p)=>s+p.items.length,0)+' รายการ · '+who+' '+Math.round((j.ms||0)/1000)+' วิ';
   drawPos();
 }
@@ -439,7 +488,10 @@ function checks(p){
   else if(bn) w.push(bn+' รายการไม่มีบาร์โค้ด · โปรแกรมเข้า SAP จับสินค้าจากบาร์โค้ด ต้องใส่ก่อนดาวน์โหลด (ช่องสีแดง)'+(QUEUE.some(q=>q.bc)?' · ไม่พบรหัสห้าง/ชื่อสินค้านี้ในไฟล์ Excel คู่':''));
   if(bb) w.push(bb+' รายการบาร์โค้ดเลขตรวจไม่ผ่าน (หลักสุดท้ายไม่สัมพันธ์กับหลักอื่น = น่าจะอ่านเลขผิด) · เทียบกับ PDF (ช่องสีแดง)');
   if(bd) w.push(bd+' รายการบาร์โค้ดไม่ตรงกับที่เก็บในฐานสินค้า SSB (จับสินค้าจากชื่อแทน) · ถ้า SAP ไม่ได้ผูกบาร์โค้ดนี้ จะจับสินค้าไม่ได้');
-  const unk=p.items.filter(it=>!it.pc).length; if(unk) w.push(unk+' รายการไม่ตรงฐานสินค้า SSB (ช่องรหัสสินค้าไว้รีเช็คเท่านั้น · SAP จับจากบาร์โค้ด)');
+  if(p.src==='xml'){ const q=p.items.reduce((s,it)=>s+(+it.qty||0),0);
+    if(p.xmlq!=null&&Math.abs(q-p.xmlq)>0.001) w.push('รวมจำนวนทุกแถว '+fmt(q)+' ไม่ตรงยอดรวมใน XML '+fmt(p.xmlq));
+    if(p.items.some(it=>it.price==null)&&!p.pdf) w.push('XML ไม่มีราคา/ชื่อสาขา/ที่อยู่ · อัปโหลด PDF ของห้างคู่กัน ระบบเติมให้ตามเลข PO'); }
+  const unk=p.src==='xml'&&!p.pdf?0:p.items.filter(it=>!it.pc).length; if(unk) w.push(unk+' รายการไม่ตรงฐานสินค้า SSB (ช่องรหัสสินค้าไว้รีเช็คเท่านั้น · SAP จับจากบาร์โค้ด)');
   if(!p.vsap) w.push('ยังไม่มี "'+(p.buyer_short||p.buyer||'ห้างนี้')+'" ในฐาน Vendor · กด "➕ เพิ่มลงฐาน Vendor" ใส่ครั้งเดียว ใบต่อไปจับให้เอง');
   (p.issues||[]).forEach(s=>w.push('ตัวอ่าน: '+s));
   return {w,bad,sum,bs};
@@ -454,7 +506,7 @@ function drawPos(){
       +'<div class="poh"><div class="grow"><h2>'+esc(p.buyer_short||p.buyer||'ไม่ทราบผู้ซื้อ')+(p.po_no?' · '+esc(p.po_no):'')+'</h2>'
       +'<div class="meta">📄 '+esc(p.file)+' · '+p.items.length+' รายการ · มูลค่า '+fmt(ck.sum)+' บาท'+(p.vendor_code?' · รหัสที่ห้างตั้งให้ SSB ใน PO: '+esc(p.vendor_code):'')+'</div></div>'
       +(p.vid?'<span class="chip gr" title="จับจากฐาน Vendor">Vendor: '+esc(p.vname)+' · '+esc(p.vsap)+'</span>':p.vman&&p.vsap?'<span class="chip wn">Vendor ใส่เอง</span>':'<button class="btn ghost sm" type="button" data-addv>➕ เพิ่มลงฐาน Vendor</button>')
-      +(p.src==='xls'?'<span class="chip gr">จากไฟล์ Excel ของห้าง</span>':'')+(p.vbc?'<span class="chip gr" title="ตั้งในฐาน Vendor · SAP ผูกรหัสสินค้าของห้างไว้ที่ช่องบาร์โค้ด">บาร์โค้ด = รหัสห้าง</span>':'')+((n=>n?'<span class="chip gr" title="จับจากรหัสห้างในไฟล์ Excel คู่ · ช่องสีเขียว">🔗 บาร์โค้ดจาก Excel '+n+' รายการ</span>':'')(p.items.filter(it=>it.bcsrc==='xls'&&it.barcode===it.bcx).length))+(dup.length?'<span class="chip bd">PO ซ้ำ</span>':'')
+      +(p.src==='xls'?'<span class="chip gr">จากไฟล์ Excel ของห้าง</span>':'')+(p.src==='xml'?'<span class="chip gr" title="เลข PO บาร์โค้ด จำนวน จาก XML ของห้าง'+(p.pdf?' · ราคา/ที่อยู่จาก '+esc(p.pdf):'')+'">XML'+(p.pdf?' + PDF':'')+'</span>':'')+(p.vbc?'<span class="chip gr" title="ตั้งในฐาน Vendor · SAP ผูกรหัสสินค้าของห้างไว้ที่ช่องบาร์โค้ด">บาร์โค้ด = รหัสห้าง</span>':'')+((n=>n?'<span class="chip gr" title="จับจากรหัสห้างในไฟล์ Excel คู่ · ช่องสีเขียว">🔗 บาร์โค้ดจาก Excel '+n+' รายการ</span>':'')(p.items.filter(it=>it.bcsrc==='xls'&&it.barcode===it.bcx).length))+(dup.length?'<span class="chip bd">PO ซ้ำ</span>':'')
       +'<button class="btn sm" type="button" data-dl>⬇ Excel ใบนี้</button><button class="btn danger sm" type="button" data-rm title="เอาใบนี้ออกจากจอ">ลบ</button></div>'
       +'<div class="flds">'+HF.map(([k,l,t])=>'<div class="f"><label>'+l+'</label><input data-h="'+k+'"'+(t==='date'?' type="date"':'')+' value="'+esc(p[k])+'"></div>').join('')+'</div>'
       +'<div class="tw"><table><thead><tr>'+IF.map(c=>'<th'+(c[2]?' style="text-align:right"':'')+'>'+c[1]+'</th>').join('')+'<th>สินค้าในฐาน SSB</th></tr></thead><tbody>'
