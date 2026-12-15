@@ -178,7 +178,7 @@ const OUT=[
   {k:'po_date',h:'PO Date',lv:'po',date:1,w:11},
   {k:'due_date',h:'Delivery Date',lv:'po',date:1,w:12},
   {k:'buyer',h:'Buyer',lv:'po',w:30},
-  {k:'vsap',h:'Vendor Code',lv:'po',w:12},   /* จากฐาน Vendor ไม่ใช่รหัสผู้จำหน่ายที่พิมพ์ใน PO */
+  {k:'vsap',h:'Customer Code',lv:'po',w:14},   /* รหัสลูกค้า SAP (C…) จากฐานลูกค้า ไม่ใช่รหัสที่ห้างพิมพ์ใน PO · 15 ธ.ค. ทีม SAP ยืนยันชื่อ Customer Code · แม็คโครโปร -001 · Bill To Code 00000=สนญ. · Amount ก่อน VAT */
   {k:'line',h:'Line',lv:'it',num:'0',w:6},
   {k:'barcode',h:'Barcode',lv:'it',w:16},
   {k:'item_code',h:'Buyer Item Code',lv:'it',w:15},
