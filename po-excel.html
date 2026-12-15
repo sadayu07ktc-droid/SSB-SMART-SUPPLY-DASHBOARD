@@ -151,6 +151,9 @@
   .chip.gr{background:var(--okbg);border-color:transparent;color:var(--primary)}
   .chip.wn{background:var(--warnbg);border-color:transparent;color:var(--warn)}
   .chip.bd{background:var(--dangerbg);border-color:transparent;color:var(--danger)}
+  .card.po.dupc{border-color:var(--danger);box-shadow:0 0 0 2px var(--dangerbg)}
+  .card.po.flash{animation:dupFlash 1.2s}
+  @keyframes dupFlash{0%,60%{box-shadow:0 0 0 6px var(--danger)}100%{box-shadow:0 0 0 2px var(--dangerbg)}}
   .flds{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 12px;margin-bottom:12px}
   .f label{display:block;font-size:11.5px;color:var(--txt2);margin-bottom:2px}
   input,select,textarea{font:inherit;font-size:13px;color:var(--txt);background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:6px 8px;width:100%}
@@ -356,6 +359,17 @@ function billCode(b){ const t=String(b||'').trim(); if(!t||/สำนักง�
 function setBill(p){ if(!p.bcman) p.bill_code=billCode(p.bill_branch); }
 function normPo(p){ const m=String(p.po_no||'').trim().match(/^(\d{3})\.(\d{5,})$/); if(m){ p.po_no=m[2]; if(!p.ship_code) p.ship_code=m[1]; } }
 const pkey=s=>String(s||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase();
+/* 15 ธ.ค. คุณน้อง: "ให้ตรวจเลข PO ด้วย มันซ้ำกัน ต้องฟ้อง"
+   ① ซ้ำบนจอ (เลข PO เดียวกัน ตัดขีด/จุด/ศูนย์นำหน้า) ② เคยออก Excel ไปแล้ว (จำในเครื่องนี้ 120 วัน · localStorage)
+   → ป้ายแดงที่ใบ + แถบสรุปบน + เด้งเตือนตอนอ่านเจอ + ถามก่อนดาวน์โหลด */
+const poKey=p=>pkey(p&&p.po_no).replace(/^0+/,'');
+const PO_HK='poxls_hist_v1'; let PO_HIST={}; try{ PO_HIST=JSON.parse(localStorage.getItem(PO_HK)||'{}')||{}; }catch(e){}
+function histSave(list){ const now=Date.now(); Object.keys(PO_HIST).forEach(k=>{ if(now-(PO_HIST[k].t||0)>120*864e5) delete PO_HIST[k]; });
+  list.forEach(p=>{ const k=poKey(p); if(k) PO_HIST[k]={t:now,no:p.po_no,c:custOf(p)||'',f:p.file||''}; }); try{ localStorage.setItem(PO_HK,JSON.stringify(PO_HIST)); }catch(e){} }
+const histOf=p=>{ const k=poKey(p); return k&&!p.dld&&PO_HIST[k]||null; };
+const dupOf=p=>{ const k=poKey(p); return k?POS.filter(x=>x!==p&&poKey(x)===k):[]; };
+const thDT=t=>{ const d=new Date(t); return d.getDate()+'/'+(d.getMonth()+1)+'/'+(d.getFullYear()+543)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+let DUP_TOLD=new Set();
 function mergeXml(){
   const xs=POS.filter(p=>p.src==='xml'); if(!xs.length) return;
   POS.filter(p=>p.src!=='xml').forEach(p=>{
@@ -632,7 +646,8 @@ function drawBar(){
   $('qtab').innerHTML=n?'<table class="sumt"><thead><tr><th>ลูกค้า</th><th>รหัส SAP</th><th class="n">จำนวนใบ</th><th class="n">รายการ</th><th class="n">มูลค่า (บาท)</th></tr></thead><tbody>'
     +[...g.values()].map(x=>'<tr><td><b>'+esc(x.nm)+'</b>'+(x.pro?' <span class="chip gr">แม็คโครโปร</span>':'')+'</td><td>'+(x.sap?'<b class="mono">'+esc(x.sap)+'</b>':'<span class="chip wn">ยังไม่มีรหัสลูกค้า</span>')+'</td><td class="n">'+x.n+'</td><td class="n">'+x.it+'</td><td class="n">'+money(x.amt)+'</td></tr>').join('')+'</tbody>'
     +(g.size>1?'<tfoot><tr><td>รวม '+g.size+' ลูกค้า</td><td></td><td class="n">'+T.n+'</td><td class="n">'+T.it+'</td><td class="n">'+money(T.amt)+'</td></tr></tfoot>':'')+'</table>':'';
-  $('qsum').innerHTML='<b>'+n+' ใบ PO</b> · '+it+' รายการ'+(busy?' · <span class="wn">ยังอ่านอยู่ '+busy+' ไฟล์</span>':'')+(bad?' · <span class="bd">อ่านไม่สำเร็จ '+bad+' ไฟล์</span>':'');
+  $('qsum').innerHTML='<b>'+n+' ใบ PO</b> · '+it+' รายการ'+(busy?' · <span class="wn">ยังอ่านอยู่ '+busy+' ไฟล์</span>':'')+(bad?' · <span class="bd">อ่านไม่สำเร็จ '+bad+' ไฟล์</span>':'')+dupSum();
+  const dg=$('qsum').querySelector('[data-dupgo]'); if(dg) dg.onclick=()=>{ const c=document.querySelector('.card.po.dupc'); if(c){ c.scrollIntoView({behavior:'smooth',block:'center'}); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); } };
   $('bAll2').disabled=!n; $('bAll2').textContent='⬇ Excel รวมทุก PO'+(n?' ('+n+' ใบ)':'');
 }
 
@@ -711,13 +726,14 @@ function drawPos(){
   const box=$('pos'); if(!box) return;
   if(!POS.length){ box.innerHTML='<div class="card empty">ยังไม่มีใบ PO · อัปโหลดไฟล์ด้านบน</div>'; $('foot').hidden=true; return; }
   box.innerHTML=POS.map(p=>{
-    const ck=checks(p), dup=p.po_no?POS.filter(x=>x!==p&&x.po_no&&x.po_no.replace(/\W/g,'')===p.po_no.replace(/\W/g,'')):[];
+    const ck=checks(p), dup=dupOf(p), hs=histOf(p);
+    if(hs) ck.w.unshift('🔁 เลข PO นี้เคยออก Excel ไปแล้วเมื่อ '+thDT(hs.t)+(hs.f?' (ไฟล์ '+hs.f+')':'')+' · ระวังส่งเข้า SAP ซ้ำ');
     if(dup.length) ck.w.unshift('PO เลขนี้ซ้ำกับไฟล์ '+dup.map(x=>x.file).join(', ')+' · ถ้าเป็นใบเดียวกัน (PDF + Excel ของห้าง) ให้ลบใบที่ไม่ใช้ออก ไม่งั้นใน Excel จะซ้ำ');
-    return '<div class="card po" data-p="'+p.uid+'">'
+    return '<div class="card po'+(dup.length||hs?' dupc':'')+'" data-p="'+p.uid+'">'
       +'<div class="poh"><div class="grow"><h2>'+esc(p.buyer_short||p.buyer||'ไม่ทราบผู้ซื้อ')+(p.po_no?' · '+esc(p.po_no):'')+'</h2>'
       +'<div class="meta">📄 '+esc(p.file)+' · '+p.items.length+' รายการ · มูลค่า '+fmt(ck.sum)+' บาท'+(p.vendor_code?' · รหัสที่ห้างตั้งให้ SSB ใน PO: '+esc(p.vendor_code):'')+'</div></div>'
       +(p.vid?'<span class="chip gr" title="จับจากฐานลูกค้า'+(p.vpro?' · แม็คโครโปร (สั่งออนไลน์) = รหัสแม็คโคร + -001':'')+'">ลูกค้า: '+esc(p.vname)+' · '+esc(p.vsap)+(p.vpro?' · แม็คโครโปร':'')+'</span>':p.vman&&p.vsap?'<span class="chip wn">รหัสลูกค้าใส่เอง</span>':'<button class="btn ghost sm" type="button" data-addv>➕ เพิ่มลงฐานลูกค้า</button>')
-      +(p.src==='xls'?'<span class="chip gr">จากไฟล์ Excel ของห้าง</span>':'')+(p.src==='xml'?'<span class="chip gr" title="เลข PO บาร์โค้ด จำนวน จาก XML ของห้าง'+(p.pdf?' · ราคา/ที่อยู่จาก '+esc(p.pdf):'')+'">XML'+(p.pdf?' + PDF':'')+'</span>':'')+(p.vbc?'<span class="chip gr" title="ตั้งในฐานลูกค้า · SAP ผูกรหัสสินค้าของห้างไว้ที่ช่องบาร์โค้ด">บาร์โค้ด = รหัสห้าง</span>':'')+((n=>n?'<span class="chip gr" title="จับจากรหัสห้างในไฟล์ Excel คู่ · ช่องสีเขียว">🔗 บาร์โค้ดจาก Excel '+n+' รายการ</span>':'')(p.items.filter(it=>it.bcsrc==='xls'&&it.barcode===it.bcx).length))+(dup.length?'<span class="chip bd">PO ซ้ำ</span>':'')
+      +(p.src==='xls'?'<span class="chip gr">จากไฟล์ Excel ของห้าง</span>':'')+(p.src==='xml'?'<span class="chip gr" title="เลข PO บาร์โค้ด จำนวน จาก XML ของห้าง'+(p.pdf?' · ราคา/ที่อยู่จาก '+esc(p.pdf):'')+'">XML'+(p.pdf?' + PDF':'')+'</span>':'')+(p.vbc?'<span class="chip gr" title="ตั้งในฐานลูกค้า · SAP ผูกรหัสสินค้าของห้างไว้ที่ช่องบาร์โค้ด">บาร์โค้ด = รหัสห้าง</span>':'')+((n=>n?'<span class="chip gr" title="จับจากรหัสห้างในไฟล์ Excel คู่ · ช่องสีเขียว">🔗 บาร์โค้ดจาก Excel '+n+' รายการ</span>':'')(p.items.filter(it=>it.bcsrc==='xls'&&it.barcode===it.bcx).length))+(dup.length?'<span class="chip bd">⚠ PO ซ้ำ '+(dup.length+1)+' ใบ</span>':'')+(hs?'<span class="chip bd" title="ออก Excel ไปแล้วเมื่อ '+thDT(hs.t)+'">🔁 เคยออก Excel แล้ว</span>':'')
       +'<button class="btn sm" type="button" data-dl>⬇ Excel ใบนี้</button><button class="btn danger sm" type="button" data-rm title="เอาใบนี้ออกจากจอ">ลบ</button></div>'
       +'<div class="flds">'+HF.map(([k,l,t])=>'<div class="f"><label>'+l+'</label><input data-h="'+k+'"'+(t==='date'?' type="date"':'')+' value="'+esc(p[k])+'"></div>').join('')+'</div>'
       +'<div class="tw"><table><thead><tr>'+IF.map(c=>'<th'+(c[2]?' style="text-align:right"':'')+'>'+c[1]+'</th>').join('')+'<th>สินค้าในฐาน SSB</th></tr></thead><tbody>'
@@ -789,7 +805,15 @@ function sheetOf(list){
 }
 const safe=s=>String(s||'').replace(/[\\\/:*?"<>|\[\]]+/g,'-').replace(/\s+/g,' ').trim().slice(0,60);
 function thStamp(){ const d=new Date(Date.now()+7*3600e3); return d.toISOString().slice(0,10).replace(/-/g,''); }
+function dupSum(){ const ks=new Map(); POS.forEach(p=>{ const k=poKey(p); if(k) ks.set(k,(ks.get(k)||0)+1); });
+  const d=[...ks.values()].filter(v=>v>1).length, h=POS.filter(histOf).length, fresh=POS.filter(p=>dupOf(p).length||histOf(p)).map(p=>poKey(p)+(histOf(p)?'h':'d')).filter(k=>!DUP_TOLD.has(k));
+  if(fresh.length){ fresh.forEach(k=>DUP_TOLD.add(k)); toast('⚠ พบเลข PO ซ้ำ'+(h?' / เคยออก Excel แล้ว':'')+' · ดูใบที่ขอบแดง',1); }
+  return (d?' · <span class="bd" data-dupgo style="cursor:pointer;text-decoration:underline">⚠ PO ซ้ำ '+d+' เลข</span>':'')+(h?' · <span class="bd" data-dupgo style="cursor:pointer;text-decoration:underline">🔁 เคยออก Excel แล้ว '+h+' ใบ</span>':''); }
 async function dl(list,btn){
+  { const ks=new Map(); list.forEach(p=>{ const k=poKey(p); if(k) ks.set(k,[...(ks.get(k)||[]),p]); });
+    const dd=[...ks.values()].filter(v=>v.length>1), hh=list.filter(histOf);
+    if(dd.length&&!confirm('⚠ เลข PO ซ้ำ '+dd.length+' เลข: '+dd.slice(0,8).map(v=>v[0].po_no+' ('+v.length+' ใบ)').join(', ')+(dd.length>8?' …':'')+'\nใน Excel จะมีออเดอร์ซ้ำ · ควรลบใบที่ซ้ำออกก่อน\n\nดาวน์โหลดต่อทั้งที่ซ้ำ?')) return;
+    if(hh.length&&!confirm('🔁 '+hh.length+' ใบเคยออก Excel ไปแล้ว: '+hh.slice(0,8).map(p=>p.po_no+' ('+thDT(histOf(p).t)+')').join(', ')+(hh.length>8?' …':'')+'\nถ้าส่งเข้า SAP ไปแล้ว จะเปิดออเดอร์ซ้ำ\n\nดาวน์โหลดต่อ?')) return; }
   const nb=list.reduce((s,p)=>s+p.items.filter(it=>{ const x=bcState(it,p); return x==='none'||x==='bad'; }).length,0);
   if(nb&&!confirm(nb+' รายการบาร์โค้ดว่างหรือเลขไม่ถูกต้อง · โปรแกรมเข้า SAP จะจับสินค้าไม่ได้\nดาวน์โหลดต่อไหม? (แนะนำแก้ให้ครบก่อน)')) return;
   const nv=list.filter(p=>!p.vsap).length;
@@ -802,7 +826,7 @@ async function dl(list,btn){
     const fn=one?'PO_'+safe(one.buyer_short||one.buyer||'')+'_'+safe(one.po_no||thStamp())+'.xlsx':'PO_รวม_'+thStamp()+'_'+list.length+'ใบ.xlsx';
     const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([out],{type:'application/octet-stream'})); a.download=fn.replace(/_+/g,'_'); document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
-    toast('⬇ ดาวน์โหลด '+a.download); list.forEach(p=>p.dld=1);
+    toast('⬇ ดาวน์โหลด '+a.download); histSave(list); list.forEach(p=>p.dld=1); drawPos();
   }catch(e){ toast(e.message||e,1); }
   finally{ if(btn){ btn.disabled=false; btn.innerHTML=old; } }
 }
