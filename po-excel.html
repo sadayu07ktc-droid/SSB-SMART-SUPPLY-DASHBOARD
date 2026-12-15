@@ -368,7 +368,13 @@ function vendorOf(p){
    → ใบแม็คโครโปร (เลข PO/ชื่อไฟล์ MAKROPRO…) = รหัสลูกค้าแม็คโคร + "-001" เช่น C100142-001 */
 const isPro=p=>/makro\s*pro/i.test([p.po_no,p.file,p.buyer,p.buyer_short,p.ship_to,p.remark,p.vendor_name].join(' '));
 function applyVendor(p){ if(!p.vman){ const v=vendorOf(p), sfx=v&&isPro(p)&&!/-\d{3}$/.test(v.sap_code)?'-001':'';
-    p.vsap=v?v.sap_code+sfx:''; p.vname=v?v.name:''; p.vid=v?v.id:0; p.vpro=!!sfx; p.vbc=!!(v&&v.code_as_barcode); } codeAsBc(p); }
+    p.vsap=v?v.sap_code+sfx:''; p.vname=v?v.name:''; p.vid=v?v.id:0; p.vpro=!!sfx; p.vbc=!!(v&&v.code_as_barcode); }
+  /* 15 ธ.ค. ใบที่ไม่มีเลขผู้เสียภาษี (XML แม็คโคร) → เติม Bill To Tax ID จากฐานลูกค้า · ชื่อ Bill To ว่างก็เติมชื่อจากฐาน */
+  const v=p.vid?VENDORS.find(x=>x.id===p.vid):null;
+  if(p.taxdb&&p.tax_id===p.taxdb&&(!v||v.tax_id!==p.taxdb)){ p.tax_id=''; delete p.taxdb; }
+  if(v&&v.tax_id&&!String(p.tax_id||'').trim()){ p.tax_id=v.tax_id; p.taxdb=v.tax_id; }
+  if(v&&!String(p.bill_to||'').trim()) p.bill_to=v.name;
+  codeAsBc(p); }
 /* 15 ธ.ค. คุณน้อง (ถามเจ้าหน้าที่ SAP): "เคสไทยฟู้ด … ใช้รหัสสินค้าของเขามาเป็นตัวเชื่อม ดังนั้นตรงเลขบาร์โค้ดของไทยฟู้ดก็เป็นรหัสสินค้าของเค้า"
    → ห้างที่ติ๊ก "ใช้รหัสห้างแทนบาร์โค้ด" ในฐาน Vendor (pk_po_vendors.code_as_barcode) = ใส่รหัสห้าง (2100002245) ลงช่องบาร์โค้ด · ไม่ตรวจเลข GTIN
    เติมเฉพาะช่องว่าง/ที่เคยเติมเอง · พิมพ์ทับเอง = ใช้ค่าที่พิมพ์ · เอาติ๊กออก = ล้างค่าที่เคยเติม */
