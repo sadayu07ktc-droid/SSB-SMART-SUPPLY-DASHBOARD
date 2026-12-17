@@ -216,6 +216,43 @@
   .prchips small{align-self:center;font-size:11.5px;color:var(--txt2);margin-right:2px}
   .prt td.n,.prt th.n{text-align:right;font-variant-numeric:tabular-nums}
   .prt td.n b{font-size:14px}
+  /* 17 ธ.ค. ใส่สีตารางราคา (คุณน้อง: "ไม่มีสี ทำให้ดูยาก") · สีห้าง/ยี่ห้อ = --h (hue) ต่อชื่อ */
+  .prchips button.hc{border-color:hsl(var(--h) 50% 80%);background:hsl(var(--h) 80% 97%)}
+  .prchips button.hc i,.prt tr.grp i{display:inline-block;width:8px;height:8px;border-radius:50%;background:hsl(var(--h) 62% 48%);margin-right:6px;vertical-align:1px}
+  .prchips button.hc.on{background:hsl(var(--h) 58% 40%);border-color:transparent;color:#fff}.prchips button.hc.on i{background:#fff}
+  .prt thead th{position:sticky;top:0;z-index:1;background:#1B4332;color:#fff;font-weight:600;border-color:#1B4332}
+  .prt tr.grp td{background:hsl(var(--h) 70% 94%);color:hsl(var(--h) 55% 26%);box-shadow:inset 4px 0 hsl(var(--h) 60% 48%);font-size:13.5px}
+  .prt tr.grp small{font-weight:500;opacity:.75;margin-left:6px}
+  .prt tr.r td:first-child{box-shadow:inset 3px 0 hsl(var(--h) 60% 55% / .6)}
+  .prt tr.r:hover td{background:hsl(var(--h) 70% 97%)}
+  .prt .tg{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:hsl(var(--h) 85% 93%);color:hsl(var(--h) 62% 30%);white-space:nowrap}
+  .prt .un{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;background:var(--card2);color:var(--txt2);white-space:nowrap;border:1px solid var(--line)}
+  .prt .un.cs{background:#e6f1fb;color:#185fa5;border-color:#c5dcf3}
+  .prt b.px{color:var(--primary);font-size:14.5px}
+  .prt .vin{color:var(--txt2)}
+  .prt .chg{display:block;font-size:11px;font-weight:700}
+  .prt .ef{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600;background:var(--okbg);color:var(--primary);white-space:nowrap}
+  .prt .ef.old{background:var(--card2);color:var(--txt2);font-weight:500}
+  /* 17 ธ.ค. อัปโหลดใบอนุมัติราคา → เทียบ → ติ๊กยืนยัน */
+  .prup .drop{margin-bottom:12px}.prup .drop svg{color:#2f80ed}
+  .prwait{display:flex;gap:12px;align-items:center;padding:16px;border-radius:12px;background:#e8f1fd;color:#1a5fb4;font-size:14px}
+  .prwait .spin{width:18px;height:18px}
+  .prsum{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+  .pst{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+  .pst.chg{background:#fdf0d5;color:#8a5a0b}.pst.new{background:#e6f1fb;color:#185fa5}.pst.same{background:var(--okbg);color:var(--primary)}.pst.old{background:var(--card2);color:var(--txt2)}.pst.gone{background:var(--dangerbg);color:var(--danger)}
+  .prsum .pst{font-size:13px;padding:5px 12px}
+  .prt input[type=checkbox]{width:17px;min-width:0;height:17px;padding:0;accent-color:#1f8a52;cursor:pointer}
+  .prt tr.off td{opacity:.55}
+  .prinfo{font-size:12.5px;color:var(--txt2);margin:10px 0 4px}
+  .prinfo summary{cursor:pointer;font-weight:600;color:var(--txt)}
+  @media(prefers-color-scheme:dark){.prwait{background:#16263a;color:#8cbcf2}.pst.chg{background:#3a2c10;color:#f3c46b}.pst.new{background:#16263a;color:#8cbcf2}}
+  @media(prefers-color-scheme:dark){
+    .prchips button.hc{background:hsl(var(--h) 28% 16%);border-color:hsl(var(--h) 28% 30%)}
+    .prt thead th{background:#14352a;border-color:#14352a}
+    .prt tr.grp td{background:hsl(var(--h) 30% 17%);color:hsl(var(--h) 70% 80%)}
+    .prt tr.r:hover td{background:hsl(var(--h) 25% 14%)}
+    .prt .tg{background:hsl(var(--h) 35% 21%);color:hsl(var(--h) 75% 80%)}
+    .prt .un.cs{background:#16263a;color:#8cbcf2;border-color:#24405f}}
   .prt tr.grp td{background:var(--card2);font-weight:700;font-size:13px;color:var(--primary2)}
   .prt tr.hi td{background:#e8f1fd}
   @media(prefers-color-scheme:dark){.prt tr.hi td{background:#16263a}.prt tr.grp td{color:var(--txt)}}
@@ -974,6 +1011,11 @@ function chainOf(p){
   if(v&&v.chain) return v.chain;
   if(p.vsap&&/-\d{3}$/.test(p.vsap)){ const h=VENDORS.find(x=>x.sap_code===p.vsap.replace(/-\d{3}$/,'')); if(h&&h.chain) return h.chain; }
   return ''; }
+/* สีห้าง/ยี่ห้อ (hue) · ยี่ห้อหลักกำหนดเองให้จำง่าย · ห้างไล่มุมทอง 137.5° ให้ห้างติดกันสีไม่ซ้ำ */
+const BR_H={'ทับทิม':355,'โบนัส':28,'ไช้เฮง':145,'แฮปปี้ไพรซ์โปร':275,'เฟเวอร์รี่':195,'ถูกใจ':320,'โอก้า':45,'โดนัท':18};
+const hueOf=x=>{ let h=0; for(const c of String(x)) h=(h*31+c.codePointAt(0))%3600; return h%360; };
+const brH=b=>BR_H[b]!=null?BR_H[b]:hueOf(b);
+const chH=c=>{ const l=[...new Set(PRICES.map(r=>r.chain))].sort((a,b)=>a.localeCompare(b,'th')), i=l.indexOf(c); return i<0?hueOf(c):Math.round(210+i*137.508)%360; };
 const bcList=r=>String(r.barcodes||'').split(',').filter(Boolean);
 function prRowOf(it,chain){
   const rows=PRICES.filter(r=>r.chain===chain); if(!rows.length) return null;
@@ -1049,7 +1091,7 @@ function prFabBadge(){ const b=$('prFab'), nb=$('prNb'); if(!b||!nb) return; let
 /* หน้าต่างตารางราคา: เลือกห้าง/ยี่ห้อ · ค้น · แก้ทีละแถว (เก็บประวัติ) · "อัปเดตราคา" ทั้งห้างพร้อมวันที่มีผล · 🕘 ประวัติราคา */
 function priceDlg(){
   if(!PR_SEL.chain){ const c=POS.map(p=>p.prChain).find(Boolean); if(c) PR_SEL.chain=c; }
-  let mode='list', ed=null; const open=new Set();
+  let mode='list', ed=null, RD=null, RSAME=false; const open=new Set(), RSEL=new Set();
   const m=modal('<div class="hd"><b>💲 ตารางราคาห้าง <small style="font-weight:500;color:var(--txt2);font-size:12.5px">ราคาขายที่อนุมัติ · ไม่รวม VAT ต่อลัง/ปี๊บ/ถัง</small></b><button class="btn ghost sm" type="button" id="prR" title="โหลดตารางราคาใหม่">🔄</button><button class="x" type="button" data-x aria-label="ปิด">×</button></div><div class="bd" id="prbd"></div><div class="ft" id="prft"></div>');
   m.querySelector('.sheet').classList.add('wide');
   const q=id=>m.querySelector('#'+id), bd=q('prbd'), ft=q('prft');
@@ -1064,9 +1106,9 @@ function priceDlg(){
     if(PR_SEL.brand&&!br.has(PR_SEL.brand)) PR_SEL.brand='';
     const last=PRICES.reduce((a,r)=>r.updated_at>a?r.updated_at:a,'');
     bd.innerHTML='<div class="prbar"><input type="search" id="prQ" placeholder="ค้นชื่อสินค้า / รหัส SAP / บาร์โค้ด" value="'+esc(PR_SEL.q)+'" aria-label="ค้นหาในตารางราคา">'
-      +'<button class="btn ghost" type="button" id="prAdd">+ เพิ่มราคา</button><button class="btn" type="button" id="prBulk" title="ใส่ราคาใหม่ทั้งห้างพร้อมวันที่มีผล · เก็บราคาเดิมในประวัติ">⟳ อัปเดตราคา'+(PR_SEL.chain?' '+esc(PR_SEL.chain):'')+'</button></div>'
-      +'<div class="prchips" id="prCh"><small>ห้าง</small><button type="button" data-c=""'+(PR_SEL.chain?'':' class="on"')+'>ทุกห้าง<b>'+PRICES.length+'</b></button>'+[...cnt].sort((a,b)=>a[0].localeCompare(b[0],'th')).map(([c,n])=>'<button type="button" data-c="'+esc(c)+'"'+(c===PR_SEL.chain?' class="on"':'')+'>'+esc(c)+'<b>'+n+'</b></button>').join('')+'</div>'
-      +'<div class="prchips" id="prBr"><small>ยี่ห้อ</small><button type="button" data-b=""'+(PR_SEL.brand?'':' class="on"')+'>ทุกยี่ห้อ</button>'+[...br].sort((a,b)=>b[1]-a[1]).map(([b,n])=>'<button type="button" data-b="'+esc(b)+'"'+(b===PR_SEL.brand?' class="on"':'')+'>'+esc(b)+'<b>'+n+'</b></button>').join('')+'</div>'
+      +'<button class="btn ghost" type="button" id="prAdd">+ เพิ่มราคา</button><button class="btn" type="button" id="prBulk" title="อัปโหลดไฟล์ใบอนุมัติราคา (PDF) → ระบบอ่านแล้วเทียบกับฐาน → ติ๊กยืนยันก่อนบันทึก · ราคาเดิมเก็บในประวัติ">⟳ อัปเดตราคา · อัปโหลดใบอนุมัติ</button></div>'
+      +'<div class="prchips" id="prCh"><small>ห้าง</small><button type="button" data-c=""'+(PR_SEL.chain?'':' class="on"')+'>ทุกห้าง<b>'+PRICES.length+'</b></button>'+[...cnt].sort((a,b)=>a[0].localeCompare(b[0],'th')).map(([c,n])=>'<button type="button" data-c="'+esc(c)+'" class="hc'+(c===PR_SEL.chain?' on':'')+'" style="--h:'+chH(c)+'"><i></i>'+esc(c)+'<b>'+n+'</b></button>').join('')+'</div>'
+      +'<div class="prchips" id="prBr"><small>ยี่ห้อ</small><button type="button" data-b=""'+(PR_SEL.brand?'':' class="on"')+'>ทุกยี่ห้อ</button>'+[...br].sort((a,b)=>b[1]-a[1]).map(([b,n])=>'<button type="button" data-b="'+esc(b)+'" class="hc'+(b===PR_SEL.brand?' on':'')+'" style="--h:'+brH(b)+'"><i></i>'+esc(b)+'<b>'+n+'</b></button>').join('')+'</div>'
       +'<div id="prTb"></div>';
     ft.innerHTML='<span style="flex:1;font-size:12px;color:var(--txt2);align-self:center">'+(last?'อัปเดตล่าสุด '+thDT(last)+' · ':'')+'แถวพื้นฟ้า = ใช้กับ PO บนจอ</span><button class="btn ghost" type="button" data-x>ปิด</button>';
     ft.querySelector('[data-x]').onclick=m.close;
@@ -1075,18 +1117,20 @@ function priceDlg(){
     bd.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ PR_SEL.chain=b.dataset.c; PR_SEL.brand=''; list(); });
     bd.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{ PR_SEL.brand=b.dataset.b; list(); });
     q('prAdd').onclick=()=>{ ed={chain:PR_SEL.chain,brand:PR_SEL.brand,case_n:12,eff_date:todayISO()}; mode='edit'; draw(); };
-    q('prBulk').onclick=()=>{ if(!PR_SEL.chain) return toast('เลือกห้างก่อน แล้วกด ⟳ อัปเดตราคา',1); mode='bulk'; draw(); };
+    q('prBulk').onclick=()=>{ mode='up'; draw(); };
   }
   function table(){
     const rows=rowsNow(), u=used(), wk=Date.now()-7*864e5;
     if(!rows.length){ q('prTb').innerHTML='<div style="color:var(--txt2);text-align:center;padding:18px">'+(PRICES.length?'ไม่มีราคาที่ตรงเงื่อนไข':'กำลังโหลดตารางราคา…')+'</div>'; return; }
     let h='<table class="vt prt"><thead><tr><th>สินค้า (ตามใบอนุมัติ)</th><th>ยี่ห้อ</th><th>หน่วยราคา</th><th class="n">ไม่รวม VAT</th><th class="n">รวม VAT</th><th>ราคามีผล</th><th>อัปเดตล่าสุด</th><th></th></tr></thead><tbody>', g='';
     rows.forEach(r=>{
-      if(!PR_SEL.chain&&r.chain!==g){ g=r.chain; h+='<tr class="grp"><td colspan="8">'+esc(g)+'</td></tr>'; }
-      const hs=hOf(r.id), nw=new Date(r.eff_date+'T00:00:00+07:00').getTime()>=wk;
-      h+='<tr'+(u.has(r.id)?' class="hi"':'')+'><td>'+esc(r.item)+'<span class="sm2">'+(r.item_code?'SAP '+esc(r.item_code):'<span style="color:var(--warn)">ยังไม่ผูกรหัสสินค้า</span>')+(r.barcodes?' · บาร์โค้ด '+esc(r.barcodes.replace(/,/g,', ')):'')+'</span>'+(r.note?'<span class="sm2">📝 '+esc(r.note)+'</span>':'')+'</td>'
-        +'<td>'+esc(r.brand||'')+'</td><td>'+unitOf(r)+'</td><td class="n"><b>'+fmt(r.price_ex,4)+'</b></td><td class="n">'+fmt(r.price_in,4)+'</td>'
-        +'<td style="white-space:nowrap">'+thD(r.eff_date)+(nw?'<span class="new">ใหม่</span>':'')+'</td>'
+      if(!PR_SEL.chain&&r.chain!==g){ g=r.chain; h+='<tr class="grp" style="--h:'+chH(g)+'"><td colspan="8"><i></i>'+esc(g)+'<small>'+rows.filter(x=>x.chain===g).length+' รายการ</small></td></tr>'; }
+      const hs=hOf(r.id), et=new Date(r.eff_date+'T00:00:00+07:00').getTime(), nw=et>=wk, old=et<Date.now()-90*864e5;
+      const pv=hs.find(x=>x.act!=='del'&&(x.eff_date<r.eff_date||(x.eff_date===r.eff_date&&+x.price_ex!==+r.price_ex))&&+x.price_ex!==+r.price_ex), dv=pv?+r.price_ex-+pv.price_ex:0;
+      h+='<tr class="r'+(u.has(r.id)?' hi':'')+'" style="--h:'+chH(r.chain)+'"><td>'+esc(r.item)+'<span class="sm2">'+(r.item_code?'SAP '+esc(r.item_code):'<span style="color:var(--warn)">ยังไม่ผูกรหัสสินค้า</span>')+(r.barcodes?' · บาร์โค้ด '+esc(r.barcodes.replace(/,/g,', ')):'')+'</span>'+(r.note?'<span class="sm2">📝 '+esc(r.note)+'</span>':'')+'</td>'
+        +'<td>'+(r.brand?'<span class="tg" style="--h:'+brH(r.brand)+'">'+esc(r.brand)+'</span>':'')+'</td><td><span class="un'+(r.case_n>1?' cs':'')+'">'+unitOf(r)+'</span></td>'
+        +'<td class="n"><b class="px">'+fmt(r.price_ex,4)+'</b>'+(dv?'<span class="chg '+(dv>0?'up':'dn')+'" title="เทียบราคาก่อนหน้า '+fmt(pv.price_ex,4)+' (มีผล '+thD(pv.eff_date)+')">'+(dv>0?'▲ ':'▼ ')+fmt(Math.abs(dv),4)+'</span>':'')+'</td><td class="n vin">'+fmt(r.price_in,4)+'</td>'
+        +'<td style="white-space:nowrap"><span class="ef'+(old?' old':'')+'" title="'+(old?'ราคานี้มีผลนานกว่า 90 วันแล้ว':'ราคามีผลวันที่')+'">'+thD(r.eff_date)+'</span>'+(nw?'<span class="new">ใหม่</span>':'')+'</td>'
         +'<td><span style="white-space:nowrap">'+thDT(r.updated_at)+'</span><span class="sm2">'+esc(r.by||'')+(r.src?' · '+esc(r.src):'')+'</span></td>'
         +'<td style="white-space:nowrap"><button class="btn ghost sm" type="button" data-pe="'+r.id+'">แก้</button>'+(hs.length>1?' <button class="btn ghost sm" type="button" data-ph="'+r.id+'" title="ประวัติราคา" aria-expanded="'+open.has(r.id)+'">🕘 '+hs.length+'</button>':'')+'</td></tr>';
       if(open.has(r.id)) hs.forEach((x,i)=>{ const nx=hs[i+1], d=nx?+x.price_ex-+nx.price_ex:0;
@@ -1146,7 +1190,92 @@ function priceDlg(){
       try{ const j=await api({action:'xls_price_bulk',eff_date:eff,src:q('bk2').value.trim(),list}); await loadPrices(); toast('อัปเดตราคา '+j.updated+' รายการแล้ว'); mode='list'; draw(); }
       catch(err){ toast(err.message,1); b.disabled=false; } };
   }
-  const draw=()=>{ if(mode==='edit') edit(); else if(mode==='bulk') bulk(); else list(); bd.scrollTop=0; };
+  /* 17 ธ.ค. อัปเดตราคาจากไฟล์ใบอนุมัติ (คุณน้อง: "อัพจากไฟล์ใหม่ เหมือนตัวอย่างไฟล์ที่นำเข้าครั้งแรกเลย ต้องการทำปุ่มอัพโหลด")
+     อัปโหลด PDF → Edge xls_price_read (Gemini อ่านทุกตารางห้าง · จับคู่แถวในฐาน) → ตารางเทียบ เปลี่ยน/ใหม่/เท่าเดิม/ใบเก่ากว่าฐาน → ติ๊ก → xls_price_import */
+  function up(){
+    bd.innerHTML='<div class="prup"><div class="drop" id="prDrop" tabindex="0" role="button" aria-label="เลือกไฟล์ใบอนุมัติราคา">'
+      +'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 17v-6M9 14l3-3 3 3"/></svg>'
+      +'<b>อัปโหลดใบอนุมัติราคา (Cost &amp; Cpo)</b><small>ไฟล์ PDF หรือรูป แบบเดียวกับ "1_CPO ปรับราคา 2026 8.12.26.pdf" · ไฟล์เดียวทุกห้าง · ระบบอ่านราคา Cost Ex v. / Cost In v. แล้วเทียบกับฐาน ให้ติ๊กยืนยันก่อนบันทึก (ไม่เก็บต้นทุน/กำไร)</small></div>'
+      +'<input type="file" id="prFile" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf" hidden><div id="prUpSt"></div></div>';
+    ft.innerHTML='<button class="btn ghost" type="button" id="upMan" style="margin-right:auto" title="คีย์ราคาใหม่เองทีละแถวของห้างที่เลือก">✎ คีย์ราคาเอง'+(PR_SEL.chain?' ('+esc(PR_SEL.chain)+')':'')+'</button><button class="btn ghost" type="button" id="upBack">กลับ</button>';
+    q('upBack').onclick=()=>{ mode='list'; draw(); };
+    q('upMan').onclick=()=>{ if(!PR_SEL.chain) return toast('เลือกห้างในหน้าตารางก่อน แล้วกด ✎ คีย์ราคาเอง',1); mode='bulk'; draw(); };
+    const d=q('prDrop'), fi=q('prFile'), st=q('prUpSt');
+    d.onclick=()=>fi.click(); d.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fi.click(); } };
+    ['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{ e.preventDefault(); e.stopPropagation(); d.classList.add('on'); }));
+    ['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{ e.preventDefault(); e.stopPropagation(); d.classList.remove('on'); }));
+    d.addEventListener('drop',e=>go(e.dataTransfer.files[0]));
+    fi.onchange=()=>{ go(fi.files[0]); fi.value=''; };
+    async function go(file){
+      if(!file) return;
+      const mime=file.type||(/\.pdf$/i.test(file.name)?'application/pdf':'');
+      if(!/^application\/pdf$|^image\/(jpeg|png|webp)$/.test(mime)) return toast('ใช้ไฟล์ PDF หรือรูป JPG/PNG',1);
+      if(file.size>12*1024*1024) return toast('ไฟล์ใหญ่เกิน 12 MB',1);
+      d.hidden=true; const t0=Date.now();
+      st.innerHTML='<div class="prwait"><span class="spin"></span><div><b>กำลังอ่าน '+esc(file.name)+'</b><br><small>อ่านทุกตารางห้างแล้วเทียบกับฐาน · ประมาณ 1 นาที · <span id="prT">0</span> วิ</small></div></div>';
+      const tk=setInterval(()=>{ const e=q('prT'); if(e) e.textContent=Math.round((Date.now()-t0)/1000); else clearInterval(tk); },1000);
+      try{ const j=await api({action:'xls_price_read',name:file.name,mime,b64:await b64Of(file)}); clearInterval(tk);
+        if(!m.isConnected) return;
+        if(!PR_AT) await loadPrices();
+        RD=Object.assign(j,{file:file.name}); RSEL.clear(); RSAME=false; prDefaults(RD.eff_date||todayISO(),true); mode='rv'; draw(); }
+      catch(err){ clearInterval(tk); if(!m.isConnected) return; d.hidden=false; st.innerHTML='<div class="prwait" style="background:var(--dangerbg);color:var(--danger)">อ่านไฟล์ไม่สำเร็จ: '+esc(err.message)+' · ลองใหม่อีกครั้ง</div>'; }
+    }
+  }
+  /* สถานะแต่ละบรรทัดที่อ่านได้ เทียบกับฐาน */
+  const rvRows=eff=>{ const byId=new Map(PRICES.map(r=>[r.id,r]));
+    return RD.items.map((it,i)=>{ const o=it.id?byId.get(it.id):null; let st;
+      if(!o) st='new';
+      else if(Math.abs(+o.price_ex-it.price_ex)<0.00005&&(it.price_in==null||o.price_in==null||Math.abs(+o.price_in-it.price_in)<0.00005)) st='same';
+      else st=eff&&eff<o.eff_date?'old':'chg';
+      return {i,it,o,st}; }); };
+  function prDefaults(eff,init){ rvRows(eff).forEach(x=>{ if(init&&(x.st==='chg'||x.st==='new')) RSEL.add(x.i); if(x.st==='old'||x.st==='same') RSEL.delete(x.i); }); }
+  function review(){
+    const eff=(q('rvEff')&&q('rvEff').value)||RD.eff_date||todayISO(), src=q('rvSrc')?q('rvSrc').value:RD.file;
+    const L=rvRows(eff), c={chg:0,new:0,same:0,old:0}; L.forEach(x=>c[x.st]++);
+    const chs=[...new Set(L.map(x=>x.it.chain))], gone=PRICES.filter(r=>chs.includes(r.chain)&&!L.some(x=>x.o&&x.o.id===r.id));
+    const show=L.filter(x=>RSAME||x.st!=='same');
+    const ST={chg:'เปลี่ยนราคา',new:'ใหม่ · เพิ่มลงฐาน',same:'เท่าเดิม',old:'ใบเก่ากว่าราคาในฐาน'};
+    let h='<div class="vform" style="margin-bottom:8px"><div class="f"><label>ราคาใหม่มีผลวันที่ * (อ่านจากใบ)</label><input id="rvEff" type="date" value="'+esc(eff)+'"></div><div class="f"><label>อ้างอิง (ไฟล์ใบอนุมัติ)</label><input id="rvSrc" value="'+esc(src)+'"></div></div>'
+      +'<div class="prsum"><span class="pst chg">เปลี่ยนราคา '+c.chg+'</span><span class="pst new">ใหม่ '+c.new+'</span><span class="pst same">เท่าเดิม '+c.same+'</span>'+(c.old?'<span class="pst old" title="วันที่ในใบเก่ากว่าวันที่ราคาในฐานมีผล · ไม่ติ๊กให้ กันราคาเก่าทับราคาใหม่">ใบเก่ากว่าฐาน '+c.old+'</span>':'')+(gone.length?'<span class="pst gone">ไม่อยู่ในใบ '+gone.length+'</span>':'')
+      +'<span style="font-size:12px;color:var(--txt2);align-self:center">อ่าน '+RD.items.length+' บรรทัด '+chs.length+' ห้าง · '+Math.round((RD.ms||0)/1000)+' วิ</span></div>'
+      +(RD.issues&&RD.issues.length?'<div class="prwait" style="background:var(--warnbg);color:var(--warn);margin-bottom:10px;font-size:13px">⚠ ตัวอ่านแจ้ง: '+RD.issues.map(esc).join(' · ')+'</div>':'')
+      +(c.same?'<label class="vck" style="display:inline-flex;margin-bottom:8px"><input type="checkbox" id="rvSame"'+(RSAME?' checked':'')+'> แสดงรายการที่ราคาเท่าเดิม ('+c.same+')</label>':'');
+    if(!show.length) h+='<div class="prwait" style="background:var(--okbg);color:var(--primary)">✓ ราคาในใบตรงกับฐานทุกรายการ · ไม่มีอะไรต้องบันทึก</div>';
+    else { h+='<table class="vt prt"><thead><tr><th style="width:30px"><input type="checkbox" id="rvAll" aria-label="เลือกทั้งหมด"></th><th>สินค้า (ตามใบอนุมัติ)</th><th>ยี่ห้อ</th><th class="n">ราคาเดิม</th><th class="n">ราคาใหม่ ไม่รวม VAT</th><th class="n">รวม VAT</th><th class="n">ต่าง</th><th>สถานะ</th></tr></thead><tbody>'; let g='';
+      show.forEach(x=>{ const it=x.it, o=x.o, dv=o?it.price_ex-+o.price_ex:0, can=x.st!=='same';
+        if(it.chain!==g){ g=it.chain; h+='<tr class="grp" style="--h:'+chH(g)+'"><td colspan="8"><i></i>'+esc(g)+'<small>'+show.filter(z=>z.it.chain===g).length+' รายการ</small></td></tr>'; }
+        h+='<tr class="r'+(RSEL.has(x.i)?'':' off')+'" style="--h:'+chH(it.chain)+'"><td>'+(can?'<input type="checkbox" data-rv="'+x.i+'"'+(RSEL.has(x.i)?' checked':'')+' aria-label="เลือก '+esc(it.item)+'">':'')+'</td>'
+          +'<td>'+esc(it.item)+'<span class="sm2">'+(o?(o.item!==it.item?'ในฐาน: '+esc(o.item):'ตรงกับแถวในฐาน')+' · มีผล '+thD(o.eff_date):'ยังไม่มีในฐาน · จะเพิ่มเป็นแถวใหม่')+(it.note?' · 📝 '+esc(it.note):'')+'</span></td>'
+          +'<td>'+(it.brand?'<span class="tg" style="--h:'+brH(it.brand)+'">'+esc(it.brand)+'</span>':'')+'</td>'
+          +'<td class="n vin">'+(o?fmt(o.price_ex,4):'–')+'</td><td class="n"><b class="px">'+fmt(it.price_ex,4)+'</b></td><td class="n vin">'+fmt(it.price_in,4)+'</td>'
+          +'<td class="n">'+(dv&&Math.abs(dv)>=0.00005?'<span class="'+(dv>0?'up':'dn')+'">'+(dv>0?'▲ ':'▼ ')+fmt(Math.abs(dv),4)+'</span>':'')+'</td>'
+          +'<td><span class="pst '+x.st+'">'+ST[x.st]+'</span></td></tr>'; });
+      h+='</tbody></table>'; }
+    if(gone.length) h+='<details class="prinfo"><summary>อยู่ในฐานแต่ไม่มีในใบนี้ '+gone.length+' รายการ (ไม่แก้อะไร · ถ้าเลิกขายแล้วให้กด แก้ → ลบ ในตาราง)</summary>'+gone.map(r=>esc(r.chain)+' · '+esc(r.item)+' ('+fmt(r.price_ex,4)+')').join('<br>')+'</details>';
+    bd.innerHTML=h;
+    const n=()=>[...RSEL].length;
+    ft.innerHTML='<span style="flex:1;font-size:12.5px;color:var(--txt2);align-self:center">เลือก '+n()+' รายการ · ราคาเดิมเก็บในประวัติ</span><button class="btn ghost" type="button" id="rvBack">อ่านไฟล์อื่น</button><button class="btn" type="button" id="rvSave"'+(n()?'':' disabled')+'>บันทึก '+n()+' รายการ</button>';
+    const keep=()=>{ const t=bd.scrollTop; review(); bd.scrollTop=t; };
+    q('rvEff').onchange=()=>{ RSEL.clear(); prDefaults(q('rvEff').value,true); keep(); };   // เปลี่ยนวันที่ = เลือกใหม่ตามสถานะ (ใบเก่ากว่าฐานไม่ติ๊ก)
+    if(q('rvSame')) q('rvSame').onchange=e=>{ RSAME=e.target.checked; keep(); };
+    bd.querySelectorAll('[data-rv]').forEach(b=>b.onchange=()=>{ const i=+b.dataset.rv; b.checked?RSEL.add(i):RSEL.delete(i); keep(); });
+    if(q('rvAll')){ const ids=show.filter(x=>x.st!=='same').map(x=>x.i), all=ids.length&&ids.every(i=>RSEL.has(i)); q('rvAll').checked=!!all;
+      q('rvAll').onchange=e=>{ ids.forEach(i=>e.target.checked?RSEL.add(i):RSEL.delete(i)); keep(); }; }
+    q('rvBack').onclick=()=>{ RD=null; mode='up'; draw(); };
+    q('rvSave').onclick=async e=>{ const effv=q('rvEff').value, srcv=q('rvSrc').value.trim(); if(!effv) return toast('ใส่วันที่ราคามีผล',1);
+      const pick=L.filter(x=>RSEL.has(x.i)&&x.st!=='same'), upd=pick.filter(x=>x.o).map(x=>({id:x.o.id,price_ex:x.it.price_ex,price_in:x.it.price_in==null?'':x.it.price_in})),
+        add=pick.filter(x=>!x.o).map(x=>({chain:x.it.chain,brand:x.it.brand,item:x.it.item,price_ex:x.it.price_ex,price_in:x.it.price_in==null?'':x.it.price_in,note:x.it.note}));
+      if(!pick.length) return toast('ยังไม่ได้เลือกรายการ',1);
+      const old=pick.filter(x=>x.st==='old').length;
+      if(!confirm('บันทึกราคาจาก '+(srcv||'ใบอนุมัติ')+'\nแก้ราคา '+upd.length+' รายการ · เพิ่มใหม่ '+add.length+' รายการ\nราคามีผลวันที่ '+thD(effv)+(old?'\n⚠ มี '+old+' รายการที่ใบเก่ากว่าราคาในฐาน':'')+'\n(ราคาเดิมเก็บในประวัติ)')) return;
+      const b=e.currentTarget; b.disabled=true; b.innerHTML='<span class="spin"></span> กำลังบันทึก';
+      try{ const j=await api({action:'xls_price_import',eff_date:effv,src:srcv,upd,add}); await loadPrices();
+        toast('อัปเดตราคา '+j.updated+' · เพิ่มใหม่ '+j.added+' รายการแล้ว'+(j.errors&&j.errors.length?' · ไม่สำเร็จ '+j.errors.length:''),j.errors&&j.errors.length?1:0);
+        if(j.errors&&j.errors.length) console.warn('price import errors',j.errors);
+        RD=null; RSEL.clear(); mode='list'; draw(); }
+      catch(err){ toast(err.message,1); b.disabled=false; b.textContent='บันทึก '+n()+' รายการ'; } };
+  }
+  const draw=()=>{ if(mode==='edit') edit(); else if(mode==='bulk') bulk(); else if(mode==='up') up(); else if(mode==='rv'&&RD) review(); else list(); bd.scrollTop=0; };
   q('prR').onclick=async e=>{ await loadPrices(e.currentTarget); if(mode==='list') draw(); };
   if(!PR_AT) loadPrices().then(()=>{ if(mode==='list') draw(); });
   draw();
