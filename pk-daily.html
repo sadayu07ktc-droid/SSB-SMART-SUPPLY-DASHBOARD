@@ -1646,6 +1646,33 @@ function jHelpBox(j){const act=HELP.filter(x=>x.status==='ใช้งาน'),m
 async function jHpSync(j){if(!frLive()||!j.fr||!j.fr.rid||!/^PKR-/.test(j.fr.rid))return;const sig=JSON.stringify(jHp(j));if(j.hsent===sig)return;
   try{await lpCall({action:'farmHelpers',requestId:j.fr.rid,helpers:jHp(j)});[j,MJ.find(x=>x.id===j.id)].forEach(x=>{if(x)x.hsent=sig;});toast('อัปเดตเด็กรถในคำขอ '+j.fr.rid+' แล้ว · '+(jHpTxt(j)||'ยังไม่ระบุ'));}
   catch(e){toast('⚠️ อัปเดตเด็กรถในคำขอ '+j.fr.rid+' ไม่สำเร็จ: '+(e.message||e)+' — กดบันทึกงานอีกครั้ง');}}
+/* ✏️ 17 ธ.ค. คุณน้อง "เลือกโลเคชั่นผิด รถไร่ผิด PK จะแก้ยังไง" (เคส H3 วังน้อย→ขอนแก่น DEV แก้ฐานให้)
+ * บันทึกงานที่ขอรถไร่แล้ว + ร้าน/เวลาลงสินค้า/พาเลท/ลัง/นน. ต่างจากคำขอที่ไร่ถืออยู่ (FRL.stops = pk_request_items)
+ * → popup เทียบ เดิม→ใหม่ → ยืนยัน = Edge pk-farm-move farmEdit (แก้คำขอ + รายการ + ออเดอร์ไร่ + การ์ด LINE ถึงแอดมินไร่ / คนขับไร่ที่รับงานแล้ว)
+ * ไม่ยืนยัน = แพลนเปลี่ยน แต่คำขอไร่ยังเป็นของเดิม (บันทึกงานครั้งหน้าถามใหม่) · คนขับเริ่มงานแล้ว/อยู่ในรูทไร่ = Edge ปฏิเสธ ให้คุยแอดมินไร่ */
+const frStSig=L=>JSON.stringify((L||[]).map(s=>{const p=Math.round(n0(s.pal));return [String(s.n||'').trim(),s.at||'',p,p?0:Math.round(n0(s.cs)),Math.round(n0(s.kg)/10)];}));
+const frStTxt=s=>esc(s.n)+' <small>'+[s.at?esc(s.at)+' น.':'',n0(s.pal)?n0(s.pal)+' พาเลท':(n0(s.cs)?n0(s.cs)+' ลัง':''),n0(s.kg)?frT(n0(s.kg)/1000)+' ตัน':''].filter(Boolean).join(' · ')+'</small>';
+let FRE=false;
+async function jStSync(j){if(!frLive()||FRE||!j.fr||!j.fr.rid||!/^PKR-/.test(j.fr.rid)||!j.stops.length)return;
+  const r=FRL.find(x=>x.rid===j.fr.rid);if(!r||!frAct(r)||!Array.isArray(r.stops)||!r.stops.length||j.fr.st==='Delivered')return;
+  const nw=j.stops.map(s=>({n:jsN(s),at:s.at||'',pal:n0(s.pal),cs:n0(s.cs),kg:Math.round(n0(s.kg)/10)*10}));
+  if(frStSig(nw)===frStSig(r.stops))return;
+  const drv=j.fr.drv||r.drv||'',col=L=>'<ol style="margin:4px 0 0;padding-left:20px">'+L.map(s=>'<li>'+frStTxt(s)+'</li>').join('')+'</ol>';
+  const ok=await askModal({icon:'✏️',title:'แก้ปลายทางในคำขอรถไร่ '+j.fr.rid+'?',ok:drv?'ยืนยันแก้ + แจ้งคนขับ':'ยืนยันแก้ + แจ้งไร่',cancel:'ยังไม่แก้คำขอไร่',danger:drv?1:0,wide:1,
+    html:'<p>งาน '+esc(j.id)+' ส่งให้ไร่แล้ว ข้อมูลในแพลนไม่ตรงกับคำขอที่ไร่ถืออยู่</p>'
+      +'<div class="note" style="color:#8A8F87"><b>เดิม (ที่ไร่ถืออยู่)</b></div><div style="color:#8A8F87;text-decoration:line-through">'+col(r.stops)+'</div>'
+      +'<div class="note" style="margin-top:6px;color:#B42318"><b>ใหม่ (ตามแพลน)</b></div><div style="color:#1B4332;font-weight:600">'+col(nw)+'</div>'
+      +(drv?'<p class="warn" style="margin-top:10px">⚠️ คนขับไร่ <b>'+esc(drv)+'</b> รับงานนี้แล้ว — ยืนยัน = เปลี่ยนปลายทางในออเดอร์ไร่ + ส่งการ์ด LINE "งานของคุณเปลี่ยนปลายทาง" ถึงคนขับ และแอดมินไร่ (โทรบอกคนขับด้วยจะดีที่สุด)</p>'
+        :'<p class="note" style="margin-top:10px">ยืนยัน = แก้คำขอ + ออเดอร์ไร่ (ถ้าสร้างแล้ว) ให้ตรงแพลน + ส่งการ์ด LINE แจ้งแอดมินไร่ · ค่าแรงคนขับไร่คิดจากปลายทางใหม่</p>')
+      +'<p class="note">ยังไม่แก้คำขอไร่ = แพลนบันทึกแล้ว แต่ไร่ยังเห็นของเดิม · กดบันทึกงานครั้งหน้าระบบถามอีก</p>'});
+  if(!ok){toast('⚠️ คำขอ '+j.fr.rid+' ที่ไร่ยังเป็นปลายทางเดิม');return;}
+  FRE=true;toast('กำลังแก้คำขอรถไร่ '+j.fr.rid+'…');
+  try{const x=await fmCall({action:'farmEdit',requestId:j.fr.rid,confirm:true,stops:nw.map(s=>({n:s.n,at:s.at,pal:s.pal,cs:s.cs,t:s.kg/1000}))});
+    const ln=x.line||{},lt=x.same?'ไม่มีอะไรเปลี่ยน':ln.off?'⚠️ ปิดส่ง LINE ไว้ (PK_FARM_LINE=off) — โทรแจ้งไร่'+(drv?'/คนขับ':''):ln.sent?'✅ ส่งการ์ด LINE แล้ว '+ln.sent+' คน'+(ln.drivers?' (คนขับ '+ln.drivers+')':''):'⚠️ ส่ง LINE ไม่สำเร็จ'+(ln.error?' ('+ln.error+')':'')+' — โทรแจ้งไร่'+(drv?'/คนขับ':'');
+    askModal({icon:'✅',title:'แก้คำขอรถไร่ '+j.fr.rid+' แล้ว',ok:'ปิด',html:'<p>ปลายทางใหม่: <b>'+esc(x.to||nw.map(s=>s.n).join(' + '))+'</b></p>'
+      +(x.orders&&x.orders.length?'<p class="note">ออเดอร์ไร่ที่แก้ตาม: '+x.orders.map(o=>esc(o.id)).join(', ')+'</p>':'<p class="note">ไร่ยังไม่สร้างออเดอร์ — แก้เฉพาะคำขอ</p>')+'<p><b>'+esc(lt)+'</b></p>'});}
+  catch(e){askModal({icon:'⚠️',title:'แก้คำขอรถไร่ไม่สำเร็จ',ok:'ปิด',html:'<p>'+esc(e.message||String(e))+'</p><p class="note">แพลนบันทึกแล้ว แต่คำขอ '+esc(j.fr.rid)+' ที่ไร่ยังเป็นของเดิม · ติดต่อแอดมินไร่ หรือแจ้ง DEV</p>'});}
+  finally{FRE=false;frPull();}}
 /* 25 พ.ย. คุณน้อง "เพิ่มงานห้าง สถานที่ ให้โชว์ค่ากลาง ถ้ายังไม่เข้าตารางก็ให้แจ้ง พร้อมรหัส ST ด้วย"
    ผลค้นหาจุดส่งห้าง = จังหวัด · ค่ากลาง กม. · รหัสหมุด DTC (ชื่อตรง) · หมุดห้างใน DTC ที่ยังไม่อยู่ในค่ากลาง = แถวแจ้ง + รหัส ST (กดเพิ่มไม่ได้)
    หมุดมาจาก pk-yp ?action=dests (ตัวเดียวกับปุ่ม 📍 จุดส่งร้าน) · โหลดครั้งแรกที่พิมพ์ค้น · แคช 10 นาที · โหลดไม่ได้ = โชว์ กม. อย่างเดียว */
@@ -1727,7 +1754,7 @@ function drawJob(){const j=JE.j,s=j.isNew?'draft':jst(j),{dc}=busy();
   $('jsv').onclick=()=>{syncJ();if(!j.stops.length){toast('ใส่ร้านอย่างน้อย 1 จุด');return;}saveJob(false);};
   document.onkeydown=e=>{if(e.key==='Escape'&&JE)closeJob();};}
 function saveJob(keepOpen){const j=JE.j;if(j.isNew){delete j.isNew;MJN++;j.id='H'+MJN;MJ.push(j);}else MJ[MJ.findIndex(x=>x.id===j.id)]=j;
-  jHpSync(j);
+  jHpSync(j);jStSync(j);
   syncMall();if(keepOpen){JE={j:JSON.parse(JSON.stringify(j)),q:''};renderAll();}else{JE=null;renderAll();toast('บันทึก '+j.id+' แล้ว (เดโม)'+(jReady(j)?'':' · ยังแจกไม่ได้จนกว่าจะได้รถและคนขับ'));}}
 /* 📅 11 พ.ย. คุณน้อง "ขึ้นของ 11 ส่ง 12 แต่ทำแพลนไว้วันที่ 11" → ย้ายงานห้างไปแพลนวันส่งใหม่
  *   ลำดับ (กันงานหาย): ตรวจกับ Edge ก่อน (dryRun) → ใส่งานในแพลนวันใหม่ (pk-draft) → ย้ายคำขอไร่+ออเดอร์ไร่ (pk-daily farmMove) → ถอดจากวันเดิม
