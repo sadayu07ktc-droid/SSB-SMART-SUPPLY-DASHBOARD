@@ -263,6 +263,33 @@
   .prt input.pin.ch{border-color:#2f80ed;background:#e8f1fd;font-weight:700}
   @media(prefers-color-scheme:dark){.prt input.pin.ch{background:#16263a}}
   .up{color:var(--danger);font-weight:700}.dn{color:var(--primary);font-weight:700}
+  .prt tr.r{cursor:pointer}
+  .prt tr.r:focus-visible td{outline:2px solid #2f80ed;outline-offset:-2px}
+  .sheet.pbs{max-width:720px}
+  .pbg .tp{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pbg .ch{display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border-radius:999px;font-size:14px;font-weight:700;background:hsl(var(--h) 70% 93%);color:hsl(var(--h) 60% 28%)}
+  .pbg .ch i{width:9px;height:9px;border-radius:50%;background:hsl(var(--h) 62% 48%)}
+  .pbg .tp .tg{font-size:14px;padding:4px 12px}
+  .pbg .ttl{font-size:clamp(21px,3.4vw,28px);font-weight:700;line-height:1.35;margin:12px 0 4px}
+  .pbg .cd{font-size:13.5px;color:var(--txt2);font-variant-numeric:tabular-nums}
+  .pbg .prc{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;margin:16px 0 14px}
+  .pbg .pb{border-radius:14px;padding:14px 18px;background:var(--okbg);border:1px solid color-mix(in srgb,var(--primary) 22%,transparent)}
+  .pbg .pb.in{background:var(--card2);border-color:var(--line)}
+  .pbg .pb .l{font-size:13.5px;font-weight:600;color:var(--txt2)}
+  .pbg .pb .v{font-size:clamp(40px,8vw,62px);font-weight:800;line-height:1.1;color:var(--primary);font-variant-numeric:tabular-nums;letter-spacing:-.5px;margin:4px 0 2px}
+  .pbg .pb.in .v{font-size:clamp(30px,5.6vw,42px);color:var(--txt)}
+  .pbg .pb .u{font-size:14px;color:var(--txt2)}
+  .pbg .pb .dl{margin-top:6px;font-size:14px}
+  .pbg .per{font-size:15px;margin:-4px 0 14px;color:var(--txt2)} .pbg .per b{color:var(--txt);font-size:17px;font-variant-numeric:tabular-nums}
+  .pbg .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+  .pbg .kv>div{background:var(--card2);border-radius:10px;padding:9px 12px;min-width:0}
+  .pbg .kv small{display:block;font-size:11.5px;color:var(--txt2);margin-bottom:2px}
+  .pbg .kv b{font-size:15px;font-weight:600;word-break:break-word}
+  .pbg h4{font-size:13px;color:var(--txt2);margin:16px 0 6px;font-weight:700}
+  .pbg .hl{display:grid;grid-template-columns:auto 1fr auto;gap:2px 14px;font-size:13.5px;align-items:baseline}
+  .pbg .hl>span{padding:6px 0;border-bottom:1px dashed var(--line)}
+  .pbg .hl .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+  @media(max-width:560px){.pbg .prc{grid-template-columns:1fr}}
   td.pf input{background:#e8f1fd;color:#1a5fb4;font-weight:700;border-color:#93c3ff}
   td.pdf input{background:var(--dangerbg);color:var(--danger);font-weight:700;border-color:var(--danger)}
   td.pok input{color:var(--primary);font-weight:600}
@@ -1127,7 +1154,7 @@ function priceDlg(){
       if(!PR_SEL.chain&&r.chain!==g){ g=r.chain; h+='<tr class="grp" style="--h:'+chH(g)+'"><td colspan="8"><i></i>'+esc(g)+'<small>'+rows.filter(x=>x.chain===g).length+' รายการ</small></td></tr>'; }
       const hs=hOf(r.id), et=new Date(r.eff_date+'T00:00:00+07:00').getTime(), nw=et>=wk, old=et<Date.now()-90*864e5;
       const pv=hs.find(x=>x.act!=='del'&&(x.eff_date<r.eff_date||(x.eff_date===r.eff_date&&+x.price_ex!==+r.price_ex))&&+x.price_ex!==+r.price_ex), dv=pv?+r.price_ex-+pv.price_ex:0;
-      h+='<tr class="r'+(u.has(r.id)?' hi':'')+'" style="--h:'+chH(r.chain)+'"><td>'+esc(r.item)+'<span class="sm2">'+(r.item_code?'SAP '+esc(r.item_code):'<span style="color:var(--warn)">ยังไม่ผูกรหัสสินค้า</span>')+(r.barcodes?' · บาร์โค้ด '+esc(r.barcodes.replace(/,/g,', ')):'')+'</span>'+(r.note?'<span class="sm2">📝 '+esc(r.note)+'</span>':'')+'</td>'
+      h+='<tr class="r'+(u.has(r.id)?' hi':'')+'" style="--h:'+chH(r.chain)+'" data-pr="'+r.id+'" tabindex="0" title="จิ้มเพื่อดูราคาตัวใหญ่"><td>'+esc(r.item)+'<span class="sm2">'+(r.item_code?'SAP '+esc(r.item_code):'<span style="color:var(--warn)">ยังไม่ผูกรหัสสินค้า</span>')+(r.barcodes?' · บาร์โค้ด '+esc(r.barcodes.replace(/,/g,', ')):'')+'</span>'+(r.note?'<span class="sm2">📝 '+esc(r.note)+'</span>':'')+'</td>'
         +'<td>'+(r.brand?'<span class="tg" style="--h:'+brH(r.brand)+'">'+esc(r.brand)+'</span>':'')+'</td><td><span class="un'+(r.case_n>1?' cs':'')+'">'+unitOf(r)+'</span></td>'
         +'<td class="n"><b class="px">'+fmt(r.price_ex,4)+'</b>'+(dv?'<span class="chg '+(dv>0?'up':'dn')+'" title="เทียบราคาก่อนหน้า '+fmt(pv.price_ex,4)+' (มีผล '+thD(pv.eff_date)+')">'+(dv>0?'▲ ':'▼ ')+fmt(Math.abs(dv),4)+'</span>':'')+'</td><td class="n vin">'+fmt(r.price_in,4)+'</td>'
         +'<td style="white-space:nowrap"><span class="ef'+(old?' old':'')+'" title="'+(old?'ราคานี้มีผลนานกว่า 90 วันแล้ว':'ราคามีผลวันที่')+'">'+thD(r.eff_date)+'</span>'+(nw?'<span class="new">ใหม่</span>':'')+'</td>'
@@ -1139,6 +1166,35 @@ function priceDlg(){
     q('prTb').innerHTML=h+'</tbody></table>';
     q('prTb').querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>{ ed=Object.assign({},PRICES.find(r=>r.id==b.dataset.pe)); mode='edit'; draw(); });
     q('prTb').querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{ const id=+b.dataset.ph; open.has(id)?open.delete(id):open.add(id); table(); });
+    q('prTb').querySelectorAll('tr[data-pr]').forEach(tr=>{ const go=()=>{ const r=PRICES.find(x=>x.id==tr.dataset.pr); r&&big(r); };
+      tr.onclick=e=>{ if(e.target.closest('button,a,input')) return; go(); };
+      tr.onkeydown=e=>{ if(e.target===tr&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); go(); } }; });
+  }
+  /* 18 ธ.ค. จิ้มแถว → popup ใหญ่ ราคาตัวใหญ่ */
+  function big(r){
+    const hs=hOf(r.id), pv=hs.find(x=>x.act!=='del'&&(x.eff_date<r.eff_date||(x.eff_date===r.eff_date&&+x.price_ex!==+r.price_ex))&&+x.price_ex!==+r.price_ex), dv=pv?+r.price_ex-+pv.price_ex:0;
+    const un=r.case_n>1?'ลัง ('+r.case_n+')':'ชิ้น', old=new Date(r.eff_date+'T00:00:00+07:00').getTime()<Date.now()-90*864e5;
+    const kv=(l,v)=>v?'<div><small>'+l+'</small><b>'+v+'</b></div>':'';
+    const b=modal('<div class="hd"><b style="flex:1">💲 ราคาสินค้า</b><button class="x" type="button" data-x aria-label="ปิด">×</button></div>'
+      +'<div class="bd pbg">'
+      +'<div class="tp"><span class="ch" style="--h:'+chH(r.chain)+'"><i></i>'+esc(r.chain)+'</span>'+(r.brand?'<span class="prt"><span class="tg" style="--h:'+brH(r.brand)+'">'+esc(r.brand)+'</span></span>':'')+(used().has(r.id)?'<span class="ef" style="background:#e6f1fb;color:#185fa5">ใช้กับ PO บนจอ</span>':'')+'</div>'
+      +'<div class="ttl">'+esc(r.item)+'</div>'
+      +'<div class="cd">'+(r.item_code?'SAP '+esc(r.item_code):'<span style="color:var(--warn)">ยังไม่ผูกรหัสสินค้า</span>')+(r.barcodes?' · บาร์โค้ด '+esc(r.barcodes.replace(/,/g,', ')):'')+'</div>'
+      +'<div class="prc"><div class="pb"><div class="l">ราคาไม่รวม VAT</div><div class="v">'+fmt(r.price_ex,4)+'</div><div class="u">บาท / '+un+'</div>'
+        +(dv?'<div class="dl"><span class="'+(dv>0?'up':'dn')+'">'+(dv>0?'▲ ':'▼ ')+fmt(Math.abs(dv),4)+' ('+(dv>0?'+':'−')+fmt(Math.abs(dv)/+pv.price_ex*100,2)+'%)</span> <span style="color:var(--txt2);font-size:12.5px">จาก '+fmt(pv.price_ex,4)+' · มีผล '+thD(pv.eff_date)+'</span></div>':'')+'</div>'
+        +'<div class="pb in"><div class="l">ราคารวม VAT</div><div class="v">'+fmt(r.price_in,4)+'</div><div class="u">บาท / '+un+'</div></div></div>'
+      +(r.case_n>1?'<div class="per">ตกชิ้นละ <b>'+fmt(+r.price_ex/r.case_n,4)+'</b> บาท (ไม่รวม VAT) · <b>'+fmt(+r.price_in/r.case_n,4)+'</b> บาท (รวม VAT)</div>':'')
+      +'<div class="kv">'+kv('ราคามีผลวันที่','<span class="ef'+(old?' old':'')+'" style="font-size:15px">'+thD(r.eff_date)+'</span>'+(old?' <small style="display:inline">เกิน 90 วัน</small>':''))
+        +kv('อัปเดตล่าสุด',thDT(r.updated_at)+(r.by?' <small style="display:inline">· '+esc(r.by)+'</small>':''))+kv('อ้างอิง',esc(r.src||''))+kv('หมายเหตุ',esc(r.note||''))+'</div>'
+      +(hs.length>1?'<h4>🕘 ประวัติราคา ('+hs.length+')</h4><div class="hl">'+hs.map((x,i)=>{ const nx=hs[i+1], d=nx?+x.price_ex-+nx.price_ex:0;
+          return '<span>'+thD(x.eff_date)+'</span><span style="color:var(--txt2)">'+(x.act==='del'?'ลบออกจากตาราง':i===hs.length-1?'ราคาแรกในฐาน':'ปรับราคา')+(x.src?' · '+esc(x.src):'')+'</span><span class="n">'+fmt(x.price_ex,4)+(d?' <span class="'+(d>0?'up':'dn')+'">'+(d>0?'▲':'▼')+fmt(Math.abs(d),4)+'</span>':'')+'</span>'; }).join('')+'</div>':'')
+      +'</div><div class="ft"><button class="btn ghost" type="button" id="pbEd">แก้ราคา</button><button class="btn" type="button" data-x>ปิด</button></div>');
+    b.querySelector('.sheet').classList.add('pbs');
+    b.querySelectorAll('[data-x]').forEach(x=>x.onclick=()=>b.close());
+    b.querySelector('#pbEd').onclick=()=>{ b.close(); ed=Object.assign({},r); mode='edit'; draw(); };
+    const esc2=e=>{ if(e.key==='Escape'){ b.close(); } }; document.addEventListener('keydown',esc2); const c0=b.close; b.close=()=>{ document.removeEventListener('keydown',esc2); c0(); };
+    b.onclick=e=>{ if(e.target===b) b.close(); };
+    setTimeout(()=>{ const x=b.querySelector('[data-x].btn'); x&&x.focus(); },30);
   }
   function edit(){
     const f=ed||{}, chains=prChains(), brands=[...new Set(PRICES.map(r=>r.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'th'));
