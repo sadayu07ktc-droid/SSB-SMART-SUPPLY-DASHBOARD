@@ -1058,7 +1058,7 @@ function prVer(r,date){
 function prK(it,r){
   const n=+r.case_n||1; if(n<=1) return 1;
   const nm=String(it.name||''), un=String(it.unit||'').trim();
-  if(/\(ลัง\)|ลัง|หีบ/.test(nm+' '+un)||/^(CAS|CS|CTN|CASE|BOX)$/i.test(un)) return 1;
+  if(/\(ลัง\)|ลัง|หีบ/.test(nm+' '+un)||/^(CAS|CS|CTN|CT|CAR|CARTON|CASE|BOX)$/i.test(un)) return 1;   /* 18 ธ.ค. CAR = carton (ลัง) เดิมไม่รู้จัก → หาร pack ผิด */
   const x=nm.match(/[xX×]\s*(\d+)/); if(x){ const m=+x[1]; if(m===n) return 1; if(m>0&&m<n&&n%m===0) return n/m; }
   const pk=+it.pack||0; if(pk>1&&pk<=n&&n%pk===0) return pk;
   return 1; }
