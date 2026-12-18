@@ -75,6 +75,50 @@
   .act.z{background:var(--surface-3);color:var(--ink-faint);font-weight:500}
   .empty{grid-column:1/-1;padding:40px 20px;text-align:center;color:var(--ink-faint);font-size:14px}
 
+  /* ═══ Bento (18 ธ.ค. 69) — ภาพรวมด้านบน + มีงานค้าง = การ์ดกว้าง (ค้างมากสุดสูง 2 ช่อง) + ว่าง = การ์ดเล็ก ═══ */
+  .ov{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(96px,auto);gap:11px;margin-bottom:14px}
+  .ov:empty{display:none}
+  .tile{text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px;position:relative;overflow:hidden;cursor:pointer;transition:.15s;min-width:0}
+  .tile:hover{transform:translateY(-2px);box-shadow:var(--lift);border-color:var(--pine)}
+  .tile .tl{font-size:12px;font-weight:600;color:var(--ink-soft)}
+  .tile .tv{font-size:30px;font-weight:700;line-height:1.1;font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .tile .tv small{font-family:var(--sans);font-size:13px;font-weight:500;color:var(--ink-faint);margin-left:4px}
+  .tile .ts{font-size:12px;color:var(--ink-faint)}
+  .tile .tn{font-size:16.5px;font-weight:700;margin:3px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile.hero{grid-column:span 2;grid-row:span 2;border:0;color:#fff;background:linear-gradient(150deg,#0A5C4C,#0E7C66 60%,#2E8F6E);display:flex;flex-direction:column;justify-content:space-between}
+  .tile.hero .tl,.tile.hero .ts{color:#CDEBE1}
+  .tile.hero .tv{font-size:56px;letter-spacing:-.02em;line-height:1}
+  .tile.hero .tv small{color:#CDEBE1;font-size:20px}
+  .seg{display:flex;height:10px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.18);margin:10px 0 8px}
+  .seg i{display:block;height:100%}
+  .lgd{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#E4F4EE}
+  .lgd b{font-family:var(--mono)} .lgd .d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+  .tile.g{border-top:4px solid var(--gc)} .tile.g .tv{color:var(--gc)}
+  .tile.g.on{background:var(--gbg);border-color:var(--gc)}
+  .tile.w2{grid-column:span 2}
+  .pl{display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--amber-bg);color:var(--amber)}
+
+  .list{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .list .lh{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--ink-faint);letter-spacing:.06em;margin:6px 2px -2px}
+  .list .card{grid-column:span 2;border-radius:16px}
+  .list .card .sb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .cn{flex:none;text-align:center;background:var(--amber-bg);color:var(--amber);border-radius:12px;padding:6px 12px;min-width:58px}
+  .card .cn b{display:block;font-family:var(--mono);font-size:24px;line-height:1} .card .cn small{font-size:10.5px;font-weight:600}
+  .card.hot{grid-row:span 2;flex-direction:column;align-items:stretch;justify-content:space-between;padding:16px}
+  .card.hot .av{width:48px;height:48px;font-size:18px} .card.hot .nm{font-size:17px}
+  .card.hot .cn{padding:12px} .card.hot .cn b{font-size:44px}
+  .card.idle{grid-column:span 1;flex-direction:column;align-items:flex-start;gap:7px;padding:11px 12px}
+  .card.idle .edge{left:0;right:0;top:0;bottom:auto;width:auto;height:3px}
+  .card.idle .av{width:32px;height:32px;border-radius:10px;font-size:13px}
+  .card.idle .who{width:100%} .card.idle .nm{font-size:13px} .list .card.idle .sb{font-size:10.5px;white-space:normal;line-height:1.7}
+  .bz{display:inline-block;font-size:10px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--blue-bg);color:var(--blue);margin-left:4px}
+  @media(max-width:980px){.ov,.list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @media(max-width:620px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}.card.hot{grid-row:span 1}
+    .ov{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:auto;gap:8px}
+    .ov .tile{padding:11px 12px;border-radius:15px} .tile .tv{font-size:24px} .tile .tn{font-size:14.5px}
+    .tile.hero{grid-column:1/-1;grid-row:span 1} .tile.hero .tv{font-size:42px}
+    .tile.g,.tile.g.w2{grid-column:span 2} .tile.w2{grid-column:span 3}}
+
   #scrim{position:fixed;inset:0;background:rgba(9,22,17,.5);opacity:0;pointer-events:none;transition:.22s;z-index:50}
   #scrim.on{opacity:1;pointer-events:auto}
   #dw{position:fixed;top:0;right:0;height:100%;width:520px;max-width:96vw;background:var(--bg);z-index:60;transform:translateX(102%);transition:transform .26s cubic-bezier(.32,.72,0,1);overflow-y:auto;box-shadow:var(--lift)}
@@ -418,6 +462,7 @@
 <main>
   <div class="pgt"><h1>ดูหน้างานทุกฟอร์ม</h1><span class="rl" id="pgRole"></span><span class="devtag pgdev">DEV ONLY</span></div>
   <div class="hint" id="hint"></div>
+  <div class="ov" id="ov"></div>
   <div class="tools">
     <div id="chips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
     <input class="search" id="q" placeholder="ค้นชื่อ / รหัส / ทะเบียน" oninput="render()">
@@ -647,7 +692,7 @@ function drawRoles(){
   $('#hint').innerHTML='<span style="font-size:15px">🛠️</span><div>'+HINT[ROLE]+'</div>';
   const cur=ROLES.find(r=>r[0]===ROLE); $('#pgRole').textContent=cur?'· '+cur[1]:'';
   $('#q').placeholder=ROLE==='Driver'?'ค้นชื่อ / รหัส / ทะเบียน':'ค้นชื่อ / รหัส';
-  $('#chips').style.display=ROLE==='Driver'?'flex':'none';
+  $('#chips').style.display='none';   // 18 ธ.ค. Bento: กล่องกลุ่ม ไร่/PK/Bulk ในภาพรวมด้านบนใช้กรองแทนชิป
 }
 /* โหลดรายชื่อคนสวน/ทีม ครั้งเดียวต่อหน้า (ใช้ร่วมกันระหว่างกดแท็บกับโหลดเลขล่วงหน้า) */
 function getPeople(k){
@@ -661,7 +706,7 @@ async function setRole(k){
   if(k===ROLE) return; ROLE=k; try{ localStorage.setItem('ssb_dev_role',k); }catch(e){}
   drawRoles(); $('#q').value='';
   if(k==='Driver'){ render(); return; }
-  if(!PEOPLE[k]){ $('#list').innerHTML=ldr('กำลังโหลดรายชื่อ…'); $('#cnt').textContent='';
+  if(!PEOPLE[k]){ $('#list').innerHTML=ldr('กำลังโหลดรายชื่อ…'); $('#cnt').textContent=''; $('#ov').innerHTML='';
     const r=await getPeople(k);
     if(ROLE!==k) return;
     if(!r.ok){ $('#list').innerHTML=`<div class="empty">${esc(r.error||'โหลดไม่สำเร็จ')}</div>`; return; } }
@@ -681,14 +726,22 @@ async function setRole(k){
 function renderPeople(){
   const all=PEOPLE[ROLE]||[], q=$('#q').value.trim().toLowerCase(), oa=$('#onlyAct').checked;
   const rows=all.filter(p=>(!oa||p.active>0) && (!q||[p.name,p.code,p.sub].join(' ').toLowerCase().includes(q)))
-    .sort((a,b)=>(b.active>0)-(a.active>0) || b.n30-a.n30 || String(a.name).localeCompare(String(b.name),'th'));
-  const isT=ROLE==='Team', st=isT?'--gc:var(--g-pk);--gbg:var(--g-pk-bg)':'--gc:var(--g-farm);--gbg:var(--g-farm-bg)';
-  $('#cnt').textContent=`${rows.length} ${isT?'ทีม':'สวน'} · มีงานค้าง ${all.filter(p=>p.active).length}`;
-  $('#list').innerHTML=rows.length ? rows.map(p=>`<button class="card" style="${st}" onclick="openPerson('${esc(p.code)}')"><span class="edge"></span>
+    .sort((a,b)=>(b.active||0)-(a.active||0) || b.n30-a.n30 || String(a.name).localeCompare(String(b.name),'th'));
+  const isT=ROLE==='Team', st=isT?'--gc:var(--g-pk);--gbg:var(--g-pk-bg)':'--gc:var(--g-farm);--gbg:var(--g-farm-bg)', u=isT?'ทีม':'สวน';
+  $('#cnt').textContent=`${rows.length} ${u} · มีงานค้าง ${all.filter(p=>p.active).length}`;
+  drawOvPeople(all,isT);
+  const act=rows.filter(p=>p.active>0), idle=rows.filter(p=>!(p.active>0));
+  const aCard=(p,i)=>`<button class="card${i===0&&act.length>1&&p.active>act[1].active?' hot':''}" style="${st}" onclick="openPerson('${esc(p.code)}')"><span class="edge"></span>
       <span class="av">${isT?'✂️':'🌴'}</span>
       <span class="who"><div class="nm">${esc(p.name||'—')}</div>
         <div class="sb"><span class="mono">${esc(p.code)}</span>${p.sub?' · '+esc(p.sub):''}${p.team?' · ทีม '+esc(p.team):''} · 30 วัน ${p.n30} งาน</div></span>
-      <span class="act${p.active?'':' z'}">${p.active?p.active+' งานค้าง':'ว่าง'}</span></button>`).join('')
+      <span class="cn"><b>${p.active}</b><small>งานค้าง</small></span></button>`;
+  const iCard=p=>`<button class="card idle" style="${st}" onclick="openPerson('${esc(p.code)}')" title="${esc((p.name||'')+(p.sub?' · '+p.sub:''))}"><span class="edge"></span>
+      <span class="av">${isT?'✂️':'🌴'}</span>
+      <span class="who"><div class="nm">${esc(p.name||'—')}</div><div class="sb"><span class="mono">${esc(p.code)}</span> · 30 วัน ${p.n30}</div></span></button>`;
+  $('#list').innerHTML=rows.length
+    ? (act.length?`<div class="lh">มีงานค้าง · ${act.length} ${u}</div>`+act.map(aCard).join(''):'')
+      +(idle.length?`<div class="lh">ว่าง · ${idle.length} ${u}</div>`+idle.map(iCard).join(''):'')
     : '<div class="empty">ไม่พบรายชื่อตามเงื่อนไข</div>';
 }
 async function openPerson(code){
@@ -756,19 +809,56 @@ async function load(){
 }
 function render(){
   if(ROLE!=='Driver') return renderPeople();
-  const cnt={all:DRIVERS.length}; DRIVERS.forEach(d=>cnt[d.group]=(cnt[d.group]||0)+1);
-  $('#chips').innerHTML=GROUPS.map(([v,t])=>`<button class="chip${GROUP===v?' on':''}" onclick="GROUP='${v}';render()">${t}<span class="n">${cnt[v]||0}</span></button>`).join('');
   const q=$('#q').value.trim().toLowerCase(), oa=$('#onlyAct').checked;
   const rows=DRIVERS.filter(d=>(GROUP==='all'||d.group===GROUP) && (!oa||d.active>0)
       && (!q || [d.name,d.code,d.plate].join(' ').toLowerCase().includes(q)))
-    .sort((a,b)=>(b.active>0)-(a.active>0) || String(a.name).localeCompare(String(b.name),'th'));
+    .sort((a,b)=>(b.active||0)-(a.active||0) || String(a.name).localeCompare(String(b.name),'th'));
   $('#cnt').textContent=`${rows.length} คน · มีงานค้าง ${DRIVERS.filter(d=>d.active).length}`;
-  $('#list').innerHTML=rows.length ? rows.map(d=>`<button class="card" style="${gStyle(d.group)}" onclick="openDriver('${d.uid}')"><span class="edge"></span>
+  drawOvDrivers();
+  const act=rows.filter(d=>d.active>0), idle=rows.filter(d=>!(d.active>0));
+  const sb=d=>`<span class="gb">${gLabel(d.group)}</span><span class="mono">${esc(d.code)}</span>`;
+  const aCard=(d,i)=>`<button class="card${i===0&&act.length>1&&d.active>act[1].active?' hot':''}" style="${gStyle(d.group)}" onclick="openDriver('${d.uid}')"><span class="edge"></span>
       <span class="av">${esc((d.name||'?').trim().charAt(0))}</span>
       <span class="who"><div class="nm">${esc(d.name||'—')}</div>
-        <div class="sb"><span class="gb">${gLabel(d.group)}</span><span class="mono">${esc(d.code)}</span> · ${esc(d.plate||'ไม่มีทะเบียน')}${d.status&&d.status!=='Active'?' · '+esc(d.status):''}</div></span>
-      <span class="act${d.active?'':' z'}">${d.active?d.active+' งานค้าง':'ว่าง'}</span></button>`).join('')
+        <div class="sb">${sb(d)}${d.status==='ติดงาน'?'<span class="bz">ติดงาน</span>':''}</div>
+        <div class="sb">🚚 ${esc(d.plate||'ไม่มีทะเบียน')}${d.status&&!['Active','ว่าง','ติดงาน'].includes(d.status)?' · '+esc(d.status):''}</div></span>
+      <span class="cn"><b>${d.active}</b><small>งานค้าง</small></span></button>`;
+  const iCard=d=>`<button class="card idle" style="${gStyle(d.group)}" onclick="openDriver('${d.uid}')" title="${esc((d.name||'')+' · '+(d.plate||'ไม่มีทะเบียน'))}"><span class="edge"></span>
+      <span class="av">${esc((d.name||'?').trim().charAt(0))}</span>
+      <span class="who"><div class="nm">${esc(d.name||'—')}</div><div class="sb">${sb(d)}</div></span></button>`;
+  $('#list').innerHTML=rows.length
+    ? (act.length?`<div class="lh">มีงานค้าง · ${act.length} คน · เรียงจากงานมากไปน้อย</div>`+act.map(aCard).join(''):'')
+      +(idle.length?`<div class="lh">ว่าง · ${idle.length} คน</div>`+idle.map(iCard).join(''):'')
     : '<div class="empty">ไม่พบคนขับตามเงื่อนไข</div>';
+}
+/* ภาพรวม Bento ด้านบน (คนขับ) — นับจากทุกคน ไม่ขึ้นกับคำค้น · กล่องกลุ่ม = ตัวกรอง (กดซ้ำ = ทั้งหมด) */
+const G3=[['ไร่','🌴 ไร่','#7FD6A4'],['Packing','📦 PK','#67C6DD'],['Bulk','🛢️ Bulk','#F6A56B']];
+function drawOvDrivers(){
+  const all=DRIVERS, act=all.filter(d=>d.active>0), jobs=act.reduce((s,d)=>s+(+d.active||0),0);
+  const by=g=>all.filter(d=>d.group===g), byA=g=>act.filter(d=>d.group===g).length;
+  const topD=act.slice().sort((a,b)=>b.active-a.active)[0], busy=all.filter(d=>d.status==='ติดงาน').length;
+  $('#ov').innerHTML=`<button class="tile hero" onclick="GROUP='all';render()" title="ดูทุกกลุ่ม">
+      <div><div class="tl">คนขับที่มีงานค้าง</div><div class="tv">${act.length}<small>/ ${all.length} คน</small></div><div class="ts">รวม ${jobs} งานที่ยังไม่จบ</div></div>
+      <div><div class="seg">${act.length?G3.map(([g,,c])=>`<i style="width:${byA(g)/act.length*100}%;background:${c}"></i>`).join(''):''}</div>
+        <div class="lgd">${G3.map(([g,t,c])=>`<span><span class="d" style="background:${c}"></span>${t} <b>${byA(g)}</b></span>`).join('')}</div></div></button>`
+    +G3.map(([g,t],i)=>`<button class="tile g${GROUP===g?' on':''}${i===0?' w2':''}" style="${gStyle(g)}" aria-pressed="${GROUP===g}" onclick="GROUP=GROUP==='${g}'?'all':'${g}';render()">
+      <div class="tl">${t}</div><div class="tv">${by(g).length}<small>คน</small></div><div class="ts">ค้าง ${byA(g)} คน</div></button>`).join('')
+    +(topD?`<button class="tile w2" onclick="openDriver('${topD.uid}')"><div class="tl">🔥 งานค้างมากสุด</div><div class="tn">${esc(topD.name||'—')}</div>
+      <div><span class="pl">${topD.active} งานค้าง</span> <span class="ts mono">${esc(topD.code)}</span></div></button>`
+      :`<div class="tile w2" style="cursor:default"><div class="tl">🔥 งานค้างมากสุด</div><div class="tn">ไม่มีงานค้าง 🎉</div></div>`)
+    +`<div class="tile w2" style="cursor:default"><div class="tl">🚚 กำลังวิ่งงานตอนนี้</div><div class="tv">${busy}<small>คน</small></div><div class="ts">สถานะ "ติดงาน" · ป้ายฟ้าในการ์ดด้านล่าง</div></div>`;
+}
+/* ภาพรวม Bento ด้านบน (คนสวน / ทีมตัด) */
+function drawOvPeople(all,isT){
+  const act=all.filter(p=>p.active>0), jobs=act.reduce((s,p)=>s+(+p.active||0),0), n30=all.reduce((s,p)=>s+(+p.n30||0),0);
+  const topP=act.slice().sort((a,b)=>b.active-a.active)[0], busy30=all.slice().sort((a,b)=>b.n30-a.n30)[0], u=isT?'ทีม':'สวน';
+  $('#ov').innerHTML=`<div class="tile hero" style="cursor:default"><div><div class="tl">${u}ที่มีงานค้าง</div><div class="tv">${act.length}<small>/ ${all.length} ${u}</small></div><div class="ts">รวม ${jobs} งานที่ยังไม่จบ</div></div>
+      <div class="lgd"><span>📅 งานใน 30 วัน <b>${n30}</b></span></div></div>`
+    +(topP?`<button class="tile w2" onclick="openPerson('${esc(topP.code)}')"><div class="tl">🔥 งานค้างมากสุด</div><div class="tn">${esc(topP.name||'—')}</div><div><span class="pl">${topP.active} งานค้าง</span> <span class="ts mono">${esc(topP.code)}</span></div></button>`
+      :`<div class="tile w2" style="cursor:default"><div class="tl">🔥 งานค้างมากสุด</div><div class="tn">ไม่มีงานค้าง 🎉</div></div>`)
+    +(busy30&&busy30.n30?`<button class="tile w2" onclick="openPerson('${esc(busy30.code)}')"><div class="tl">📈 สั่งงานมากสุด 30 วัน</div><div class="tn">${esc(busy30.name||'—')}</div><div class="ts">${busy30.n30} งาน · <span class="mono">${esc(busy30.code)}</span></div></button>`:'')
+    +`<div class="tile w2" style="cursor:default"><div class="tl">${isT?'✂️':'🌴'} ${u}ที่ว่าง</div><div class="tv">${all.length-act.length}<small>${u}</small></div><div class="ts">ไม่มีงานค้าง</div></div>`
+    +`<div class="tile w2" style="cursor:default"><div class="tl">📋 งานค้างเฉลี่ย</div><div class="tv">${act.length?(jobs/act.length).toFixed(1):'0'}<small>งาน/${u}</small></div><div class="ts">เฉพาะ${u}ที่มีงานค้าง</div></div>`;
 }
 
 /* ═════════ drawer งานของคนขับ ═════════ */
