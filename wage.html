@@ -357,6 +357,30 @@
   .djtrip.v .djtx{opacity:.5;text-decoration:line-through}
   .djbtns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
   .djwarn{margin-top:10px;padding:8px 10px;border-radius:10px;background:#FEF0D9;color:#8A5A0B;font-size:13px}
+  /* 🧾 ใบสรุปงานประจำ กลางจอ (18 ธ.ค. ย้ายมาจาก daily-job.html) */
+  .djmask{position:fixed;inset:0;z-index:60;background:rgba(15,25,20,.45);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 10px}
+  .djsheet{background:var(--card);color:var(--txt);border-radius:18px;width:min(900px,100%);padding:18px 20px;position:relative;box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}
+  .djsheet h2{margin:0 0 3px;font-size:18px;padding-right:36px}
+  .djsheet h3{font-size:15px;margin:16px 0 6px}
+  .djsheet .m{color:var(--txt2);font-size:12.5px}
+  .djx{position:absolute;right:12px;top:10px;width:34px;height:34px;border:0;border-radius:50%;background:none;font-size:20px;cursor:pointer;color:var(--txt2)}
+  .djx:hover{background:var(--card2)}
+  .djt{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+  .djt th{text-align:left;font-size:12px;color:var(--txt2);font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line);background:var(--card2)}
+  .djt td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  .djt .num{text-align:right;white-space:nowrap}
+  .djfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px;margin-top:12px;font-size:14px}
+  .djdocs{display:flex;gap:8px;flex-wrap:wrap}.djdocs img{width:110px;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+  .djtr{display:grid;grid-template-columns:84px 1fr auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:start;font-size:14px}
+  .djtr img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;cursor:zoom-in}
+  .djtr.v{opacity:.45}
+  .djnoimg{width:84px;height:84px;border-radius:8px;background:var(--card2);display:flex;align-items:center;justify-content:center;color:var(--txt3);font-size:12px}
+  .djtb{display:flex;flex-direction:column;gap:5px}.djtb .btn{padding:4px 10px;font-size:12px;justify-content:center}
+  .djbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+  .djbar a.btn{text-decoration:none}
+  .djsheet .btn.red{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,transparent)}
+  @media(max-width:560px){.djsheet{padding:14px}.djtr{grid-template-columns:64px 1fr}.djtr img,.djnoimg{width:64px;height:64px}.djtb{grid-column:1/-1;flex-direction:row}.djdocs img{width:84px;height:84px}}
+  @media print{body.djprint>*:not(#djM){display:none!important}body.djprint #djM{position:static;background:none;padding:0;overflow:visible}body.djprint .djsheet{box-shadow:none;width:100%}body.djprint .noprint{display:none!important}}
 </style>
 </head>
 <body>
@@ -1443,7 +1467,7 @@ async function loadDJ(){
   if(seq!==DJ_SEQ)return;
   DJ=d&&d.ok?d:null; applyView();   // 12 ธ.ค. "รวมเลย": ยอดงานประจำเข้าการ์ดค่าแรงรวม + สรุปตามคนขับ → วาดใหม่ทั้งหน้า
   if(DEEP_DJ&&DJ){DEEP_DJ=false;setTimeout(()=>{const b=$('djBox');if(b&&b.style.display!=='none')b.scrollIntoView({behavior:'smooth',block:'start'});},400);}
-  if(DJ_OPEN&&$('dr').classList.contains('on')&&String($('drOid').textContent).startsWith('🔁'))djOpen(DJ_OPEN);
+  if(DJ_OPEN&&$('djM'))djOpen(DJ_OPEN);   // หน้าต่างใบสรุปเปิดอยู่ → วาดใหม่ด้วยข้อมูลล่าสุด
 }
 /* วันที่นับเงิน = ตรวจผ่าน + ไม่ใช่วันทดสอบ · ไม่มีปลายทาง/สถานะจ่าย → กรองปลายทาง / ⚠️ DEV ปิดแทน / ⛽ น้ำมัน / งาน Packing = ไม่นับ
  *   ค้นหา = ชื่อคนขับ หรือคำว่า "งานประจำ" · allDrv = ไม่สนการ์ดคนขับที่เลือก (ใช้ในสรุปตามคนขับ) */
@@ -1485,40 +1509,79 @@ function renderDJ(){
   box.innerHTML=h+'</tbody></table><div class="m" style="margin-top:6px">ยอดเข้าค่าแรงเฉพาะวันที่ตรวจผ่าน · กดแถวเพื่อดูใบสรุป รูปใบชั่ง แล้วกดตรวจ</div>';
   box.style.display='';
 }
+/* 🧾 18 ธ.ค. คุณน้อง "ย้ายอันนี้ไปค่าแรง": ใบสรุปงานประจำแบบเต็ม (เดิมอยู่หน้า daily-job.html แท็บตรวจรายวัน) = หน้าต่างกลางจอ
+ *   รูปใบชั่ง+ผลอ่าน ต่อเที่ยว · ไม่นับ/คืนเที่ยว · อ่านใหม่ · ตรวจผ่าน/ไม่ผ่าน · DEV: เปิดวันให้คนขับแก้ + ดูหน้าคนขับ · พิมพ์ */
+const DJ_PROOF={slip:'ใบชั่ง SSB',doc:'เอกสารเซ็นรับ',none:'ไม่มีหลักฐาน'};
+const DJ_THM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],DJ_THD=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+const djThDate=ymd=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd||''));if(!m)return String(ymd||'');const y=+m[1],mo=+m[2],dd=+m[3];
+  return DJ_THD[new Date(Date.UTC(y,mo-1,dd)).getUTCDay()]+' '+dd+' '+DJ_THM[mo-1]+' '+String(y+543).slice(2);};   // นับจากตัวเลขในสตริงตรงๆ (กันวันเลื่อนจากโซนเวลา)
+const djBkkYmd=iso=>new Date(Date.parse(iso)+7*3600000).toISOString().slice(0,10);
+function djFlags(d){
+  const s=d.sum,f=[];
+  if(s.slipBad)f.push('<span class="djp w">ใบชั่งอ่านไม่ได้ '+s.slipBad+'</span>');
+  if(s.dupSlip&&s.dupSlip.length)f.push('<span class="djp bad">เลขใบซ้ำ</span>');
+  if(s.needDoc&&!(d.doc_photos||[]).length&&d.status!=='open')f.push('<span class="djp bad">ไม่มีรูปเอกสาร</span>');
+  if(d.is_test)f.push('<span class="djp">ทดสอบ</span>');
+  return f.join(' ');
+}
 function djOpen(id){
   const d=DJ&&DJ.days.find(x=>x.id===id); if(!d)return; DJ_OPEN=id;
-  $('ov').classList.add('on');$('dr').classList.add('on');$('drOid').textContent='🔁 งานประจำ · '+fmtD(d.work_date);
-  const s=d.sum, st=DJ_ST[d.status]||[d.status,''], can=!!DJ.me.approve, edit=can&&d.status!=='approved';
-  let h='<div style="font-weight:700;font-size:16px">'+_escS(d.driver_name)+' <span class="m">'+_escS(d.driver_code)+' · '+_escS(d.plate||'')+'</span></div>'
-    +'<div style="margin:6px 0 10px"><span class="djp '+st[1]+'">'+st[0]+'</span>'+(d.approved_by?' <span class="m">โดย '+_escS(d.approved_by)+(d.approve_note?' · '+_escS(d.approve_note):'')+'</span>':'')+'</div>';
-  h+='<table class="djtbl"><tbody>';
-  s.groups.forEach(g=>{h+='<tr><td>'+_escS(g.name)+'<div class="m">'+g.trips+' เที่ยว × '+money(g.rate)+(g.slips?' · สุทธิ '+money(g.netKg)+' กก.':'')+'</div></td><td class="num">'+money(g.amount)+'</td></tr>';});
-  h+='<tr><td>เลขไมล์</td><td class="num">'+(d.odo_start!=null?money(d.odo_start):'—')+' → '+(d.odo_end!=null?money(d.odo_end):'—')+(s.km!=null?'<div class="m">'+money(s.km)+' กม.</div>':'')+'</td></tr>'
-    +'<tr><td>น้ำมันเติม'+(d.fuel_where?'<div class="m">'+_escS(d.fuel_where)+'</div>':'')+'</td><td class="num">'+(d.fuel_l!=null?d.fuel_l+' ล.':'—')+'</td></tr>'
-    +(s.benchL!=null?'<tr><td>น้ำมันตามเกณฑ์<div class="m">'+_escS(djRule(d))+'</div></td><td class="num">'+s.benchL.toFixed(1)+' ล.</td></tr>':'')
-    +(s.fuelAdj!=null?'<tr><td>ปรับน้ำมัน <span class="m">(ลิตรละ '+money(d.fuel_price!=null?d.fuel_price:25)+' บ.)</span></td><td class="num">'+djAdj(s.fuelAdj)+'</td></tr>':'')
-    +'<tr><td><b>รวมรับ</b></td><td class="num"><b>'+money(s.total)+' บ.</b></td></tr></tbody></table>';
-  if(d.note)h+='<div class="m" style="margin-top:8px;white-space:normal">📝 คนขับ: '+_escS(d.note)+'</div>';
-  if(s.slipBad)h+='<div class="djwarn">ใบชั่ง '+s.slipBad+' ใบระบบอ่านไม่ได้ — ดูจากรูป</div>';
+  const s=d.sum, st=DJ_ST[d.status]||[d.status,''], me=DJ.me||{}, canEdit=!!me.approve&&d.status!=='approved';
+  let h='<div class="djsheet" role="dialog" aria-modal="true" aria-label="ใบสรุปงานประจำ"><button type="button" class="djx noprint" onclick="djClose()" aria-label="ปิด">✕</button>'
+    +'<h2>🧾 ใบสรุปงานประจำ · '+_escS(djThDate(d.work_date))+'</h2><div class="m">'+_escS(d.driver_name)+' ('+_escS(d.driver_code)+') · '+_escS(d.plate||'')+' · <span class="djp '+st[1]+'">'+st[0]+'</span> '+djFlags(d)+'</div>';
+  h+='<table class="djt"><thead><tr><th>งาน</th><th class="num">เที่ยว</th><th class="num">ค่าเที่ยว/รอบ</th><th class="num">สุทธิรวม (กก.)</th><th class="num">รวม</th></tr></thead><tbody>';
+  s.groups.forEach(g=>{h+='<tr><td>'+_escS(g.name)+'<div class="m">'+_escS(DJ_PROOF[g.proof]||'')+'</div></td><td class="num">'+g.trips+'</td><td class="num">'+money(g.rate)+'</td><td class="num">'+(g.slips?money(g.netKg):'—')+'</td><td class="num">'+money(g.amount)+'</td></tr>';});
+  h+='<tr><td><b>รวม</b></td><td class="num"><b>'+s.trips+'</b></td><td></td><td></td><td class="num"><b>'+money(s.amount)+' ฿</b></td></tr></tbody></table>';
+  h+='<div class="djfg"><div><span class="m">เลขไมล์</span><div>'+(d.odo_start!=null?money(d.odo_start):'—')+' → '+(d.odo_end!=null?money(d.odo_end):'—')+(s.km!=null?' ('+money(s.km)+' กม.)':'')+'</div></div>'
+    +'<div><span class="m">น้ำมันเติมสิ้นวัน</span><div>'+(d.fuel_l!=null?_escS(d.fuel_l)+' ลิตร':'—')+(d.fuel_where?' · '+_escS(d.fuel_where):'')+(s.km&&d.fuel_l?' · '+(s.km/d.fuel_l).toFixed(2)+' กม./ล.':'')+'</div></div>'
+    +(s.benchL!=null?'<div><span class="m">น้ำมันตามเกณฑ์</span><div>'+s.benchL.toFixed(1)+' ลิตร · '+_escS(djRule(d))+(d.fuel_price!=null?' · ลิตรละ '+money(d.fuel_price)+' ฿':'')+'</div></div>':'')
+    +(s.fuelAdj!=null?'<div><span class="m">ปรับน้ำมัน / รวมรับ</span><div>'+djAdj(s.fuelAdj)+' · <b>รวม '+money(s.total)+' ฿</b></div></div>':'')
+    +'<div><span class="m">ปิดวัน</span><div>'+(d.closed_at?_escS(d.closed_by||'')+' '+_escS(djThDate(djBkkYmd(d.closed_at)))+' '+djTime(d.closed_at):'ยังไม่ปิด')+'</div></div>'
+    +(d.approved_by?'<div><span class="m">ตรวจโดย</span><div>'+_escS(d.approved_by)+(d.approve_note?' · '+_escS(d.approve_note):'')+'</div></div>':'')
+    +(d.note?'<div><span class="m">หมายเหตุคนขับ</span><div>'+_escS(d.note)+'</div></div>':'')+'</div>';
   if(s.slipMissing)h+='<div class="djwarn">ขาดรูปใบชั่ง '+s.slipMissing+' เที่ยว</div>';
-  if(s.dupSlip&&s.dupSlip.length)h+='<div class="djwarn" style="background:#FCEDED;color:#A32D2D">เลขใบชั่งซ้ำ: '+_escS(s.dupSlip.join(', '))+'</div>';
-  if((d.doc_photos||[]).length)h+='<div style="margin-top:10px;font-weight:600">เอกสารเซ็นรับ</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">'+d.doc_photos.map(u=>'<a href="'+_escS(u)+'" target="_blank" rel="noopener"><img src="'+_escS(u)+'" alt="เอกสาร" style="width:72px;height:72px;object-fit:cover;border-radius:8px"></a>').join('')+'</div>';
-  if(edit&&d.status!=='open')h+='<div class="djbtns"><button type="button" class="btn" onclick="djApprove('+d.id+',true,this)">✓ ตรวจผ่าน</button><button type="button" class="btn ghost" onclick="djApprove('+d.id+',false,this)">✕ ไม่ผ่าน</button></div>';
-  else if(d.status==='open')h+='<div class="m" style="margin-top:12px">คนขับยังไม่ปิดวัน — ตรวจได้หลังปิดวัน</div>';
-  h+='<div style="margin-top:16px;font-weight:600">รายเที่ยว ('+s.trips+')</div>';
+  if(s.dupSlip&&s.dupSlip.length)h+='<div class="djwarn" style="background:var(--danger1);color:var(--danger)">เลขใบชั่งซ้ำ: '+_escS(s.dupSlip.join(', '))+'</div>';
+  if((d.doc_photos||[]).length)h+='<h3>เอกสารเซ็นรับ</h3><div class="djdocs">'+d.doc_photos.map(u=>'<a href="'+_escS(u)+'" target="_blank" rel="noopener"><img src="'+_escS(u)+'" alt="เอกสารเซ็นรับ" loading="lazy"></a>').join('')+'</div>';
+  h+='<h3>รายเที่ยว ('+d.trips.length+')</h3>';
   d.trips.slice().sort((a,b)=>a.seq-b.seq).forEach(t=>{
-    const slip=t.slip_no||t.slip_net_kg!=null?' · ใบ '+_escS(t.slip_no||'—')+(t.slip_net_kg!=null?' · '+money(t.slip_net_kg)+' กก.':''):'';
-    h+='<div class="djtrip'+(t.voided?' v':'')+'"><div class="djtx"><b>#'+t.seq+'</b> '+_escS(t.tpl_name)+' <span class="m">'+djTime(t.at||t.created_at)+' · '+money(t.rate)+' บ.'+slip+'</span>'
-      +(t.note?'<div class="m" style="white-space:normal">'+_escS(t.note)+'</div>':'')
-      +(t.voided?'<div class="m">ยกเลิกโดย '+_escS(t.voided_by||'')+'</div>':'')+'</div>'
-      +'<div style="display:flex;gap:6px;align-items:center;flex-shrink:0">'+(t.photo_url?'<a class="m" href="'+_escS(t.photo_url)+'" target="_blank" rel="noopener">รูป</a>':'')
-      +(edit?'<button type="button" class="btn ghost" style="padding:3px 8px;font-size:12px" onclick="djVoid('+t.id+','+(t.voided?'true':'false')+',this)">'+(t.voided?'คืน':'ยกเลิก')+'</button>':'')+'</div></div>';
+    const o=t.proof!=='slip'?'<span class="djp">'+_escS(DJ_PROOF[t.proof]||'')+'</span>'
+      :t.ocr_status==='ok'?'<span class="djp ok">ใบ '+_escS(t.slip_no||'?')+'</span> '+(t.slip_net_kg!=null?'สุทธิ <b>'+money(t.slip_net_kg)+'</b> กก.':'')+(t.slip_tare_kg!=null?' <span class="m">(เข้า/ออก '+money(t.slip_tare_kg)+' / '+money(t.slip_gross_kg)+')</span>':'')
+      :t.ocr_status==='pending'?'<span class="djp">กำลังอ่าน…</span>':'<span class="djp w">อ่านไม่ได้ — ตรวจจากรูป</span>';
+    const warn=(t.ocr_warn||[]).length&&t.ocr_status!=='pending'?'<div class="m" style="color:var(--warn)">'+_escS(t.ocr_warn.join(' · '))+'</div>':'';
+    h+='<div class="djtr'+(t.voided?' v':'')+'">'+(t.photo_url?'<a href="'+_escS(t.photo_url)+'" target="_blank" rel="noopener"><img src="'+_escS(t.photo_url)+'" alt="ใบชั่ง เที่ยว '+t.seq+'" loading="lazy"></a>':'<div class="djnoimg">ไม่มีรูป</div>')
+      +'<div><b>#'+t.seq+' '+_escS(t.tpl_name)+'</b> <span class="m">'+djTime(t.at||t.created_at)+' · '+money(t.rate)+' ฿</span>'+(t.note?'<div class="m">📝 '+_escS(t.note)+'</div>':'')+'<div>'+o+'</div>'+warn+(t.voided?'<div class="m" style="color:var(--danger)">ยกเลิกโดย '+_escS(t.voided_by||'')+'</div>':'')+'</div>'
+      +'<div class="noprint djtb">'+(canEdit?(t.voided?'<button type="button" class="btn ghost" onclick="djVoid('+t.id+',true,this)">คืนเที่ยว</button>':'<button type="button" class="btn ghost red" onclick="djVoid('+t.id+',false,this)">ไม่นับ</button>'):'')
+      +(me.approve&&t.photo_url&&!t.voided?'<button type="button" class="btn ghost" onclick="djRerun('+t.id+',this)">อ่านใหม่</button>':'')+'</div></div>';
   });
-  $('drBody').innerHTML=h;
+  h+='<div class="noprint djbar">';
+  if(me.approve&&(d.status==='closed'||d.status==='rejected'))h+='<button type="button" class="btn" onclick="djApprove('+d.id+',true,this)">✅ ตรวจผ่าน '+money(s.amount)+' ฿</button><button type="button" class="btn ghost red" onclick="djApprove('+d.id+',false,this)">ไม่ผ่าน</button>';
+  else if(d.status==='open')h+='<span class="m">คนขับยังไม่ปิดวัน — ตรวจได้หลังปิดวัน</span>';
+  if(me.dev&&d.status!=='open')h+='<button type="button" class="btn ghost" onclick="djReopen('+d.id+',this)">เปิดวันให้คนขับแก้</button>';
+  if(me.dev)h+='<a class="btn ghost" href="../Driver_form/daily-job.html?asDriver='+encodeURIComponent(d.driver_code)+'" target="_blank" rel="noopener">ดูหน้าคนขับ</a>';
+  h+='<button type="button" class="btn ghost" onclick="djPrint()">🖨️ พิมพ์</button><span style="flex:1"></span><button type="button" class="btn ghost" onclick="djClose()">ปิด</button></div></div>';
+  let m=$('djM'); if(!m){ m=document.createElement('div'); m.id='djM'; m.className='djmask'; document.body.appendChild(m);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('djM'))djClose();}); }
+  const keep=m.scrollTop; m.innerHTML=h; m.scrollTop=keep; document.body.style.overflow='hidden';
+}
+function djClose(){ DJ_OPEN=0; const m=$('djM'); if(m)m.remove(); document.body.style.overflow=''; }
+function djPrint(){ document.body.classList.add('djprint'); window.addEventListener('afterprint',()=>document.body.classList.remove('djprint'),{once:true}); window.print(); }
+async function djReopen(id,btn){
+  if(!(await uiConfirm({title:'เปิดวันให้คนขับแก้?',msg:'คนขับแก้/เพิ่มเที่ยวได้อีกครั้ง แล้วต้องปิดวันใหม่',okText:'เปิดวัน',icon:'🔓'})))return;
+  if(btn){btn.disabled=true;btn.textContent='กำลังเปิด…';}
+  const r=await djApi({action:'reopenDay',dayId:id});
+  if(!r.ok){uiAlert('❌ '+(r.error||'ผิดพลาด'));if(btn)btn.disabled=false;return;}
+  await loadDJ();
+}
+async function djRerun(tripId,btn){
+  if(btn){btn.disabled=true;btn.textContent='กำลังอ่าน…';}
+  const r=await djApi({action:'rerunOcr',tripId});
+  if(!r.ok){uiAlert('❌ '+(r.error||'ผิดพลาด'));if(btn){btn.disabled=false;btn.textContent='อ่านใหม่';}return;}
+  await loadDJ();
 }
 async function djApprove(id,ok,btn){
   let note='';
   if(!ok){ note=await uiPrompt({title:'ไม่ผ่าน — ใส่เหตุผล',msg:'เหตุผลจะขึ้นในใบสรุปของคนขับ',placeholder:'เช่น ใบชั่งไม่ครบ 2 ใบ',okText:'บันทึกไม่ผ่าน',icon:'✕'}); if(note===null)return; if(!String(note).trim()){uiAlert('ใส่เหตุผลก่อน');return;} }
+  else if(!(await uiConfirm({title:'ยืนยันตรวจผ่านวันนี้?',msg:'ยอดวันนี้จะเข้าค่าแรง',okText:'ตรวจผ่าน',icon:'✅'})))return;
   if(btn){btn.disabled=true;btn.textContent='กำลังบันทึก…';}
   const r=await djApi({action:'approveDay',dayId:id,ok,note});
   if(!r.ok){uiAlert('❌ '+(r.error||'ผิดพลาด'));if(btn)btn.disabled=false;return;}

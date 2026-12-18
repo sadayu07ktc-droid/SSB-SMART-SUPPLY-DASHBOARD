@@ -456,8 +456,8 @@
     <span class="ic" aria-hidden="true">🎭</span><span class="tx"><b>สลับโรล</b><small>เล่นเป็นแอดมินชนิดอื่น</small></span></button>
     <button class="rtab" type="button" onclick="openTestClean()" title="ล้างงานทดสอบ — ลบเฉพาะงานที่เป็นงานทดสอบ (สำรองก่อนลบ · ใส่ PIN)">
     <span class="ic" aria-hidden="true">🗑️</span><span class="tx"><b>ล้างงานทดสอบ</b><small>ไร่ · Bulk · Packing</small></span></button>
-    <button class="rtab" type="button" onclick="location.href='daily-job.html?tab=tpl'" title="งานประจำวัน — ตั้งค่างาน (ปุ่มใหญ่ที่คนขับเห็น) + ตรวจรายวัน">
-    <span class="ic" aria-hidden="true">🔁</span><span class="tx"><b>งานประจำวัน</b><small>ตั้งค่างาน · ตรวจเที่ยว</small></span></button></nav>
+    <button class="rtab" type="button" onclick="location.href='daily-job.html?tab=tpl'" title="งานประจำวัน — ตั้งค่างาน (ปุ่มใหญ่ที่คนขับเห็น) · ตรวจรายวันอยู่หน้าค่าแรง กลุ่มไร่">
+    <span class="ic" aria-hidden="true">🔁</span><span class="tx"><b>งานประจำวัน</b><small>ตั้งค่างาน · ผูกคนขับ</small></span></button></nav>
 </aside>
 <main>
   <div class="pgt"><h1>ดูหน้างานทุกฟอร์ม</h1><span class="rl" id="pgRole"></span><span class="devtag pgdev">DEV ONLY</span></div>
@@ -894,7 +894,7 @@ function openDailyJob(){
     <div class="jvbody"><div class="phone" id="phone"><div class="ph-bar">📱 จอคนขับจริง (ดูอย่างเดียว)<span class="spacer"></span><button class="ib" title="โหลดใหม่" onclick="openDailyJob()">↻</button></div><iframe src="${src}" title="งานประจำวัน"></iframe></div>
     <div class="panel"><div class="f"><b>คนขับเห็นอะไร</b><div style="font-size:13px;color:var(--ink-soft);margin-top:4px;line-height:1.6">ปุ่มงานใหญ่ที่ผูกชื่อคนขับไว้ → กด +1 เที่ยว (ถ่ายใบชั่ง) → สิ้นวันกดปิดวัน ใส่เลขไมล์ + ลิตร (+ รูปเอกสารเซ็นรับ) → ได้ใบสรุป → แอดมินตรวจ</div></div>
       <a class="btn" style="display:inline-block;margin-top:10px;text-decoration:none" href="daily-job.html?tab=tpl">⚙️ ตั้งค่างาน / ผูกคนขับ</a>
-      <a class="btn" style="display:inline-block;margin-top:10px;text-decoration:none" href="daily-job.html">🧾 ตรวจรายวัน</a></div></div>`;
+      <a class="btn" style="display:inline-block;margin-top:10px;text-decoration:none" href="wage.html?dj=1">🧾 ตรวจรายวัน (หน้าค่าแรง)</a></div></div>`;
 }
 function closeDw(){ $('#dw').classList.remove('on'); $('#scrim').classList.remove('on'); document.body.style.overflow=''; }
 $('#scrim').addEventListener('click',()=>{ if(!BUSY) closeDw(); });
