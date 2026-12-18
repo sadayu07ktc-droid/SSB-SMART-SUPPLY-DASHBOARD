@@ -206,10 +206,13 @@
   .prfab .nb{position:absolute;top:-6px;left:40px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;font:800 11.5px/20px system-ui,sans-serif;color:#fff;background:var(--danger);box-shadow:0 0 0 2px var(--card);text-align:center}
   .prfab .nb.fl{background:#2f80ed}.prfab .nb:empty{display:none}
   .prfab.kb{opacity:0;pointer-events:none;transform:translateY(20px)}
-  .prfab.bad{--ucw:var(--danger);--ucw2:#f4a6a0}
+  .prfab.bad{--ucw:var(--danger);--ucw2:#f4a6a0;--uca:var(--danger);--ucbg:#ffd9d5;border:2px solid var(--danger);background:radial-gradient(130% 160% at 0% 0%,var(--ucbg),var(--dangerbg) 75%);animation:prIn .45s cubic-bezier(.2,.9,.3,1.3) .4s backwards,prAlarm 1.8s ease-in-out .9s infinite}
+  /* 18 ธ.ค. คุณน้อง: ตอนเตือนราคาไม่ตรง ปุ่มลอยต้องคาดแดง */
+  @keyframes prAlarm{0%,100%{box-shadow:0 10px 24px rgba(200,53,47,.3),0 0 0 0 rgba(200,53,47,.45)}50%{box-shadow:0 10px 24px rgba(200,53,47,.3),0 0 0 9px rgba(200,53,47,0)}}
+  @media(prefers-color-scheme:dark){.prfab.bad{--ucbg:#5a2420}}
   @keyframes prIn{from{opacity:0;transform:scale(.6) translateY(16px)}to{opacity:1;transform:none}}
   @media(max-width:520px){.prfab span.t{display:none}.prfab{padding:0 6px;width:66px;justify-content:center}}
-  @media(prefers-reduced-motion:reduce){.prfab,.prfab .cb,.prfab .wv,.prfab .wv2{animation:none}}
+  @media(prefers-reduced-motion:reduce){.prfab,.prfab.bad,.prfab .cb,.prfab .wv,.prfab .wv2{animation:none}}
   .sheet.wide{max-width:1180px}
   .prbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
   .prbar input[type=search]{flex:1;min-width:200px;padding:8px 12px;border:1px solid var(--line2);border-radius:10px;font:inherit;font-size:14px;background:var(--card);color:var(--txt)}
@@ -1118,7 +1121,7 @@ function prFab(){ if($('prFab')) return;
   document.addEventListener('focusout',()=>setTimeout(()=>{ if(!document.activeElement||!document.activeElement.matches('input,textarea,select')) b.classList.remove('kb'); },60)); }
 function prFabBadge(){ const b=$('prFab'), nb=$('prNb'); if(!b||!nb) return; let d=0, fl=0;
   POS.forEach(p=>p.items.forEach(it=>{ if(it.pr&&it.pr.st==='diff') d++; if(it.pr&&it.pr.st==='fill') fl++; }));
-  nb.textContent=d||fl||''; nb.className='nb'+(d?'':' fl'); b.classList.toggle('bad',!!d);
+  nb.textContent=d||fl||''; nb.className='nb'+(d?'':' fl'); b.classList.toggle('bad',!!d); const t=b.querySelector('span.t'); if(t) t.textContent=d?'ราคาไม่ตรง':'ตารางราคา';
   b.title='ตารางราคาห้าง · อัปเดตราคา'+(d?' · ราคาใน PO ไม่ตรงฐาน '+d+' รายการ':'')+(fl?' · เติมราคาจากฐาน '+fl+' รายการ':''); }
 
 /* หน้าต่างตารางราคา: เลือกห้าง/ยี่ห้อ · ค้น · แก้ทีละแถว (เก็บประวัติ) · "อัปเดตราคา" ทั้งห้างพร้อมวันที่มีผล · 🕘 ประวัติราคา */
