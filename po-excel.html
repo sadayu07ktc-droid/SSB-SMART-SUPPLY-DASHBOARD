@@ -482,7 +482,14 @@ function xmlPos(txt){
 /* สาขาผู้ซื้อ (ใบกำกับภาษี) → รหัส 5 หลัก: "สำนักงานใหญ่"/ไม่แจ้ง = 00000 · "สาขาที่ 12" / "00012" = 00012 */
 function billCode(b){ const t=String(b||'').trim(); if(!t||/สำนักงานใหญ่|สนญ|head\s*office|^h\.?o\.?$/i.test(t)) return '00000';
   const d=(t.match(/\d+/g)||[]).pop(); return d&&d.length<=5?d.padStart(5,'0'):'00000'; }
-function setBill(p){ if(!p.bcman) p.bill_code=billCode(p.bill_branch); }
+/* 18 ธ.ค. คุณน้อง: แม็คโครโปร · ลูกค้าไม่เอาใบกำกับภาษี = Bill To Code 00000 · เอาใบกำกับ = DM001 เสมอ · Ship To Code = DM001 เสมอ
+   ใบ PO ไม่บอกว่าเอาใบกำกับไหม → ปุ่ม 🧾 ในการ์ดใบ (p.ptax) ค่าเริ่ม = ไม่เอา */
+const PRO_CODE='DM001';
+const proOf=p=>!!(p.vpro||isPro(p)||(/-001$/.test(p.vsap||'')&&/makro|แม็คโคร|แอ็กซ์ตร้า/i.test([p.vname,p.buyer].join(' '))));
+function setBill(p){
+  if(proOf(p)){ if(p.ship0==null) p.ship0=p.ship_code||''; p.ship_code=PRO_CODE; if(!p.bcman) p.bill_code=p.ptax?PRO_CODE:'00000'; return; }
+  if(p.ship0!=null){ p.ship_code=p.ship0; delete p.ship0; }
+  if(!p.bcman) p.bill_code=billCode(p.bill_branch); }
 function normPo(p){ const m=String(p.po_no||'').trim().match(/^(\d{3})\.(\d{5,})$/); if(m){ p.po_no=m[2]; if(!p.ship_code) p.ship_code=m[1]; } }
 const pkey=s=>String(s||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase();
 /* 15 ธ.ค. คุณน้อง: "ให้ตรวจเลข PO ด้วย มันซ้ำกัน ต้องฟ้อง"
@@ -732,6 +739,7 @@ function applyVendor(p){ if(!p.vman){ const v=vendorOf(p), sfx=v&&isPro(p)&&!/-\
   if(p.taxdb&&p.tax_id===p.taxdb&&(!v||v.tax_id!==p.taxdb)){ p.tax_id=''; delete p.taxdb; }
   if(v&&v.tax_id&&!String(p.tax_id||'').trim()){ p.tax_id=v.tax_id; p.taxdb=v.tax_id; }
   if(v&&!String(p.bill_to||'').trim()) p.bill_to=v.name;
+  if(p.bill_code!=null||p.ship0!=null||proOf(p)) setBill(p);
   codeAsBc(p); }
 /* 15 ธ.ค. คุณน้อง (ถามเจ้าหน้าที่ SAP): "เคสไทยฟู้ด … ใช้รหัสสินค้าของเขามาเป็นตัวเชื่อม ดังนั้นตรงเลขบาร์โค้ดของไทยฟู้ดก็เป็นรหัสสินค้าของเค้า"
    → ห้างที่ติ๊ก "ใช้รหัสห้างแทนบาร์โค้ด" ในฐาน Vendor (pk_po_vendors.code_as_barcode) = ใส่รหัสห้าง (2100002245) ลงช่องบาร์โค้ด · ไม่ตรวจเลข GTIN
@@ -892,6 +900,7 @@ function drawPos(){
       +'<div class="poh"><div class="grow"><h2>'+esc(p.buyer_short||p.buyer||'ไม่ทราบผู้ซื้อ')+(p.po_no?' · '+esc(p.po_no):'')+'</h2>'
       +'<div class="meta">📄 '+esc(p.file)+' · '+p.items.length+' รายการ · มูลค่า '+fmt(ck.sum)+' บาท'+(p.vendor_code?' · รหัสที่ห้างตั้งให้ SSB ใน PO: '+esc(p.vendor_code):'')+'</div></div>'
       +(p.vid?'<span class="chip gr" title="จับจากฐานลูกค้า'+(p.vpro?' · แม็คโครโปร (สั่งออนไลน์) = รหัสแม็คโคร + -001':'')+'">ลูกค้า: '+esc(p.vname)+' · '+esc(p.vsap)+(p.vpro?' · แม็คโครโปร':'')+'</span>':p.vman&&p.vsap?'<span class="chip wn">รหัสลูกค้าใส่เอง</span>':'<button class="btn ghost sm" type="button" data-addv>➕ เพิ่มลงฐานลูกค้า</button>')
+      +(proOf(p)?'<button type="button" class="chip '+(p.ptax?'gr':'wn')+'" data-ptax style="cursor:pointer;border:1px solid currentColor" title="แม็คโครโปร: ไม่เอาใบกำกับภาษี = Bill To Code 00000 · เอาใบกำกับ = DM001 · Ship To Code = DM001 เสมอ · กดเพื่อสลับ">🧾 '+(p.ptax?'เอาใบกำกับภาษี → Bill To DM001':'ไม่เอาใบกำกับ → Bill To 00000')+'</button>':'')
       +(p.src==='xls'?'<span class="chip gr">จากไฟล์ Excel ของห้าง</span>':'')+(p.src==='xml'?'<span class="chip gr" title="เลข PO บาร์โค้ด จำนวน จาก XML ของห้าง'+(p.pdf?' · ราคา/ที่อยู่จาก '+esc(p.pdf):'')+'">XML'+(p.pdf?' + PDF':'')+'</span>':'')+(p.vbc?'<span class="chip gr" title="ตั้งในฐานลูกค้า · SAP ผูกรหัสสินค้าของห้างไว้ที่ช่องบาร์โค้ด">บาร์โค้ด = รหัสห้าง</span>':'')+((n=>n?'<span class="chip gr" title="จับจากรหัสห้างในไฟล์ Excel คู่ · ช่องสีเขียว">🔗 บาร์โค้ดจาก Excel '+n+' รายการ</span>':'')(p.items.filter(it=>it.bcsrc==='xls'&&it.barcode===it.bcx).length))+(dup.length?'<span class="chip bd">⚠ PO ซ้ำ '+(dup.length+1)+' ใบ</span>':'')+prChip(p)+(hs?'<span class="chip bd" title="'+esc(histTxt(hs))+'">🔁 เคยออก Excel แล้ว'+(hs.n>1?' '+hs.n+' ครั้ง':'')+'</span>':'')
       +'<button class="btn sm" type="button" data-dl>⬇ Excel ใบนี้</button><button class="btn danger sm" type="button" data-rm title="เอาใบนี้ออกจากจอ">ลบ</button></div>'
       +'<div class="flds">'+HF.map(([k,l,t])=>'<div class="f"><label>'+l+'</label><input data-h="'+k+'"'+(t==='date'?' type="date"':'')+' value="'+esc(p[k])+'"></div>').join('')+'</div>'
@@ -908,8 +917,12 @@ function drawPos(){
     const p=POS.find(x=>x.uid==card.dataset.p);
     card.querySelector('[data-dl]').onclick=e=>dl([p],e.currentTarget);
     card.querySelector('[data-rm]').onclick=()=>{ POS=POS.filter(x=>x!==p); drawPos(); };
+    const pt=card.querySelector('[data-ptax]'); if(pt) pt.onclick=()=>{ p.ptax=!p.ptax; p.bcman=false; setBill(p); drawPos(); toast('แม็คโครโปร '+(p.po_no||'')+': '+(p.ptax?'เอาใบกำกับภาษี · Bill To Code DM001':'ไม่เอาใบกำกับ · Bill To Code 00000')); };
     card.querySelectorAll('[data-h]').forEach(inp=>inp.onchange=()=>{ const k=inp.dataset.h; p[k]=inp.value.trim();
-      if(k==='bill_code'){ const d=p.bill_code.replace(/\D/g,''); p.bcman=!!d; p.bill_code=d?d.slice(-5).padStart(5,'0'):billCode(p.bill_branch); inp.value=p.bill_code; }
+      if(k==='bill_code'){ const up=p.bill_code.toUpperCase().replace(/\s/g,''), d=up.replace(/\D/g,'');
+        if(/^[A-Z]{1,4}\d+$/.test(up)){ p.bcman=true; p.bill_code=up; }
+        else { p.bcman=!!d; if(d) p.bill_code=d.slice(-5).padStart(5,'0'); else { p.bill_code=''; setBill(p); } }
+        inp.value=p.bill_code; }
       if(k==='vsap'){ p.vman=!!p.vsap; p.vid=0; p.vname=''; if(!p.vman) applyVendor(p); redraw(); }
       else if(/^(buyer|bill_to|tax_id)$/.test(k)&&!p.vman){ applyVendor(p); redraw(); } });
     const av=card.querySelector('[data-addv]'); if(av) av.onclick=()=>vendorDlg({name:(p.buyer||p.bill_to||'').replace(/^(บริษัท|บจก\.?)\s*|\s*จำกัด.*$/g,'').replace(/\(\s+/g,'(').replace(/\s+\)/g,')').trim(),tax_id:String(p.tax_id||'').replace(/\D/g,''),match:p.buyer_short&&p.buyer_short!==p.buyer?p.buyer_short:''});
