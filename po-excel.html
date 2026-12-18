@@ -179,6 +179,10 @@
   td.bcx input{border-color:var(--danger);background:var(--dangerbg);color:var(--danger);font-weight:600}
   tfoot td{font-weight:600;background:var(--card2)}
   .warn{font-size:12.5px;background:var(--warnbg);color:var(--warn);border-radius:8px;padding:6px 10px;margin-top:8px}
+  .warn.bad{background:var(--dangerbg);color:var(--danger);font-weight:600;font-size:13px;border:1.5px solid var(--danger);box-shadow:inset 5px 0 var(--danger);padding:8px 12px 8px 16px}
+  .prt tr.pd td{background:var(--dangerbg)!important}
+  .prt tr.pd td:first-child{box-shadow:inset 5px 0 var(--danger)!important}
+  .prt .pdn{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:6px;font-size:11.5px;font-weight:700;color:#fff;background:var(--danger);white-space:nowrap}
   .empty{text-align:center;color:var(--txt2);padding:26px 10px;font-size:14px}
   .foot{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;z-index:20;box-shadow:0 -4px 14px rgba(0,0,0,.06)}
   .foot[hidden]{display:none}
@@ -893,7 +897,8 @@ function drawPos(){
         +'<td class="pm" title="'+esc(it.pm?'จับจาก'+it.pm:'')+'">'+(it.pn?esc(it.pn)+(it.pm&&it.pm!=='บาร์โค้ด'?' <span class="chip wn">'+esc(it.pm)+'</span>':''):'<span class="chip bd">ไม่ตรงฐาน</span>')+prNote(it)+'</td></tr>').join('')
       +'</tbody><tfoot><tr><td colspan="5" style="text-align:right">รวม</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.qty||0),0))+'</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.free||0),0))+'</td><td colspan="2"></td><td style="text-align:right">'+fmt(ck.sum)+'</td><td>'
       +(p.vat!=null?'VAT '+fmt(p.vat)+' · ':'')+(p.total!=null?'สุทธิ '+fmt(p.total):'')+'</td></tr></tfoot></table></div>'
-      +(ck.w.length?'<div class="warn">⚠️ '+ck.w.map(esc).join('<br>⚠️ ')+'</div>':'')
+      +(()=>{ const rd=ck.w.filter(x=>x[0]==='\u0001').map(x=>x.slice(1)), ot=ck.w.filter(x=>x[0]!=='\u0001');   /* 18 ธ.ค. คุณน้อง: ราคาไม่ตรง = คาดแดง */
+        return (rd.length?'<div class="warn bad">⛔ '+rd.map(esc).join('<br>⛔ ')+'</div>':'')+(ot.length?'<div class="warn">⚠️ '+ot.map(esc).join('<br>⚠️ ')+'</div>':''); })()
       +'</div>';
   }).join('');
   box.querySelectorAll('.po').forEach(card=>{
@@ -1094,7 +1099,7 @@ function prWarn(p){ const w=[]; if(!PR_AT) return w; const ch=p.prChain;
   if(!ch){ if(p.vsap) w.push('ลูกค้านี้ยังไม่ผูก "ห้างในตารางราคา" (⚙️ ฐานลูกค้า → แก้) · ยังเติม/เทียบราคาให้ไม่ได้'); return w; }
   const c=prStat(p), its=p.items.filter(it=>it.pr&&it.pr.v), eff=[...new Set(its.map(it=>thD(it.pr.v.eff)))].join(', ');
   if(c.fill) w.push('💲 เติมราคาจากตารางราคา '+ch+' '+c.fill+' รายการ (ราคาไม่รวม VAT มีผล '+eff+' · ช่องสีฟ้า) · ห้างไม่ได้ใส่ราคามาใน PO');
-  if(c.diff) w.push('ราคาใน PO ไม่ตรงตารางราคา '+ch+' '+c.diff+' รายการ (ช่องสีแดง): '+p.items.filter(it=>it.pr&&it.pr.st==='diff').slice(0,3).map(it=>(it.name||it.barcode||'').slice(0,38)+' · PO '+fmt(it.price,4)+' / ฐาน '+fmt(it.pr.exp,4)).join(' · ')+(c.diff>3?' …':''));
+  if(c.diff) w.push('\u0001ราคาใน PO ไม่ตรงตารางราคา '+ch+' '+c.diff+' รายการ (ช่องสีแดง): '+p.items.filter(it=>it.pr&&it.pr.st==='diff').slice(0,3).map(it=>(it.name||it.barcode||'').slice(0,38)+' · PO '+fmt(it.price,4)+' / ฐาน '+fmt(it.pr.exp,4)).join(' · ')+(c.diff>3?' …':''));
   if(c.none) w.push(c.none+' รายการไม่มีในตารางราคา '+ch+' · กดปุ่ม 💲 ตารางราคา (ขวาล่าง) เพิ่มราคา หรือใส่บาร์โค้ดให้แถวราคา');
   if(its.some(it=>it.pr.v.old)) w.push('PO ลงวันที่ '+thD(p.po_date)+' ก่อนราคาปัจจุบันมีผล → ใช้ราคาเดิม ณ วันที่ PO');
   if(its.some(it=>it.pr.v.early)) w.push('PO ลงวันที่ '+thD(p.po_date)+' ก่อนราคาในฐานมีผล และไม่มีราคาเก่าในประวัติ · ใช้ราคาปัจจุบันไปก่อน');
@@ -1124,6 +1129,7 @@ function priceDlg(){
   m.querySelector('.sheet').classList.add('wide');
   const q=id=>m.querySelector('#'+id), bd=q('prbd'), ft=q('prft');
   const used=()=>{ const s=new Set(); POS.forEach(p=>p.items.forEach(it=>{ if(it.pr&&it.pr.r) s.add(it.pr.r.id); })); return s; };
+  const diffs=()=>{ const m=new Map(); POS.forEach(p=>p.items.forEach(it=>{ if(it.pr&&it.pr.r&&it.pr.st==='diff'){ const a=m.get(it.pr.r.id)||[]; a.push(+it.price); m.set(it.pr.r.id,a); } })); return m; };
   const hOf=id=>PHIST.filter(h=>h.price_id===id).sort((a,b)=>a.eff_date<b.eff_date?1:a.eff_date>b.eff_date?-1:(a.changed_at<b.changed_at?1:-1));
   const unitOf=r=>r.case_n>1?'ลัง ('+r.case_n+')':'ชิ้น';
   const rowsNow=()=>{ const t=PR_SEL.q.trim().toLowerCase();
@@ -1138,7 +1144,7 @@ function priceDlg(){
       +'<div class="prchips" id="prCh"><small>ห้าง</small><button type="button" data-c=""'+(PR_SEL.chain?'':' class="on"')+'>ทุกห้าง<b>'+PRICES.length+'</b></button>'+[...cnt].sort((a,b)=>a[0].localeCompare(b[0],'th')).map(([c,n])=>'<button type="button" data-c="'+esc(c)+'" class="hc'+(c===PR_SEL.chain?' on':'')+'" style="--h:'+chH(c)+'"><i></i>'+esc(c)+'<b>'+n+'</b></button>').join('')+'</div>'
       +'<div class="prchips" id="prBr"><small>ยี่ห้อ</small><button type="button" data-b=""'+(PR_SEL.brand?'':' class="on"')+'>ทุกยี่ห้อ</button>'+[...br].sort((a,b)=>b[1]-a[1]).map(([b,n])=>'<button type="button" data-b="'+esc(b)+'" class="hc'+(b===PR_SEL.brand?' on':'')+'" style="--h:'+brH(b)+'"><i></i>'+esc(b)+'<b>'+n+'</b></button>').join('')+'</div>'
       +'<div id="prTb"></div>';
-    ft.innerHTML='<span style="flex:1;font-size:12px;color:var(--txt2);align-self:center">'+(last?'อัปเดตล่าสุด '+thDT(last)+' · ':'')+'แถวพื้นฟ้า = ใช้กับ PO บนจอ</span><button class="btn ghost" type="button" data-x>ปิด</button>';
+    ft.innerHTML='<span style="flex:1;font-size:12px;color:var(--txt2);align-self:center">'+(last?'อัปเดตล่าสุด '+thDT(last)+' · ':'')+'แถวพื้นฟ้า = ใช้กับ PO บนจอ · <b style="color:var(--danger)">แถวแดง = ราคาใน PO ไม่ตรง</b></span><button class="btn ghost" type="button" data-x>ปิด</button>';
     ft.querySelector('[data-x]').onclick=m.close;
     table();
     let t=0; q('prQ').oninput=e=>{ clearTimeout(t); t=setTimeout(()=>{ PR_SEL.q=e.target.value; table(); },180); };
@@ -1148,14 +1154,15 @@ function priceDlg(){
     q('prBulk').onclick=()=>{ mode='up'; draw(); };
   }
   function table(){
-    const rows=rowsNow(), u=used(), wk=Date.now()-7*864e5;
+    const rows=rowsNow(), u=used(), dm=diffs(), wk=Date.now()-7*864e5;
     if(!rows.length){ q('prTb').innerHTML='<div style="color:var(--txt2);text-align:center;padding:18px">'+(PRICES.length?'ไม่มีราคาที่ตรงเงื่อนไข':'กำลังโหลดตารางราคา…')+'</div>'; return; }
     let h='<table class="vt prt"><thead><tr><th>สินค้า (ตามใบอนุมัติ)</th><th>ยี่ห้อ</th><th>หน่วยราคา</th><th class="n">ไม่รวม VAT</th><th class="n">รวม VAT</th><th>ราคามีผล</th><th>อัปเดตล่าสุด</th><th></th></tr></thead><tbody>', g='';
     rows.forEach(r=>{
       if(!PR_SEL.chain&&r.chain!==g){ g=r.chain; h+='<tr class="grp" style="--h:'+chH(g)+'"><td colspan="8"><i></i>'+esc(g)+'<small>'+rows.filter(x=>x.chain===g).length+' รายการ</small></td></tr>'; }
       const hs=hOf(r.id), et=new Date(r.eff_date+'T00:00:00+07:00').getTime(), nw=et>=wk, old=et<Date.now()-90*864e5;
       const pv=hs.find(x=>x.act!=='del'&&(x.eff_date<r.eff_date||(x.eff_date===r.eff_date&&+x.price_ex!==+r.price_ex))&&+x.price_ex!==+r.price_ex), dv=pv?+r.price_ex-+pv.price_ex:0;
-      h+='<tr class="r'+(u.has(r.id)?' hi':'')+'" style="--h:'+chH(r.chain)+'" data-pr="'+r.id+'" tabindex="0" title="จิ้มเพื่อดูราคาตัวใหญ่"><td>'+esc(r.item)+'<span class="sm2">'+(r.item_code?'SAP '+esc(r.item_code):'<span style="color:var(--warn)">ยังไม่ผูกรหัสสินค้า</span>')+(r.barcodes?' · บาร์โค้ด '+esc(r.barcodes.replace(/,/g,', ')):'')+'</span>'+(r.note?'<span class="sm2">📝 '+esc(r.note)+'</span>':'')+'</td>'
+      const pd=dm.get(r.id);
+      h+='<tr class="r'+(pd?' pd':u.has(r.id)?' hi':'')+'" style="--h:'+chH(r.chain)+'" data-pr="'+r.id+'" tabindex="0" title="จิ้มเพื่อดูราคาตัวใหญ่"><td>'+esc(r.item)+'<span class="sm2">'+(r.item_code?'SAP '+esc(r.item_code):'<span style="color:var(--warn)">ยังไม่ผูกรหัสสินค้า</span>')+(r.barcodes?' · บาร์โค้ด '+esc(r.barcodes.replace(/,/g,', ')):'')+'</span>'+(r.note?'<span class="sm2">📝 '+esc(r.note)+'</span>':'')+(pd?'<span class="pdn" title="ราคาใน PO บนจอไม่ตรงราคานี้">⛔ PO '+[...new Set(pd)].map(x=>fmt(x,4)).join(', ')+' ไม่ตรงฐาน</span>':'')+'</td>'
         +'<td>'+(r.brand?'<span class="tg" style="--h:'+brH(r.brand)+'">'+esc(r.brand)+'</span>':'')+'</td><td><span class="un'+(r.case_n>1?' cs':'')+'">'+unitOf(r)+'</span></td>'
         +'<td class="n"><b class="px">'+fmt(r.price_ex,4)+'</b>'+(dv?'<span class="chg '+(dv>0?'up':'dn')+'" title="เทียบราคาก่อนหน้า '+fmt(pv.price_ex,4)+' (มีผล '+thD(pv.eff_date)+')">'+(dv>0?'▲ ':'▼ ')+fmt(Math.abs(dv),4)+'</span>':'')+'</td><td class="n vin">'+fmt(r.price_in,4)+'</td>'
         +'<td style="white-space:nowrap"><span class="ef'+(old?' old':'')+'" title="'+(old?'ราคานี้มีผลนานกว่า 90 วันแล้ว':'ราคามีผลวันที่')+'">'+thD(r.eff_date)+'</span>'+(nw?'<span class="new">ใหม่</span>':'')+'</td>'
@@ -1178,7 +1185,7 @@ function priceDlg(){
     const kv=(l,v)=>v?'<div><small>'+l+'</small><b>'+v+'</b></div>':'';
     const b=modal('<div class="hd"><b style="flex:1">💲 ราคาสินค้า</b><button class="x" type="button" data-x aria-label="ปิด">×</button></div>'
       +'<div class="bd pbg">'
-      +'<div class="tp"><span class="ch" style="--h:'+chH(r.chain)+'"><i></i>'+esc(r.chain)+'</span>'+(r.brand?'<span class="prt"><span class="tg" style="--h:'+brH(r.brand)+'">'+esc(r.brand)+'</span></span>':'')+(used().has(r.id)?'<span class="ef" style="background:#e6f1fb;color:#185fa5">ใช้กับ PO บนจอ</span>':'')+'</div>'
+      +'<div class="tp"><span class="ch" style="--h:'+chH(r.chain)+'"><i></i>'+esc(r.chain)+'</span>'+(r.brand?'<span class="prt"><span class="tg" style="--h:'+brH(r.brand)+'">'+esc(r.brand)+'</span></span>':'')+(diffs().has(r.id)?'<span class="ef" style="background:var(--danger);color:#fff">⛔ PO '+[...new Set(diffs().get(r.id))].map(x=>fmt(x,4)).join(', ')+' ไม่ตรงฐาน</span>':used().has(r.id)?'<span class="ef" style="background:#e6f1fb;color:#185fa5">ใช้กับ PO บนจอ</span>':'')+'</div>'
       +'<div class="ttl">'+esc(r.item)+'</div>'
       +'<div class="cd">'+(r.item_code?'SAP '+esc(r.item_code):'<span style="color:var(--warn)">ยังไม่ผูกรหัสสินค้า</span>')+(r.barcodes?' · บาร์โค้ด '+esc(r.barcodes.replace(/,/g,', ')):'')+'</div>'
       +'<div class="prc"><div class="pb"><div class="l">ราคาไม่รวม VAT</div><div class="v">'+fmt(r.price_ex,4)+'</div><div class="u">บาท / '+un+'</div>'
