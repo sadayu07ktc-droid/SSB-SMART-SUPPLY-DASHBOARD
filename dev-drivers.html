@@ -794,7 +794,7 @@ function drawRLogs(r){
       <div class="r1"><span class="pill ${c?'run':'done'}">${c?'✂️ ตัดลาน · ปิดยอด':'🌴 บันทึกลาน'}</span><span class="oid">📅 ${thD(x.record_date)}</span>
         ${x.round_no?`<span style="font-size:11.5px;color:var(--ink-faint)">รอบ ${esc(x.round_no)}</span>`:''}
         <span style="margin-left:auto;font-size:11.5px;color:var(--ink-faint)">${esc(x.recorded_by||'')}</span></div>
-      <div class="r2">ซื้อ ${nf(x.buy_total)} · ส่ง ${nf(snd)} กก.${(+x.trips_factory||0)+(+x.trips_borai||0)?` (${(+x.trips_factory||0)+(+x.trips_borai||0)} เที่ยว)`:''} · คงเหลือจริง ${nf(x.remaining_actual)}${x.weight_loss_day!=null&&!c?` · หาย ${nf(x.weight_loss_day)} (${nf(x.loss_percent_day)}%)`:''}</div>
+      <div class="r2">ซื้อ ${nf(x.buy_total)} · ส่ง ${nf(snd)} กก.${(+x.trips_factory||0)+(+x.trips_borai||0)?` (${(+x.trips_factory||0)+(+x.trips_borai||0)} เที่ยว)`:''} · คงค้าง ${nf(x.remaining_calc)}${x.remaining_actual!=null&&x.remaining_actual!==''?` · ชั่งจริง ${nf(x.remaining_actual)}`:''}${x.weight_loss_day!=null&&!c?` · หาย ${nf(x.weight_loss_day)} (${nf(x.loss_percent_day)}%)`:''}</div>
       ${c?`<div class="r3"><span>🔁 รอบ ${thD(x.round_start_date)} – ${thD(x.round_end_date)}</span><span>ซื้อรวม ${nf(x.round_buy_total)} · ส่งรวม ${nf(x.round_send_total)}</span><span>หาย ${nf(x.round_loss)} กก. (${nf(x.round_loss_percent)}%)</span></div>`:''}
       ${x.bin_count||x.order_id?`<div class="r3"><span>🛻 ${x.bin_count?esc(x.bin_count)+' กระบะ':'—'}${x.pickup_date?' · รับ '+thD(x.pickup_date):''}${x.pickup_time?' '+esc(x.pickup_time):''}</span>${x.order_id?`<span class="mono">${esc(x.order_id)}</span>`:''}</div>`:''}
       ${x.note?`<div class="r3"><span>📝 ${esc(x.note)}</span></div>`:''}</div>`; };
