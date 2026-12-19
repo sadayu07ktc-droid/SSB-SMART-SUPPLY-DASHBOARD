@@ -670,15 +670,24 @@ async function gpsCheck(btn){
 
 /* ═════════ 24 พ.ย. แท็บ "ฟอร์มของใคร" — คุณน้อง "กดเข้าไปจะเจอทุกหน้าต่างของฟอร์ม · เพิ่มฟอร์มคนสวน ทีมตัด" ═════════
    คนขับ = เดิม (Driver_form?asDriver=) · คนสวน/ทีมตัด = ฟอร์มสั่งงาน (Order_form?asUser=) + ติดตามสถานะ (Order_Status?asUser=) ดูอย่างเดียว */
-const ROLES=[['Driver','🚚 คนขับ','ฟอร์มคนขับ'],['Owner','🌴 คนสวน','สั่งงาน · ติดตาม'],['Team','✂️ ทีมตัด','สั่งงาน · ติดตาม']];
+const ROLES=[['Driver','🚚 คนขับ','ฟอร์มคนขับ'],['Owner','🌴 คนสวน','สั่งงาน · ติดตาม'],['Team','✂️ ทีมตัด','สั่งงาน · ติดตาม'],['Ramp','🏭 ลานเท','บันทึกลาน · ตัดลาน']];
 const WINS=[['form','📝 ฟอร์มสั่งงาน','หน้าที่เขากดสั่งรถ','/Order_form/'],['status','📍 ติดตามสถานะ','หน้าดูงานของเขา','/Order_Status/']];
+/* 🏭 19 ธ.ค. คุณน้อง "เพิ่มเมนูของลานเท ที่บันทึกลาน ตัดลาน" — หน้าบันทึกลานปาล์มรายวัน (Order_form/palm) ?asUser= ดูอย่างเดียว · ตัดลาน = แผงล้างลาน/ปิดยอดรอบ (&clear=1) */
+const WINS_RAMP=[['palm','🌴 บันทึกลาน','ซื้อ–ส่งรายวัน + เรียกรถ','/Order_form/palm/',''],['close','✂️ ตัดลาน','ล้างลาน · ปิดยอดรอบ','/Order_form/palm/','&clear=1'],
+  ['form','📝 แจ้งรับงานขนส่ง','ริชเมนูปุ่มซ้าย','/Order_form/'],['status','📍 ติดตามสถานะ','ริชเมนูปุ่มกลาง','/Order_Status/']];
+const winsOf=r=>r==='Ramp'?WINS_RAMP:WINS;
+/* หน้าตาต่อโรล (คนสวน/ทีมตัด/ลานเท) */
+const PRM={Owner:{ic:'🌴',u:'สวน',th:'คนสวน',st:'--gc:var(--g-farm);--gbg:var(--g-farm-bg)'},Team:{ic:'✂️',u:'ทีม',th:'ทีมตัด',st:'--gc:var(--g-pk);--gbg:var(--g-pk-bg)'},
+  Ramp:{ic:'🏭',u:'ลาน',th:'ลานเท',st:'--gc:var(--g-bulk);--gbg:var(--g-bulk-bg)'}};
 const HINT={
   Driver:`<b>จิ้มชื่อคนขับ → เห็นงานที่รับ → จิ้มงาน</b> = เห็นจอฟอร์มคนขับจริง (ดูอย่างเดียว) + แผงแก้ไขด้านข้าง<br>
     แก้แล้วต้องใส่ <b>เหตุผล + PIN</b> · เก็บประวัติก่อน/หลังทุกครั้ง · งานที่จบแล้วคิดค่าแรงใหม่ให้เอง · <b>จ่ายค่าแรงแล้ว/ล็อก = แก้ไม่ได้</b> · ไม่ส่ง LINE`,
   Owner:`<b>จิ้มชื่อสวน → เลือกหน้าต่าง</b> 📝 ฟอร์มสั่งงาน / 📍 ติดตามสถานะ = เห็นจอที่เจ้าของสวนเห็นจริง <b>(ดูอย่างเดียว กดส่ง/ยกเลิกไม่ได้)</b><br>
     งานของสวนที่มีคนขับแล้ว จิ้มงาน = เปิดจอคนขับ + แผงแก้ไขแบบเดิม`,
   Team:`<b>จิ้มชื่อทีม → เลือกหน้าต่าง</b> 📝 ฟอร์มสั่งงาน / 📍 ติดตามสถานะ = เห็นจอที่ทีมตัดเห็นจริง <b>(ดูอย่างเดียว กดส่ง/ยกเลิกไม่ได้)</b><br>
-    งานที่ทีมนี้ตัด (team_code) ที่มีคนขับแล้ว จิ้มงาน = เปิดจอคนขับ + แผงแก้ไขแบบเดิม`};
+    งานที่ทีมนี้ตัด (team_code) ที่มีคนขับแล้ว จิ้มงาน = เปิดจอคนขับ + แผงแก้ไขแบบเดิม`,
+  Ramp:`<b>จิ้มชื่อลาน → เลือกหน้าต่าง</b> 🌴 บันทึกลาน / ✂️ ตัดลาน (ล้างลาน ปิดยอด) / 📝 แจ้งรับงาน / 📍 ติดตามสถานะ = เห็นจอที่ลานเทเห็นจริง <b>(ดูอย่างเดียว กดบันทึก/ปิดยอดไม่ได้)</b><br>
+    ในลิ้นชักมีประวัติบันทึกลาน/ตัดลาน 60 วัน + งานรับปาล์มของลาน · จิ้มงานที่มีคนขับ = จอคนขับ + แผงแก้ไขแบบเดิม`};
 let ROLE=(()=>{ const q=new URLSearchParams(location.search).get('role'); if(ROLES.some(r=>r[0]===q)) return q;
   try{ const v=localStorage.getItem('ssb_dev_role'); if(ROLES.some(r=>r[0]===v)) return v; }catch(e){} return 'Driver'; })();
 const PEOPLE={}, PEOPLE_P={}; let CUR_P=null, PJOBS=[], DRV_OK=false;
@@ -727,17 +736,17 @@ function renderPeople(){
   const all=PEOPLE[ROLE]||[], q=$('#q').value.trim().toLowerCase(), oa=$('#onlyAct').checked;
   const rows=all.filter(p=>(!oa||p.active>0) && (!q||[p.name,p.code,p.sub].join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>(b.active||0)-(a.active||0) || b.n30-a.n30 || String(a.name).localeCompare(String(b.name),'th'));
-  const isT=ROLE==='Team', st=isT?'--gc:var(--g-pk);--gbg:var(--g-pk-bg)':'--gc:var(--g-farm);--gbg:var(--g-farm-bg)', u=isT?'ทีม':'สวน';
+  const m=PRM[ROLE]||PRM.Owner, st=m.st, u=m.u;
   $('#cnt').textContent=`${rows.length} ${u} · มีงานค้าง ${all.filter(p=>p.active).length}`;
-  drawOvPeople(all,isT);
+  drawOvPeople(all,m);
   const act=rows.filter(p=>p.active>0), idle=rows.filter(p=>!(p.active>0));
   const aCard=(p,i)=>`<button class="card${i===0&&act.length>1&&p.active>act[1].active?' hot':''}" style="${st}" onclick="openPerson('${esc(p.code)}')"><span class="edge"></span>
-      <span class="av">${isT?'✂️':'🌴'}</span>
+      <span class="av">${m.ic}</span>
       <span class="who"><div class="nm">${esc(p.name||'—')}</div>
         <div class="sb"><span class="mono">${esc(p.code)}</span>${p.sub?' · '+esc(p.sub):''}${p.team?' · ทีม '+esc(p.team):''} · 30 วัน ${p.n30} งาน</div></span>
       <span class="cn"><b>${p.active}</b><small>งานค้าง</small></span></button>`;
   const iCard=p=>`<button class="card idle" style="${st}" onclick="openPerson('${esc(p.code)}')" title="${esc((p.name||'')+(p.sub?' · '+p.sub:''))}"><span class="edge"></span>
-      <span class="av">${isT?'✂️':'🌴'}</span>
+      <span class="av">${m.ic}</span>
       <span class="who"><div class="nm">${esc(p.name||'—')}</div><div class="sb"><span class="mono">${esc(p.code)}</span> · 30 วัน ${p.n30}</div></span></button>`;
   $('#list').innerHTML=rows.length
     ? (act.length?`<div class="lh">มีงานค้าง · ${act.length} ${u}</div>`+act.map(aCard).join(''):'')
@@ -746,13 +755,15 @@ function renderPeople(){
 }
 async function openPerson(code){
   CUR_P=(PEOPLE[ROLE]||[]).find(p=>p.code===code); if(!CUR_P) return; CUR_P.role=ROLE; CUR_DRV=null;
-  const isT=ROLE==='Team';
-  $('#dw').innerHTML=`<div class="dwhead"><div class="top"><h2>${isT?'✂️':'🌴'} ${esc(CUR_P.name)}</h2><button class="xbtn" onclick="closeDw()" aria-label="ปิด">✕</button></div>
-    <div class="sub">${isT?'ทีมตัด':'คนสวน'} · ${esc(CUR_P.code)}${CUR_P.sub?' · '+esc(CUR_P.sub):''}</div></div>
-    <div class="jh" style="margin:14px 18px 0">หน้าต่างของ${isT?'ทีมตัด':'คนสวน'} (ดูอย่างเดียว)</div>
-    <div class="wins" style="padding-top:8px">${WINS.map(([k,t,d])=>`<button class="win" onclick="openForm('${k}')"><b>${t}</b><span>${d}</span></button>`).join('')}</div>
+  const m=PRM[ROLE]||PRM.Owner, isR=ROLE==='Ramp';
+  $('#dw').innerHTML=`<div class="dwhead"><div class="top"><h2>${m.ic} ${esc(CUR_P.name)}</h2><button class="xbtn" onclick="closeDw()" aria-label="ปิด">✕</button></div>
+    <div class="sub">${m.th} · ${esc(CUR_P.code)}${CUR_P.sub?' · '+esc(CUR_P.sub):''}</div></div>
+    <div class="jh" style="margin:14px 18px 0">หน้าต่างของ${m.th} (ดูอย่างเดียว)</div>
+    <div class="wins" style="padding-top:8px">${winsOf(ROLE).map(([k,t,d])=>`<button class="win" onclick="openForm('${k}')"><b>${t}</b><span>${d}</span></button>`).join('')}</div>
+    ${isR?`<div class="jobs" id="rlogs">${ldr('กำลังโหลดบันทึกลาน…')}</div>`:''}
     <div class="jobs" id="jobs">${ldr('กำลังโหลดงาน…')}</div>`;
   $('#dw').classList.add('on'); $('#scrim').classList.add('on'); document.body.style.overflow='hidden';
+  if(isR) apiGet({action:'rlogs',code}).then(r=>{ if(CUR_P&&CUR_P.code===code) drawRLogs(r); }).catch(()=>{ const el=$('#rlogs'); if(el) el.innerHTML='<div class="empty">โหลดบันทึกลานไม่สำเร็จ</div>'; });
   const r=await apiGet({action:'porders',role:ROLE,code});
   if(!CUR_P||CUR_P.code!==code) return;
   if(!r.ok){ $('#jobs').innerHTML=`<div class="empty">${esc(r.error||'โหลดไม่สำเร็จ')}</div>`; return; }
@@ -771,22 +782,43 @@ function drawPJobs(){
     +(rest.length?`<div class="jh">30 วันล่าสุด · ${rest.length}</div>`+rest.map(one).join(''):'')
     +(PJOBS.length?'<div class="note">จิ้มงานที่มีคนขับ = จอคนขับ + แผงแก้ไข · ยังไม่มีคนขับ = เปิดหน้าติดตามสถานะ</div>':'');
 }
+/* 🏭 ประวัติบันทึกลาน (daily) / ตัดลาน = ล้างลานปิดยอด (close) 60 วัน — log_daily_ramp ของลานนี้ */
+const nf=v=>v==null||v===''?'—':Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
+const thD=v=>{ const t=String(v||'').slice(0,10).split('-'); return t.length===3?`${+t[2]}/${+t[1]}/${(+t[0]+543)%100}`:esc(v||'—'); };
+function drawRLogs(r){
+  const el=$('#rlogs'); if(!el) return;
+  if(!r||!r.ok){ el.innerHTML=`<div class="empty">${esc((r&&r.error)||'โหลดบันทึกลานไม่สำเร็จ')}</div>`; return; }
+  const L=r.logs||[], nC=L.filter(x=>x.kind==='close').length;
+  const one=x=>{ const c=x.kind==='close', snd=(+x.send_factory_nongyai||0)+(+x.send_borai||0);
+    return `<div class="job" style="cursor:default">
+      <div class="r1"><span class="pill ${c?'run':'done'}">${c?'✂️ ตัดลาน · ปิดยอด':'🌴 บันทึกลาน'}</span><span class="oid">📅 ${thD(x.record_date)}</span>
+        ${x.round_no?`<span style="font-size:11.5px;color:var(--ink-faint)">รอบ ${esc(x.round_no)}</span>`:''}
+        <span style="margin-left:auto;font-size:11.5px;color:var(--ink-faint)">${esc(x.recorded_by||'')}</span></div>
+      <div class="r2">ซื้อ ${nf(x.buy_total)} · ส่ง ${nf(snd)} กก.${(+x.trips_factory||0)+(+x.trips_borai||0)?` (${(+x.trips_factory||0)+(+x.trips_borai||0)} เที่ยว)`:''} · คงเหลือจริง ${nf(x.remaining_actual)}${x.weight_loss_day!=null&&!c?` · หาย ${nf(x.weight_loss_day)} (${nf(x.loss_percent_day)}%)`:''}</div>
+      ${c?`<div class="r3"><span>🔁 รอบ ${thD(x.round_start_date)} – ${thD(x.round_end_date)}</span><span>ซื้อรวม ${nf(x.round_buy_total)} · ส่งรวม ${nf(x.round_send_total)}</span><span>หาย ${nf(x.round_loss)} กก. (${nf(x.round_loss_percent)}%)</span></div>`:''}
+      ${x.bin_count||x.order_id?`<div class="r3"><span>🛻 ${x.bin_count?esc(x.bin_count)+' กระบะ':'—'}${x.pickup_date?' · รับ '+thD(x.pickup_date):''}${x.pickup_time?' '+esc(x.pickup_time):''}</span>${x.order_id?`<span class="mono">${esc(x.order_id)}</span>`:''}</div>`:''}
+      ${x.note?`<div class="r3"><span>📝 ${esc(x.note)}</span></div>`:''}</div>`; };
+  el.innerHTML=`<div class="jh">บันทึกลาน / ตัดลาน 60 วัน · ${L.length} ครั้ง (ปิดยอด ${nC})</div>`
+    +(L.length?L.slice(0,40).map(one).join('')+(L.length>40?`<div class="note">แสดง 40 รายการล่าสุด จาก ${L.length}</div>`:''):'<div class="empty">ยังไม่มีบันทึกลานใน 60 วัน</div>');
+}
 /* หน้าต่างฟอร์มของคนสวน/ทีมตัด: จอจริงซ้าย (iframe ?asUser= ดูอย่างเดียว) + สลับหน้าต่างขวา */
 let FORM_WIN='form';
 function openForm(k){
   if(!CUR_P) return; FORM_WIN=k||FORM_WIN; JOB=null;
-  const jv=$('#jv'), isT=CUR_P.role==='Team', w=WINS.find(x=>x[0]===FORM_WIN);
+  const WS=winsOf(CUR_P.role); if(!WS.some(x=>x[0]===FORM_WIN)) FORM_WIN=WS[0][0];
+  const jv=$('#jv'), m=PRM[CUR_P.role]||PRM.Owner, w=WS.find(x=>x[0]===FORM_WIN);
   const stub=new URLSearchParams(location.search).get('stub')?'&stub=1':'';
-  const src=`${w[3]}?asUser=${encodeURIComponent(CUR_P.uid)}${stub}&t=${Date.now()}`;
+  const pq=w[3].indexOf('/palm/')>=0?'&name='+encodeURIComponent(CUR_P.name||'')+(w[4]||''):'';   // หน้าบันทึกลานอ่านชื่อลานจาก ?name= (เหมือนกดจากฟอร์มสั่งงาน)
+  const src=`${w[3]}?asUser=${encodeURIComponent(CUR_P.uid)}${pq}${stub}&t=${Date.now()}`;
   jv.classList.add('on');
   jv.innerHTML=`<div class="jvhead"><button class="backbtn" onclick="closeJob()">← กลับ</button>
-    <div><h2>${w[1]}</h2><div class="sub">${isT?'✂️ ทีมตัด':'🌴 คนสวน'} · ${esc(CUR_P.name)} · ${esc(CUR_P.code)}</div></div><div class="spacer"></div><span class="devtag">DEV · ดูอย่างเดียว</span></div>
-    <div class="jvbody"><div class="phone"><div class="ph-bar">📱 จอ${isT?'ทีมตัด':'คนสวน'}จริง (ดูอย่างเดียว)<span class="spacer"></span><button class="ib" title="โหลดใหม่" onclick="openForm()">↻</button></div>
+    <div><h2>${w[1]}</h2><div class="sub">${m.ic} ${m.th} · ${esc(CUR_P.name)} · ${esc(CUR_P.code)}</div></div><div class="spacer"></div><span class="devtag">DEV · ดูอย่างเดียว</span></div>
+    <div class="jvbody"><div class="phone"><div class="ph-bar">📱 จอ${m.th}จริง (ดูอย่างเดียว)<span class="spacer"></span><button class="ib" title="โหลดใหม่" onclick="openForm()">↻</button></div>
       <iframe src="${src}" title="${esc(w[1])}"></iframe></div>
-      <div class="panel"><div class="sec"><h3>🪟 หน้าต่างของ${isT?'ทีมตัด':'คนสวน'}</h3>
-        <div class="wins" style="padding:0">${WINS.map(([k2,t,d])=>`<button class="win${k2===FORM_WIN?' on':''}" onclick="openForm('${k2}')"><b>${t}</b><span>${d}</span></button>`).join('')}</div>
-        <div class="note">ในจอนี้กด <b>ส่ง/ยกเลิก/แก้</b> ไม่ได้ — ระบบบล็อกทุกการบันทึก (ขึ้น "โหมด DEV ดูอย่างเดียว")<br>
-        เปิดในฐานะบัญชี LINE ของ${isT?'ทีม':'สวน'}นี้ = เห็นสวน/จุดรับ/ทีม/งาน ตามสิทธิ์ของเขาเท่านั้น</div></div>
+      <div class="panel"><div class="sec"><h3>🪟 หน้าต่างของ${m.th}</h3>
+        <div class="wins" style="padding:0">${WS.map(([k2,t,d])=>`<button class="win${k2===FORM_WIN?' on':''}" onclick="openForm('${k2}')"><b>${t}</b><span>${d}</span></button>`).join('')}</div>
+        <div class="note">ในจอนี้กด <b>${CUR_P.role==='Ramp'?'บันทึก/ปิดยอด/ส่ง/ยกเลิก':'ส่ง/ยกเลิก/แก้'}</b> ไม่ได้ — ระบบบล็อกทุกการบันทึก (ขึ้น "โหมด DEV ดูอย่างเดียว")<br>
+        ${CUR_P.role==='Ramp'?'✂️ ตัดลาน = หน้าบันทึกลานที่เปิดแผง "ล้างลาน — ปิดยอดรอบนี้" ไว้ให้ (ยอดรอบดึงจากหลังบ้านจริง)':`เปิดในฐานะบัญชี LINE ของ${m.u}นี้ = เห็นสวน/จุดรับ/ทีม/งาน ตามสิทธิ์ของเขาเท่านั้น`}</div></div>
         <div class="sec"><h3>📋 งาน<span class="r">ค้าง ${CUR_P.active} · 30 วัน ${CUR_P.n30}</span></h3>
           <div class="note" style="margin-top:0">รายการงานอยู่ในแผงด้านข้าง (กด ← กลับ) · จิ้มงานที่มีคนขับ = จอคนขับ + แผงแก้ไข</div></div></div></div>`;
 }
@@ -803,7 +835,7 @@ async function load(){
   $('#gate').style.display='none';
   if(!r.ok){ $('#list').innerHTML=`<div class="empty">${esc(r.error||'โหลดไม่สำเร็จ')}</div>`; return; }
   DRIVERS=r.drivers||[]; DRV_OK=true;
-  ['Owner','Team'].forEach(k=>{ if(k!==ROLE) getPeople(k); });   // เลขงานค้างบนแท็บ (รายชื่อเล็ก โหลดครั้งเดียว)
+  ['Owner','Team','Ramp'].forEach(k=>{ if(k!==ROLE) getPeople(k); });   // เลขงานค้างบนแท็บ (รายชื่อเล็ก โหลดครั้งเดียว)
   if(ROLE!=='Driver'){ const k=ROLE; ROLE='Driver'; setRole(k); return; }
   drawRoles(); render();
 }
@@ -849,15 +881,15 @@ function drawOvDrivers(){
     +`<div class="tile w2" style="cursor:default"><div class="tl">🚚 กำลังวิ่งงานตอนนี้</div><div class="tv">${busy}<small>คน</small></div><div class="ts">สถานะ "ติดงาน" · ป้ายฟ้าในการ์ดด้านล่าง</div></div>`;
 }
 /* ภาพรวม Bento ด้านบน (คนสวน / ทีมตัด) */
-function drawOvPeople(all,isT){
+function drawOvPeople(all,m){
   const act=all.filter(p=>p.active>0), jobs=act.reduce((s,p)=>s+(+p.active||0),0), n30=all.reduce((s,p)=>s+(+p.n30||0),0);
-  const topP=act.slice().sort((a,b)=>b.active-a.active)[0], busy30=all.slice().sort((a,b)=>b.n30-a.n30)[0], u=isT?'ทีม':'สวน';
+  const topP=act.slice().sort((a,b)=>b.active-a.active)[0], busy30=all.slice().sort((a,b)=>b.n30-a.n30)[0], u=m.u;
   $('#ov').innerHTML=`<div class="tile hero" style="cursor:default"><div><div class="tl">${u}ที่มีงานค้าง</div><div class="tv">${act.length}<small>/ ${all.length} ${u}</small></div><div class="ts">รวม ${jobs} งานที่ยังไม่จบ</div></div>
       <div class="lgd"><span>📅 งานใน 30 วัน <b>${n30}</b></span></div></div>`
     +(topP?`<button class="tile w2" onclick="openPerson('${esc(topP.code)}')"><div class="tl">🔥 งานค้างมากสุด</div><div class="tn">${esc(topP.name||'—')}</div><div><span class="pl">${topP.active} งานค้าง</span> <span class="ts mono">${esc(topP.code)}</span></div></button>`
       :`<div class="tile w2" style="cursor:default"><div class="tl">🔥 งานค้างมากสุด</div><div class="tn">ไม่มีงานค้าง 🎉</div></div>`)
     +(busy30&&busy30.n30?`<button class="tile w2" onclick="openPerson('${esc(busy30.code)}')"><div class="tl">📈 สั่งงานมากสุด 30 วัน</div><div class="tn">${esc(busy30.name||'—')}</div><div class="ts">${busy30.n30} งาน · <span class="mono">${esc(busy30.code)}</span></div></button>`:'')
-    +`<div class="tile w2" style="cursor:default"><div class="tl">${isT?'✂️':'🌴'} ${u}ที่ว่าง</div><div class="tv">${all.length-act.length}<small>${u}</small></div><div class="ts">ไม่มีงานค้าง</div></div>`
+    +`<div class="tile w2" style="cursor:default"><div class="tl">${m.ic} ${u}ที่ว่าง</div><div class="tv">${all.length-act.length}<small>${u}</small></div><div class="ts">ไม่มีงานค้าง</div></div>`
     +`<div class="tile w2" style="cursor:default"><div class="tl">📋 งานค้างเฉลี่ย</div><div class="tv">${act.length?(jobs/act.length).toFixed(1):'0'}<small>งาน/${u}</small></div><div class="ts">เฉพาะ${u}ที่มีงานค้าง</div></div>`;
 }
 
