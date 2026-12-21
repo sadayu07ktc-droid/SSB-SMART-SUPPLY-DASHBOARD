@@ -113,6 +113,29 @@
   @media(prefers-reduced-motion:reduce){.upc *,.upc *::after,.qi .qb{animation:none!important;transition:none!important}.upc.busy .arw{opacity:1}}
   .qi{display:flex;gap:8px;align-items:center;font-size:13px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2)}
   .x{background:none;border:0;font-size:20px;color:var(--txt2);cursor:pointer;padding:2px 8px;border-radius:8px}
+  /* 21 ธ.ค. คุณน้อง "popup ดูโบราณ" → ask() popup ของหน้าเอง แทน await ask() */
+  .askm{position:fixed;inset:0;z-index:80;background:rgba(10,20,30,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;animation:askF .16s ease}
+  .askb{background:var(--card);color:var(--txt);border-radius:18px;width:100%;max-width:460px;max-height:90vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:askP .24s cubic-bezier(.2,.9,.3,1.2)}
+  .askh{display:flex;gap:14px;align-items:flex-start;padding:22px 22px 4px}
+  .aski{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;background:var(--primary)}
+  .askm.warn .aski{background:#d48a00} .askm.bad .aski{background:var(--danger)}
+  .askt{font-size:17px;font-weight:700;line-height:1.35;margin-top:1px}
+  .asks{font-size:13px;color:var(--txt2);margin-top:3px;word-break:break-word}
+  .askc{padding:6px 22px 2px 80px;font-size:14px;line-height:1.6;color:var(--txt)}
+  .askc p{margin:3px 0}
+  .askc .nt{margin-top:10px;padding:8px 11px;border-radius:10px;background:var(--warnbg);color:var(--warn);font-size:13px}
+  .askc .ft{margin-top:8px;font-size:12.5px;color:var(--txt2)}
+  .askk{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:8px 0 2px}
+  .askk div{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 11px}
+  .askk small{display:block;font-size:11.5px;color:var(--txt2)} .askk b{font-size:19px;font-variant-numeric:tabular-nums}
+  .askf{display:flex;justify-content:flex-end;gap:8px;padding:18px 22px 20px}
+  .askf button{font:inherit;font-weight:600;border-radius:11px;padding:9px 18px;cursor:pointer;border:1px solid var(--line2);background:var(--card);color:var(--txt);min-width:88px}
+  .askf button:focus-visible{outline:3px solid color-mix(in srgb,var(--primary) 45%,transparent);outline-offset:2px}
+  .askf .y{background:var(--primary);border-color:var(--primary);color:#fff}
+  .askm.warn .askf .y{background:#c27c00;border-color:#c27c00} .askm.bad .askf .y{background:var(--danger);border-color:var(--danger)}
+  @keyframes askF{from{opacity:0}} @keyframes askP{from{opacity:0;transform:scale(.94) translateY(10px)}}
+  @media(prefers-reduced-motion:reduce){.askm,.askb{animation:none}}
+  @media(max-width:480px){.askc{padding-left:22px}.askf button{flex:1}}
   .mask{position:fixed;inset:0;background:rgba(10,20,30,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px}
   .sheet{background:var(--card);color:var(--txt);border-radius:16px;max-width:860px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.3)}
   .sheet .hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
@@ -123,6 +146,8 @@
   .vt th,.vt td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
   .vt th{font-size:11.5px;color:var(--txt2);font-weight:600}
   .vt th.n{text-align:right}
+  .ct input,.ct select{width:100%;font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--line2);border-radius:9px;background:var(--card);color:var(--txt)}
+  .ct td{vertical-align:middle} .ct tr.cadd td{background:var(--card2)}
   .vt .c{font-variant-numeric:tabular-nums;font-weight:600}
   .vform{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:14px;background:var(--card2)}
   .vform .wide{grid-column:1/-1}
@@ -324,6 +349,7 @@
     <div class="grow"><h1>PDF → Excel · ใบสั่งซื้อ (PO)</h1><div class="sub">อัปโหลด PO ของห้าง/บริษัท (PDF / รูป / Excel) → ระบบอ่านให้ → ตรวจแล้วดาวน์โหลด Excel แบบเดียวกันทุกห้าง</div></div>
     <button class="btn ghost" id="bVenR" type="button" hidden title="โหลดฐานลูกค้าล่าสุด แล้วจับรหัสให้ทุก PO บนจอใหม่ · ใช้เมื่อเพิ่ม/แก้ฐานจากเครื่องอื่นหรือแท็บอื่น">🔄 รีเฟรชฐานลูกค้า</button>
     <button class="btn ghost" id="bVen" type="button" hidden>⚙️ ฐานลูกค้า</button>
+    <button class="btn ghost" id="bCode" type="button" hidden title="รหัสสินค้าที่ใส่ช่อง Barcode ใน Excel รายห้าง (เช่น แม็คโครโปร) + รหัส/ชื่อที่ห้างพิมพ์ในใบ ไว้จับคู่สินค้า">🏷️ ฐานรหัสสินค้า</button>
     <button class="btn ghost" id="bHist" type="button" hidden title="PO ที่ออก Excel ไปแล้วทั้งหมด (ทุกเครื่อง) · ค้นเลข PO ได้">📜 ประวัติ PO</button>
     <a class="btn ghost" href="pk-daily.html">← แพลนรถ Packing</a>
   </div>
@@ -428,7 +454,7 @@ function shell(){
   ['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('on');}));
   d.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
   document.addEventListener('dragover',e=>e.preventDefault()); document.addEventListener('drop',e=>{ if(!d.contains(e.target)){ e.preventDefault(); addFiles(e.dataTransfer.files); } });
-  $('bAll').onclick=()=>dlAll(); $('bAll2').onclick=()=>dlAll(); $('bNew').onclick=()=>newDocDlg(); $('bClear').onclick=()=>{ if(confirm('ล้างใบ PO ทั้งหมดบนจอ? (ยังไม่ได้ดาวน์โหลดจะหายไป)')){ POS=[]; QUEUE=QUEUE.filter(BUSY); drawQ(); drawPos(); } };
+  $('bAll').onclick=()=>dlAll(); $('bAll2').onclick=()=>dlAll(); $('bNew').onclick=()=>newDocDlg(); $('bClear').onclick=async()=>{ if(await ask('ล้างใบ PO ทั้งหมดบนจอ? (ยังไม่ได้ดาวน์โหลดจะหายไป)')){ POS=[]; QUEUE=QUEUE.filter(BUSY); drawQ(); drawPos(); } };
   drawPos();
 }
 function addFiles(list){
@@ -714,7 +740,7 @@ function drawQ(){
   cloudTick();
   const qOf=b=>QUEUE.find(x=>x.id==b.dataset.retry||x.id==b.dataset.gem);
   $('q').querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{ const q=qOf(b); cancelJob(q); q.gem=0; q.tr=0; q.prev=''; q.st='wait'; q.msg=''; drawQ(); pump(); });
-  $('q').querySelectorAll('[data-gem]').forEach(b=>b.onclick=()=>{ if(!confirm('อ่านไฟล์นี้ด้วย Gemini แทน?\n(ได้ผลทันที แต่คิดค่าใช้จ่าย API ตามไฟล์ · ปกติให้ Claude ที่เครื่องในออฟฟิศอ่าน ไม่มีค่าใช้จ่ายเพิ่ม)')) return;
+  $('q').querySelectorAll('[data-gem]').forEach(b=>b.onclick=async()=>{ if(!await ask('อ่านไฟล์นี้ด้วย Gemini แทน?\n(ได้ผลทันที แต่คิดค่าใช้จ่าย API ตามไฟล์ · ปกติให้ Claude ที่เครื่องในออฟฟิศอ่าน ไม่มีค่าใช้จ่ายเพิ่ม)')) return;
     const q=qOf(b); cancelJob(q); q.gem=1; q.tr=0; q.prev=''; q.st='wait'; q.msg=''; drawQ(); pump(); });
   $('q').querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>{ const q=QUEUE.find(x=>x.id==b.dataset.qx); if(q&&q.st==='queue') cancelJob(q); QUEUE=QUEUE.filter(x=>x.id!=b.dataset.qx); if(q&&q.bc){ applyXlsBc(); drawPos(); } drawQ(); });
   $('q').querySelectorAll('[data-aspo]').forEach(b=>b.onclick=()=>{ const q=QUEUE.find(x=>x.id==b.dataset.aspo); q.bc=0; q.asPo=1; q.st='wait'; q.msg=''; applyXlsBc(); drawPos(); drawQ(); pump(); });
@@ -777,7 +803,49 @@ async function loadVendors(btn){ const old=btn&&btn.innerHTML; if(btn){ btn.disa
   catch(e){ toast('โหลดฐานลูกค้าไม่ได้: '+e.message,1); }
   finally{ if(btn){ btn.disabled=false; btn.innerHTML=old; } } }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&VEN_AT&&Date.now()-VEN_AT>60000) loadVendors(); if(document.visibilityState==='visible'&&PR_AT&&Date.now()-PR_AT>60000) loadPrices(); });
+/* ask(ข้อความ, {title, sub, kv:[[ป้าย,ค่า]], note, foot, ok, no, tone:'ok'|'warn'|'bad'}) → Promise<boolean> · Enter=ตกลง Esc=ยกเลิก */
+function ask(msg,o){ o=o||{}; return new Promise(res=>{
+  const ls=String(msg||'').split('\n').map(x=>x.trim()).filter(Boolean), t=o.title||(ls.shift()||'').replace(/^(⚠|🔁)\s*/u,'');
+  const tone=o.tone||(/^(ลบ|ล้าง)/.test(t)?'bad':/⚠|🔁|ซ้ำ|ไม่ตรง|ยังไม่|ว่าง|ไม่ครบ/.test(String(msg)+t)?'warn':'ok');
+  const IC={ok:'<path d="M20 6 9 17l-5-5"/>',warn:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',bad:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>'};
+  const m=document.createElement('div'); m.className='askm '+tone;
+  m.innerHTML='<div class="askb" role="alertdialog" aria-modal="true" aria-labelledby="askT"><div class="askh"><div class="aski"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+IC[tone]+'</svg></div><div><div class="askt" id="askT">'+esc(t)+'</div>'+(o.sub?'<div class="asks">'+esc(o.sub)+'</div>':'')+'</div></div>'
+    +'<div class="askc">'+ls.map(x=>'<p>'+esc(x)+'</p>').join('')+(o.kv?'<div class="askk">'+o.kv.map(k=>'<div><small>'+esc(k[0])+'</small><b>'+esc(k[1])+'</b></div>').join('')+'</div>':'')+(o.note?'<div class="nt">'+esc(o.note)+'</div>':'')+(o.foot?'<div class="ft">'+esc(o.foot)+'</div>':'')+'</div>'
+    +'<div class="askf"><button type="button" data-n>'+esc(o.no||'ยกเลิก')+'</button><button type="button" class="y" data-y>'+esc(o.ok||(tone==='bad'?'ลบ':tone==='warn'?'ทำต่อ':'ยืนยัน'))+'</button></div></div>';
+  const done=v=>{ document.removeEventListener('keydown',kd,true); m.remove(); res(v); };
+  const kd=e=>{ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); done(false); } else if(e.key==='Enter'&&document.activeElement!==m.querySelector('[data-n]')){ e.preventDefault(); e.stopPropagation(); done(true); } };
+  document.addEventListener('keydown',kd,true);
+  m.onclick=e=>{ if(e.target===m) done(false); }; m.querySelector('[data-n]').onclick=()=>done(false); m.querySelector('[data-y]').onclick=()=>done(true);
+  document.body.appendChild(m); m.querySelector('[data-y]').focus(); }); }
 function modal(html){ const m=document.createElement('div'); m.className='mask'; m.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>'; document.body.appendChild(m); m.close=()=>m.remove(); m.onclick=e=>{ if(e.target===m) m.close(); }; m.querySelectorAll('[data-x]').forEach(b=>b.onclick=m.close); return m; }
+/* 🏷️ ฐานรหัสสินค้า รายห้าง (pk_po_codes) · แก้ในตารางได้เลย แถวละปุ่มบันทึก */
+function codeDlg(pre){
+  let ch=pre||(CODES[0]&&CODES[0].chain)||'Makro PRO Online';
+  const m=modal('<div class="hd"><b>🏷️ ฐานรหัสสินค้า · รหัสที่ใส่ช่อง Barcode ใน Excel</b><button class="x" type="button" data-x aria-label="ปิด">×</button></div><div class="bd" id="cbd"></div>');
+  m.querySelector('.sheet').style.maxWidth='980px';
+  const chains=()=>[...new Set(['Makro PRO Online',...CODES.map(r=>r.chain)])].sort((a,b)=>a.localeCompare(b,'th'));
+  const draw=()=>{ const rows=CODES.filter(r=>r.chain===ch), used=new Set(rows.map(r=>r.item_code));
+    m.querySelector('#cbd').innerHTML='<p style="margin:0 0 10px;font-size:13px;color:var(--txt2)">ห้างที่มีฐานรหัส ช่อง <b>Barcode</b> ใน Excel จะใช้ <b>รหัสในฐาน</b> แทนรหัสที่ห้างพิมพ์ · ยังไม่ตั้ง = ใช้รหัส SAP ของเรา · ช่อง <b>รหัส/ชื่อในใบ PO</b> ใส่ "การอ้างอิงของร้านค้า" หรือชื่อที่ห้างพิมพ์ (คั่นด้วย ,) ระบบจะจับเป็นสินค้านี้ให้</p>'
+      +'<div class="prchips" style="margin-bottom:10px">'+chains().map(c=>'<button type="button" class="'+(c===ch?'on':'')+'" data-cch="'+esc(c)+'">'+esc(c)+' '+CODES.filter(r=>r.chain===c).length+'</button>').join('')+'</div>'
+      +'<table class="vt ct"><thead><tr><th>สินค้า (รหัส SAP)</th><th style="width:22%">รหัสในช่อง Barcode</th><th style="width:30%">รหัส/ชื่อในใบ PO</th><th></th></tr></thead><tbody>'
+      +rows.map(r=>'<tr data-cid="'+r.id+'"><td><b style="font-weight:600">'+esc(r.item||r.item_code)+'</b><div style="font-size:11.5px;color:var(--txt2)">SAP '+esc(r.item_code)+'</div></td>'
+        +'<td><input data-cf="code" value="'+esc(r.code)+'" placeholder="'+esc(r.item_code)+'" aria-label="รหัสในช่อง Barcode"></td>'
+        +'<td><input data-cf="refs" value="'+esc(r.refs)+'" placeholder="เช่น S30487, 159234" aria-label="รหัสหรือชื่อในใบ PO"></td>'
+        +'<td style="white-space:nowrap"><button class="btn sm" type="button" data-cs disabled>บันทึก</button> <button class="btn danger sm" type="button" data-cd aria-label="ลบ">ลบ</button></td></tr>').join('')
+      +'<tr class="cadd"><td><select id="cNew" aria-label="เพิ่มสินค้า"><option value="">+ เพิ่มสินค้าในฐานรหัส '+esc(ch)+'</option>'+PPRODS.filter(x=>!used.has(x.item_code)).map(x=>'<option value="'+esc(x.item_code)+'">'+esc(x.name)+' · '+esc(x.item_code)+'</option>').join('')+'</select></td>'
+        +'<td><input id="cNc" placeholder="รหัสช่อง Barcode"></td><td><input id="cNr" placeholder="รหัส/ชื่อในใบ PO"></td><td><button class="btn sm" type="button" id="cNs">เพิ่ม</button></td></tr></tbody></table>';
+    m.querySelectorAll('[data-cch]').forEach(b=>b.onclick=()=>{ ch=b.dataset.cch; draw(); });
+    m.querySelectorAll('tr[data-cid]').forEach(tr=>{ const r=CODES.find(x=>x.id==tr.dataset.cid), sv=tr.querySelector('[data-cs]'), ins=[...tr.querySelectorAll('[data-cf]')];
+      ins.forEach(i=>{ i.oninput=()=>{ sv.disabled=ins.every(x=>x.value.trim()===String(r[x.dataset.cf]||'')); }; i.onkeydown=e=>{ if(e.key==='Enter'&&!sv.disabled) sv.click(); }; });
+      sv.onclick=async()=>{ sv.disabled=true; sv.innerHTML='<span class="spin"></span>';
+        try{ await api({action:'xls_code_save',p:{id:r.id,chain:r.chain,item_code:r.item_code,item:r.item,code:ins[0].value,refs:ins[1].value,note:r.note}}); await loadPrices(); toast('บันทึกรหัส '+(r.item||r.item_code)+' แล้ว'); draw(); }
+        catch(err){ toast(err.message,1); sv.disabled=false; sv.textContent='บันทึก'; } };
+      tr.querySelector('[data-cd]').onclick=async e=>{ const b=e.currentTarget; if(!await ask('ลบ "'+(r.item||r.item_code)+'" ออกจากฐานรหัส '+r.chain+'?\nช่อง Barcode ของสินค้านี้จะกลับไปใช้รหัส SAP')) return; b.disabled=true;
+        try{ await api({action:'xls_code_del',id:r.id}); await loadPrices(); toast('ลบแล้ว'); draw(); }catch(err){ toast(err.message,1); b.disabled=false; } }; });
+    q('cNs').onclick=async e=>{ const ic=q('cNew').value; if(!ic) return toast('เลือกสินค้าก่อน',1); const pd=PPRODS.find(x=>x.item_code===ic), pr=PRICES.find(x=>x.chain===ch&&x.item_code===ic), b=e.currentTarget; b.disabled=true;
+      try{ await api({action:'xls_code_save',p:{chain:ch,item_code:ic,item:pr?pr.item:pd?pd.name:ic,code:q('cNc').value,refs:q('cNr').value}}); await loadPrices(); toast('เพิ่มแล้ว'); draw(); }catch(err){ toast(err.message,1); b.disabled=false; } }; };
+  const q=id=>m.querySelector('#'+id);
+  if(!PR_AT) loadPrices().then(draw); draw(); }
 function vendorDlg(pre){
   let ed=pre||null;
   const m=modal('<div class="hd"><b>⚙️ ฐานลูกค้า · รหัสของห้าง/ลูกค้าในระบบ SAP</b><button class="x" type="button" data-x aria-label="ปิด">×</button></div><div class="bd" id="vbd"></div><div class="ft"><button class="btn ghost" type="button" data-x>ปิด</button></div>');
@@ -808,7 +876,7 @@ function vendorDlg(pre){
     };
     m.querySelectorAll('[data-ve]').forEach(b=>b.onclick=()=>{ ed=VENDORS.find(v=>v.id==b.dataset.ve); draw(); q('vc')&&m.querySelector('#vc').focus(); });
     m.querySelectorAll('[data-vd]').forEach(b=>b.onclick=async()=>{
-      const v=VENDORS.find(x=>x.id==b.dataset.vd); if(!confirm('ลบ '+v.name+' ('+v.sap_code+') ออกจากฐานลูกค้า?')) return;
+      const v=VENDORS.find(x=>x.id==b.dataset.vd); if(!await ask('ลบ '+v.name+' ('+v.sap_code+') ออกจากฐานลูกค้า?')) return;
       b.disabled=true;
       try{ await api({action:'xls_vendor_del',id:v.id}); VENDORS=VENDORS.filter(x=>x.id!==v.id); POS.forEach(applyVendor); drawPos(); toast('ลบแล้ว'); if(ed&&ed.id===v.id) ed=null; draw(); }
       catch(err){ toast(err.message,1); b.disabled=false; }
@@ -845,9 +913,10 @@ function bcOk(v){
   return (10-t%10)%10===+d[d.length-1];
 }
 /* ช่อง Barcode ใน Excel: มีบาร์โค้ด = บาร์โค้ด · ไม่มี = รหัสสินค้าของห้าง (item_code) */
-/* 21 ธ.ค. คุณน้อง: แม็คโครโปร รหัสในใบ (S30487/159234) เราไม่มี → ใช้รหัสจากฐาน SSB: บาร์โค้ดของสินค้าในฐาน (pk_products/ตารางราคา) · ไม่มี = รหัสสินค้า SSB (pc) */
-const baseBc=it=>{ if(!it.pc) return ''; const pd=PPRODS.find(x=>x.item_code===it.pc), pr=PRICES.find(x=>x.item_code===it.pc&&x.barcodes); const b=String((pd&&pd.barcodes)||(pr&&pr.barcodes)||'').split(/[,\s]+/).map(x=>x.replace(/\D/g,'')).find(x=>x.length>=8); return b||it.pc; };
-const altCode=(it,p)=>p&&proOf(p)?baseBc(it):String(it.item_code||'').trim();
+/* 21 ธ.ค. คุณน้อง: แม็คโครโปร รหัสในใบ (S30487/159234) เราไม่มี → ตั้ง "ฐานรหัสสินค้า" (pk_po_codes) เฉพาะห้าง
+   ห้างที่มีฐานรหัส: ช่อง Barcode = รหัสในฐาน · ยังไม่ตั้ง = รหัส SAP ของเรา (pc) · ห้างอื่น: ไม่มีบาร์โค้ด = รหัสห้างในใบ */
+const hasCodes=p=>!!(p&&p.prChain&&CODES.some(r=>r.chain===p.prChain));
+const altCode=(it,p)=>hasCodes(p)?String((it.cr&&it.cr.code)||it.pc||'').trim():String(it.item_code||'').trim();
 const bcOut=(it,p)=>String(it.barcode||'').trim()||altCode(it,p);
 function bcState(it,p){ const d=bcDigits(it.barcode); return !d?(altCode(it,p)?'code':'none'):p&&p.vbc?'ok':!bcOk(d)?'bad':(it.pid&&it.pm!=='บาร์โค้ด'&&!(it.bcsrc==='xls'&&it.barcode===it.bcx))?'nodb':'ok'; }
 /* 15 ธ.ค. คุณน้อง: PO ไทยฟู้ดส์ต้องอัปโหลด PDF + Excel คู่กัน · PDF ไม่มีบาร์โค้ด บาร์โค้ดอยู่ใน Excel
@@ -932,7 +1001,7 @@ function drawPos(){
             +'<div class="f w"><label>ที่อยู่ออกใบกำกับ (Bill To Address) *</label><textarea data-h="bill_addr" data-pt rows="2" placeholder="เลขที่ ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์"'+(String(p.bill_addr||'').trim()?'':' class="bad"')+'>'+esc(p.bill_addr)+'</textarea></div></div>':'')+'</div>'; })():'')
       +'<div class="flds">'+HF.filter(([k])=>!(proOf(p)&&p.ptax&&/^(bill_to|tax_id|bill_code)$/.test(k))).map(([k,l,t])=>'<div class="f"><label>'+l+'</label><input data-h="'+k+'"'+(t==='date'?' type="date"':'')+' value="'+esc(p[k])+'"></div>').join('')+'</div>'
       +'<div class="tw"><table><thead><tr>'+IF.map(c=>'<th'+(c[2]?' style="text-align:right"':'')+'>'+c[1]+'</th>').join('')+'<th>สินค้าในฐาน SSB</th></tr></thead><tbody>'
-      +p.items.map((it,i)=>'<tr'+(ck.bad.has(i)?' class="bad"':'')+'>'+IF.map(c=>'<td'+(c[0]==='price'&&it.pr&&it.pr.st!=='none'?prCls(it):c[2]?' class="n"':c[0]==='barcode'&&(ck.bs[i]==='none'||ck.bs[i]==='bad')?' class="bcx"':c[0]==='barcode'&&ck.bs[i]==='code'?' class="bcf" data-bco="'+esc(altCode(it,p))+'" title="ไม่มีบาร์โค้ด · ช่อง Barcode ใน Excel ใช้'+(proOf(p)?'รหัสจากฐาน SSB ':'รหัสห้าง ')+esc(altCode(it,p))+' แทน"':c[0]==='barcode'&&it.bcsrc&&it.barcode===it.bcx?' class="bcf" title="'+(it.bcsrc==='code'?'รหัสห้าง (ห้างนี้ SAP จับด้วยรหัสห้าง)':'เติมจากไฟล์ Excel คู่')+'"':'')+'><input data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(c[2]?(it[c[0]]==null?'':it[c[0]]):it[c[0]])+'"'+(c[0]==='line'?' style="min-width:34px;width:40px"':c[0]==='name'?' style="min-width:240px"':c[0]==='barcode'?' style="min-width:138px"':c[0]==='item_code'?' style="min-width:118px"':c[0]==='pc'?' style="min-width:168px"':'')   /* 14 ธ.ค. คุณน้อง "ขยายช่องนี้หน่อย" บาร์โค้ด 13-14 หลักโดนตัด · รหัส SAP 19 ตัวก็ยาว */+' aria-label="'+c[1]+' แถว '+(i+1)+'"></td>').join('')
+      +p.items.map((it,i)=>'<tr'+(ck.bad.has(i)?' class="bad"':'')+'>'+IF.map(c=>'<td'+(c[0]==='price'&&it.pr&&it.pr.st!=='none'?prCls(it):c[2]?' class="n"':c[0]==='barcode'&&(ck.bs[i]==='none'||ck.bs[i]==='bad')?' class="bcx"':c[0]==='barcode'&&ck.bs[i]==='code'?' class="bcf" data-bco="'+esc(altCode(it,p))+'" title="ไม่มีบาร์โค้ด · ช่อง Barcode ใน Excel ใช้'+(hasCodes(p)?(it.cr&&it.cr.code?'รหัสจากฐานรหัสสินค้า ':'รหัส SAP (ยังไม่ตั้งในฐานรหัส) '):'รหัสห้าง ')+esc(altCode(it,p))+' แทน"':c[0]==='barcode'&&it.bcsrc&&it.barcode===it.bcx?' class="bcf" title="'+(it.bcsrc==='code'?'รหัสห้าง (ห้างนี้ SAP จับด้วยรหัสห้าง)':'เติมจากไฟล์ Excel คู่')+'"':'')+'><input data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(c[2]?(it[c[0]]==null?'':it[c[0]]):it[c[0]])+'"'+(c[0]==='line'?' style="min-width:34px;width:40px"':c[0]==='name'?' style="min-width:240px"':c[0]==='barcode'?' style="min-width:138px"':c[0]==='item_code'?' style="min-width:118px"':c[0]==='pc'?' style="min-width:168px"':'')   /* 14 ธ.ค. คุณน้อง "ขยายช่องนี้หน่อย" บาร์โค้ด 13-14 หลักโดนตัด · รหัส SAP 19 ตัวก็ยาว */+' aria-label="'+c[1]+' แถว '+(i+1)+'"></td>').join('')
         +'<td class="pm" title="'+esc(it.pm?'จับจาก'+it.pm:'')+'">'+(it.pn?esc(it.pn)+(it.pm&&it.pm!=='บาร์โค้ด'?' <span class="chip wn">'+esc(it.pm)+'</span>':''):'<span class="chip bd">ไม่ตรงฐาน</span>')+prNote(it)+'</td></tr>').join('')
       +'</tbody><tfoot><tr><td colspan="5" style="text-align:right">รวม</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.qty||0),0))+'</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.free||0),0))+'</td><td colspan="2"></td><td style="text-align:right">'+fmt(ck.sum)+'</td><td>'
       +(p.vat!=null?'VAT '+fmt(p.vat)+' · ':'')+(p.total!=null?'สุทธิ '+fmt(p.total):'')+'</td></tr></tfoot></table></div>'
@@ -1023,16 +1092,16 @@ function dupSum(){ const ks=new Map(); POS.forEach(p=>{ const k=poKey(p); if(k) 
 async function dl(list,btn){
   { const ks=new Map(); list.forEach(p=>{ const k=poKey(p); if(k) ks.set(k,[...(ks.get(k)||[]),p]); });
     const dd=[...ks.values()].filter(v=>v.length>1), hh=list.filter(histOf);
-    if(dd.length&&!confirm('⚠ เลข PO ซ้ำ '+dd.length+' เลข: '+dd.slice(0,8).map(v=>v[0].po_no+' ('+v.length+' ใบ)').join(', ')+(dd.length>8?' …':'')+'\nใน Excel จะมีออเดอร์ซ้ำ · ควรลบใบที่ซ้ำออกก่อน\n\nดาวน์โหลดต่อทั้งที่ซ้ำ?')) return;
-    if(hh.length&&!confirm('🔁 '+hh.length+' ใบเคยออก Excel ไปแล้ว: '+hh.slice(0,8).map(p=>{ const h=histOf(p); return p.po_no+' ('+thDT(h.t)+(h.by?' '+h.by:'')+')'; }).join(', ')+(hh.length>8?' …':'')+'\nถ้าส่งเข้า SAP ไปแล้ว จะเปิดออเดอร์ซ้ำ\n\nดาวน์โหลดต่อ?')) return; }
+    if(dd.length&&!await ask('⚠ เลข PO ซ้ำ '+dd.length+' เลข: '+dd.slice(0,8).map(v=>v[0].po_no+' ('+v.length+' ใบ)').join(', ')+(dd.length>8?' …':'')+'\nใน Excel จะมีออเดอร์ซ้ำ · ควรลบใบที่ซ้ำออกก่อน\n\nดาวน์โหลดต่อทั้งที่ซ้ำ?')) return;
+    if(hh.length&&!await ask('🔁 '+hh.length+' ใบเคยออก Excel ไปแล้ว: '+hh.slice(0,8).map(p=>{ const h=histOf(p); return p.po_no+' ('+thDT(h.t)+(h.by?' '+h.by:'')+')'; }).join(', ')+(hh.length>8?' …':'')+'\nถ้าส่งเข้า SAP ไปแล้ว จะเปิดออเดอร์ซ้ำ\n\nดาวน์โหลดต่อ?')) return; }
   const nb=list.reduce((s,p)=>s+p.items.filter(it=>{ const x=bcState(it,p); return x==='none'||x==='bad'; }).length,0);
-  if(nb&&!confirm(nb+' รายการบาร์โค้ดว่างหรือเลขไม่ถูกต้อง · โปรแกรมเข้า SAP จะจับสินค้าไม่ได้\nดาวน์โหลดต่อไหม? (แนะนำแก้ให้ครบก่อน)')) return;
+  if(nb&&!await ask(nb+' รายการบาร์โค้ดว่างหรือเลขไม่ถูกต้อง · โปรแกรมเข้า SAP จะจับสินค้าไม่ได้\nดาวน์โหลดต่อไหม? (แนะนำแก้ให้ครบก่อน)')) return;
   const ptm=list.filter(p=>ptaxMiss(p).length);   /* 21 ธ.ค. แม็คโครโปรขอใบกำกับ แต่ชื่อ/เลข 13 หลัก/ที่อยู่ยังไม่ครบ */
-  if(ptm.length&&!confirm('⚠ แม็คโครโปรขอใบกำกับภาษี '+ptm.length+' ใบ ยังกรอกไม่ครบ: '+ptm.slice(0,5).map(p=>(p.po_no||'?')+' ('+ptaxMiss(p).join('/')+')').join(', ')+'\nดาวน์โหลดต่อ?')) return;
+  if(ptm.length&&!await ask('⚠ แม็คโครโปรขอใบกำกับภาษี '+ptm.length+' ใบ ยังกรอกไม่ครบ: '+ptm.slice(0,5).map(p=>(p.po_no||'?')+' ('+ptaxMiss(p).join('/')+')').join(', ')+'\nดาวน์โหลดต่อ?')) return;
   const pd=list.reduce((s,p)=>s+p.items.filter(it=>it.pr&&it.pr.st==='diff').length,0);   /* 15 ธ.ค. ราคาใน PO ไม่ตรงตารางราคา */
-  if(pd&&!confirm('⚠ '+pd+' รายการราคาใน PO ไม่ตรงตารางราคาที่อนุมัติ (ช่องแดง) · Excel จะใช้ราคาตาม PO\nดาวน์โหลดต่อ?')) return;
+  if(pd&&!await ask('⚠ '+pd+' รายการราคาใน PO ไม่ตรงตารางราคาที่อนุมัติ (ช่องแดง) · Excel จะใช้ราคาตาม PO\nดาวน์โหลดต่อ?')) return;
   const nv=list.filter(p=>!p.vsap).length;
-  if(nv&&!confirm(nv+' ใบยังไม่มีรหัสลูกค้า (ห้างยังไม่อยู่ในฐานลูกค้า) · ช่องนี้ใน Excel จะว่าง\nดาวน์โหลดต่อไหม?')) return;
+  if(nv&&!await ask(nv+' ใบยังไม่มีรหัสลูกค้า (ห้างยังไม่อยู่ในฐานลูกค้า) · ช่องนี้ใน Excel จะว่าง\nดาวน์โหลดต่อไหม?')) return;
   const old=btn&&btn.innerHTML; if(btn){ btn.disabled=true; btn.innerHTML='<span class="spin"></span> กำลังสร้าง'; }
   try{
     await loadXlsx();
@@ -1065,10 +1134,10 @@ function newDocDlg(){
   };
   m.querySelector('[data-go]').focus();
 }
-function dlAll(){
+async function dlAll(){
   if(!POS.length) return toast('ยังไม่มีใบ PO',1);
   const busy=QUEUE.filter(BUSY).length;
-  if(busy&&!confirm('ยังอ่านไม่ครบ อีก '+busy+' ไฟล์ · ดาวน์โหลดเฉพาะที่อ่านแล้ว '+POS.length+' ใบก่อนไหม?')) return;
+  if(busy&&!await ask('ยังอ่านไม่ครบ อีก '+busy+' ไฟล์ · ดาวน์โหลดเฉพาะที่อ่านแล้ว '+POS.length+' ใบก่อนไหม?')) return;
   dl(POS.map((p,i)=>[p,i]).sort((a,b)=>(a[0].qid-b[0].qid)||(a[1]-b[1])).map(x=>x[0]),$('bAll2'));
 }
 
@@ -1081,14 +1150,14 @@ function dlAll(){
      จำนวนต่อลัง: ชื่อใน PO "1 ลิตร X 3 ขวด" + แถวราคา 1L*12 → 12/3 = 4 · "(ลัง)"/CAS = 1 · ไม่มีในชื่อ = ขนาดบรรจุ (pack) ใน PO
      (ตรวจกับ PO GO Wholesale 2612019126: 0.25L*48 621.496 ÷ 4 = 155.374 · 2L*6 542.058 ÷ 6 = 90.343 ตรงทุกบรรทัด)
    - ใช้ราคาที่มีผล ณ วันที่ PO (ประวัติ) · PO ไม่มีราคา = เติมให้ (ช่องฟ้า) · มีราคา = เทียบ (ไม่ตรง = แดง · ราคารวม VAT ก็นับว่าตรง) */
-let PRICES=[], PHIST=[], PPRODS=[], PR_AT=0; const PR_SEL={chain:'',brand:'',q:''};
+let PRICES=[], PHIST=[], PPRODS=[], CODES=[], PR_AT=0; const PR_SEL={chain:'',brand:'',q:''};
 const r4=v=>Math.round((+v||0)*10000)/10000;
 const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const thD=d=>{ const m=String(d||'').slice(0,10).split('-'); return m.length<3?'':+m[2]+' '+TH_M[+m[1]-1]+' '+String(+m[0]+543).slice(2); };
 const todayISO=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
 function prChains(){ return [...new Set(PRICES.map(r=>r.chain).concat(VENDORS.map(v=>v.chain).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'th')); }
 async function loadPrices(btn){
-  try{ const j=await api({action:'xls_prices'}); PRICES=j.rows||[]; PHIST=j.hist||[]; PPRODS=j.prods||[]; PR_AT=Date.now();
+  try{ const j=await api({action:'xls_prices'}); PRICES=j.rows||[]; PHIST=j.hist||[]; PPRODS=j.prods||[]; CODES=j.codes||[]; PR_AT=Date.now();
     if(POS.length) drawPos(); else prFabBadge(); if(btn) toast('ตารางราคา '+PRICES.length+' รายการ · '+new Set(PRICES.map(r=>r.chain)).size+' ห้าง'); }
   catch(e){ if(btn) toast('โหลดตารางราคาไม่ได้: '+e.message,1); } }
 function chainOf(p){
@@ -1121,9 +1190,18 @@ function prK(it,r){
   const x=nm.match(/[xX×]\s*(\d+)/); if(x){ const m=+x[1]; if(m===n) return 1; if(m>0&&m<n&&n%m===0) return n/m; }
   const pk=+it.pack||0; if(pk>1&&pk<=n&&n%pk===0) return pk;
   return 1; }
+/* ฐานรหัส: จับจาก รหัส/ชื่อที่ห้างพิมพ์ในใบ (refs) ก่อน → แก้รหัสสินค้า SSB ให้ตรงฐาน · ไม่งั้นจับจากรหัส SAP ที่จับได้แล้ว */
+const refList=r=>String(r.refs||'').split(',').map(x=>x.trim()).filter(Boolean);
+function codeMatch(it,ch){ if(!ch) return; const rows=CODES.filter(r=>r.chain===ch); if(!rows.length) return;
+  const k=ckey(it.item_code), nk=nkey(it.name);
+  let r=k?rows.find(x=>refList(x).some(f=>ckey(f)===k)):null;
+  if(!r&&nk) r=rows.find(x=>refList(x).some(f=>/[ก-๙a-z]{3}/i.test(f)&&nkey(f).length>=4&&nk.includes(nkey(f))));
+  if(r){ if(it.pc!==r.item_code){ const pd=PPRODS.find(x=>x.item_code===r.item_code); it.pc=r.item_code; it.pn=pd?pd.name:(r.item||r.item_code); it.pm='ฐานรหัส'; } it.cr=r; return; }
+  if(it.pc) it.cr=rows.find(x=>x.item_code===it.pc)||null; }
 function applyPrice(p){
   const ch=chainOf(p); p.prChain=ch;
-  p.items.forEach(it=>{ delete it.pr; if(!PR_AT) return;
+  p.items.forEach(it=>{ delete it.pr; delete it.cr; if(!PR_AT) return;
+    codeMatch(it,ch);
     const unfill=()=>{ if(it.pfill!=null&&it.price===it.pfill){ it.price=null; it.amount=null; } delete it.pfill; };   /* ราคาที่เคยเติมจากฐาน แต่ตอนนี้ไม่มีแถวราคาให้แล้ว (เปลี่ยนลูกค้า/ลบราคา) = ล้างออก ไม่ค้างราคาผิด */
     if(!ch){ unfill(); return; }
     const m=prRowOf(it,ch); if(!m){ unfill(); it.pr={st:'none'}; return; }
@@ -1149,6 +1227,7 @@ function prChip(p){ if(!p.prChain||!PR_AT) return ''; const c=prStat(p);
     +(c.fill?'<span class="chip" style="background:#e8f1fd;color:#1a5fb4;border-color:transparent" title="ห้างไม่ใส่ราคามา · เติมจากตารางราคา '+esc(p.prChain)+'">💲 เติมราคาจากฐาน '+c.fill+'</span>':'')
     +(!c.diff&&!c.fill&&c.ok?'<span class="chip gr" title="ตารางราคา '+esc(p.prChain)+'">💲 ราคาตรงฐาน</span>':''); }
 function prWarn(p){ const w=[]; if(!PR_AT) return w; const ch=p.prChain;
+  if(hasCodes(p)){ const nc=p.items.filter(it=>!String(it.barcode||'').trim()&&!(it.cr&&it.cr.code)); if(nc.length) w.push('🏷️ '+nc.length+' รายการยังไม่ได้ตั้งรหัสใน "ฐานรหัสสินค้า" '+ch+' · ช่อง Barcode ใช้รหัส SAP ของเราแทน (กด 🏷️ ฐานรหัสสินค้า ด้านบนเพื่อตั้ง)'); }
   if(!ch){ if(p.vsap) w.push('ลูกค้านี้ยังไม่ผูก "ห้างในตารางราคา" (⚙️ ฐานลูกค้า → แก้) · ยังเติม/เทียบราคาให้ไม่ได้'); return w; }
   const c=prStat(p), its=p.items.filter(it=>it.pr&&it.pr.v), eff=[...new Set(its.map(it=>thD(it.pr.v.eff)))].join(', ');
   if(c.fill) w.push('💲 เติมราคาจากตารางราคา '+ch+' '+c.fill+' รายการ (ราคาไม่รวม VAT มีผล '+eff+' · ช่องสีฟ้า) · ห้างไม่ได้ใส่ราคามาใน PO');
@@ -1281,7 +1360,7 @@ function priceDlg(){
       b.disabled=true;
       try{ const j=await api({action:'xls_price_save',p}); await loadPrices(); PR_SEL.chain=j.row.chain; toast('บันทึกราคา '+j.row.item+' แล้ว'+(j.logged?' · เก็บประวัติ':'')); mode='list'; draw(); }
       catch(err){ toast(err.message,1); b.disabled=false; } };
-    if(q('pDel')) q('pDel').onclick=async e=>{ const b=e.currentTarget; if(!confirm('ลบ "'+f.item+'" ('+f.chain+') ออกจากตารางราคา?\nประวัติราคายังเก็บไว้')) return; b.disabled=true;
+    if(q('pDel')) q('pDel').onclick=async e=>{ const b=e.currentTarget; if(!await ask('ลบ "'+f.item+'" ('+f.chain+') ออกจากตารางราคา?\nประวัติราคายังเก็บไว้')) return; b.disabled=true;
       try{ await api({action:'xls_price_del',id:f.id}); await loadPrices(); toast('ลบแล้ว'); mode='list'; draw(); }catch(err){ toast(err.message,1); b.disabled=false; } };
     setTimeout(()=>{ const i=q(f.chain?(f.id?'pc7':'pc3'):'pc1'); i&&i.focus(); },30);
   }
@@ -1302,7 +1381,7 @@ function priceDlg(){
     cnt();
     q('bkBack').onclick=()=>{ mode='list'; draw(); };
     q('bkSave').onclick=async e=>{ const list=pick(), eff=q('bk1').value; if(!list.length) return toast('ใส่ราคาใหม่อย่างน้อย 1 แถว',1); if(!eff) return toast('ใส่วันที่ราคามีผล',1);
-      if(!confirm('อัปเดตราคา '+PR_SEL.chain+' '+list.length+' รายการ\nราคามีผลวันที่ '+thD(eff)+'\n(ราคาเดิมเก็บในประวัติ)')) return;
+      if(!await ask('',{title:'อัปเดตราคา '+PR_SEL.chain,kv:[['จำนวน',list.length+' รายการ'],['ราคามีผล',thD(eff)]],foot:'ราคาเดิมเก็บไว้ในประวัติ ดูย้อนหลังได้',ok:'อัปเดตราคา'})) return;
       const b=e.currentTarget; b.disabled=true;
       try{ const j=await api({action:'xls_price_bulk',eff_date:eff,src:q('bk2').value.trim(),list}); await loadPrices(); toast('อัปเดตราคา '+j.updated+' รายการแล้ว'); mode='list'; draw(); }
       catch(err){ toast(err.message,1); b.disabled=false; } };
@@ -1384,7 +1463,7 @@ function priceDlg(){
         add=pick.filter(x=>!x.o).map(x=>({chain:x.it.chain,brand:x.it.brand,item:x.it.item,price_ex:x.it.price_ex,price_in:x.it.price_in==null?'':x.it.price_in,note:x.it.note}));
       if(!pick.length) return toast('ยังไม่ได้เลือกรายการ',1);
       const old=pick.filter(x=>x.st==='old').length;
-      if(!confirm('บันทึกราคาจาก '+(srcv||'ใบอนุมัติ')+'\nแก้ราคา '+upd.length+' รายการ · เพิ่มใหม่ '+add.length+' รายการ\nราคามีผลวันที่ '+thD(effv)+(old?'\n⚠ มี '+old+' รายการที่ใบเก่ากว่าราคาในฐาน':'')+'\n(ราคาเดิมเก็บในประวัติ)')) return;
+      if(!await ask('',{title:'บันทึกราคาจากใบอนุมัติ',sub:srcv||'',kv:[['แก้ราคา',upd.length+' รายการ'],['เพิ่มใหม่',add.length+' รายการ'],['ราคามีผล',thD(effv)]],note:old?'⚠ มี '+old+' รายการที่ใบนี้เก่ากว่าราคาในฐาน':'',foot:'ราคาเดิมเก็บไว้ในประวัติ ดูย้อนหลังได้',ok:'บันทึกราคา',tone:'ok'})) return;
       const b=e.currentTarget; b.disabled=true; b.innerHTML='<span class="spin"></span> กำลังบันทึก';
       try{ const j=await api({action:'xls_price_import',eff_date:effv,src:srcv,upd,add}); await loadPrices();
         toast('อัปเดตราคา '+j.updated+' · เพิ่มใหม่ '+j.added+' รายการแล้ว'+(j.errors&&j.errors.length?' · ไม่สำเร็จ '+j.errors.length:''),j.errors&&j.errors.length?1:0);
@@ -1398,7 +1477,7 @@ function priceDlg(){
   draw();
 }
 
-function boot(){ shell(); const b=$('bVen'); if(b){ b.hidden=false; b.onclick=()=>vendorDlg(); } const r=$('bVenR'); if(r){ r.hidden=false; r.onclick=()=>loadVendors(r); } const hb=$('bHist'); if(hb){ hb.hidden=false; hb.onclick=()=>histDlg(); } loadVendors(); prFab(); loadPrices(); }
+function boot(){ shell(); const b=$('bVen'); if(b){ b.hidden=false; b.onclick=()=>vendorDlg(); } const r=$('bVenR'); if(r){ r.hidden=false; r.onclick=()=>loadVendors(r); } const hb=$('bHist'); if(hb){ hb.hidden=false; hb.onclick=()=>histDlg(); } const cb=$('bCode'); if(cb){ cb.hidden=false; cb.onclick=()=>codeDlg(); } loadVendors(); prFab(); loadPrices(); }
 (async function(){
   try{
     await liff.init({liffId:LIFF_ID});
