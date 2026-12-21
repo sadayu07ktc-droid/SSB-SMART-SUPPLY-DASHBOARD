@@ -363,8 +363,7 @@ const OUT=[
   {k:'buyer',h:'Buyer',lv:'po',w:30},
   {k:'vsap',h:'Customer Code',lv:'po',w:14},   /* รหัสลูกค้า SAP (C…) จากฐานลูกค้า ไม่ใช่รหัสที่ห้างพิมพ์ใน PO · 15 ธ.ค. ทีม SAP ยืนยันชื่อ Customer Code · แม็คโครโปร -001 · Bill To Code 00000=สนญ. · Amount ก่อน VAT */
   {k:'line',h:'Line',lv:'it',num:'0',w:6},
-  {k:'barcode',h:'Barcode',lv:'it',w:16},
-  {k:'item_code',h:'Buyer Item Code',lv:'it',w:15},
+  {k:'barcode',h:'Barcode',lv:'it',w:18},   /* 21 ธ.ค. คุณน้อง: ทุกบริษัทใช้คอลัมน์เดียว · มีบาร์โค้ด = บาร์โค้ด · ไม่มี = รหัสสินค้าของห้าง (เลิกคอลัมน์ Buyer Item Code) */
   {k:'pc',h:'SAP Material',lv:'it',w:20},
   {k:'name',h:'Description',lv:'it',w:36},
   {k:'qty',h:'Qty',lv:'it',num:'#,##0.##',w:9},
@@ -845,7 +844,9 @@ function bcOk(v){
   let t=0; for(let i=d.length-2,k=3;i>=0;i--,k=4-k) t+=(+d[i])*k;
   return (10-t%10)%10===+d[d.length-1];
 }
-function bcState(it,p){ const d=bcDigits(it.barcode); return !d?'none':p&&p.vbc?'ok':!bcOk(d)?'bad':(it.pid&&it.pm!=='บาร์โค้ด'&&!(it.bcsrc==='xls'&&it.barcode===it.bcx))?'nodb':'ok'; }
+/* ช่อง Barcode ใน Excel: มีบาร์โค้ด = บาร์โค้ด · ไม่มี = รหัสสินค้าของห้าง (item_code) */
+const bcOut=it=>String(it.barcode||'').trim()||String(it.item_code||'').trim();
+function bcState(it,p){ const d=bcDigits(it.barcode); return !d?(String(it.item_code||'').trim()?'code':'none'):p&&p.vbc?'ok':!bcOk(d)?'bad':(it.pid&&it.pm!=='บาร์โค้ด'&&!(it.bcsrc==='xls'&&it.barcode===it.bcx))?'nodb':'ok'; }
 /* 15 ธ.ค. คุณน้อง: PO ไทยฟู้ดส์ต้องอัปโหลด PDF + Excel คู่กัน · PDF ไม่มีบาร์โค้ด บาร์โค้ดอยู่ใน Excel
    → Excel ที่อัปโหลดพร้อม PDF = "ไฟล์บาร์โค้ด" อ่านในเครื่อง ไม่ส่งไปอ่านเป็น PO (กัน PO ซ้ำ)
    ทุกแถวที่มีบาร์โค้ด (คอลัมน์หัว Barcode/บาร์โค้ด/EAN · หรือเลข 12–14 หลักที่เลขตรวจผ่าน) → จับรหัสในแถวเดียวกัน (รหัสห้าง 2100002245 ฯลฯ) และชื่อสินค้า
@@ -928,7 +929,7 @@ function drawPos(){
             +'<div class="f w"><label>ที่อยู่ออกใบกำกับ (Bill To Address) *</label><textarea data-h="bill_addr" data-pt rows="2" placeholder="เลขที่ ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์"'+(String(p.bill_addr||'').trim()?'':' class="bad"')+'>'+esc(p.bill_addr)+'</textarea></div></div>':'')+'</div>'; })():'')
       +'<div class="flds">'+HF.filter(([k])=>!(proOf(p)&&p.ptax&&/^(bill_to|tax_id|bill_code)$/.test(k))).map(([k,l,t])=>'<div class="f"><label>'+l+'</label><input data-h="'+k+'"'+(t==='date'?' type="date"':'')+' value="'+esc(p[k])+'"></div>').join('')+'</div>'
       +'<div class="tw"><table><thead><tr>'+IF.map(c=>'<th'+(c[2]?' style="text-align:right"':'')+'>'+c[1]+'</th>').join('')+'<th>สินค้าในฐาน SSB</th></tr></thead><tbody>'
-      +p.items.map((it,i)=>'<tr'+(ck.bad.has(i)?' class="bad"':'')+'>'+IF.map(c=>'<td'+(c[0]==='price'&&it.pr&&it.pr.st!=='none'?prCls(it):c[2]?' class="n"':c[0]==='barcode'&&(ck.bs[i]==='none'||ck.bs[i]==='bad')?' class="bcx"':c[0]==='barcode'&&it.bcsrc&&it.barcode===it.bcx?' class="bcf" title="'+(it.bcsrc==='code'?'รหัสห้าง (ห้างนี้ SAP จับด้วยรหัสห้าง)':'เติมจากไฟล์ Excel คู่')+'"':'')+'><input data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(c[2]?(it[c[0]]==null?'':it[c[0]]):it[c[0]])+'"'+(c[0]==='line'?' style="min-width:34px;width:40px"':c[0]==='name'?' style="min-width:240px"':c[0]==='barcode'?' style="min-width:138px"':c[0]==='item_code'?' style="min-width:118px"':c[0]==='pc'?' style="min-width:168px"':'')   /* 14 ธ.ค. คุณน้อง "ขยายช่องนี้หน่อย" บาร์โค้ด 13-14 หลักโดนตัด · รหัส SAP 19 ตัวก็ยาว */+' aria-label="'+c[1]+' แถว '+(i+1)+'"></td>').join('')
+      +p.items.map((it,i)=>'<tr'+(ck.bad.has(i)?' class="bad"':'')+'>'+IF.map(c=>'<td'+(c[0]==='price'&&it.pr&&it.pr.st!=='none'?prCls(it):c[2]?' class="n"':c[0]==='barcode'&&(ck.bs[i]==='none'||ck.bs[i]==='bad')?' class="bcx"':c[0]==='barcode'&&ck.bs[i]==='code'?' class="bcf" data-bco="'+esc(it.item_code)+'" title="ไม่มีบาร์โค้ด · ช่อง Barcode ใน Excel ใช้รหัสห้าง '+esc(it.item_code)+' แทน"':c[0]==='barcode'&&it.bcsrc&&it.barcode===it.bcx?' class="bcf" title="'+(it.bcsrc==='code'?'รหัสห้าง (ห้างนี้ SAP จับด้วยรหัสห้าง)':'เติมจากไฟล์ Excel คู่')+'"':'')+'><input data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(c[2]?(it[c[0]]==null?'':it[c[0]]):it[c[0]])+'"'+(c[0]==='line'?' style="min-width:34px;width:40px"':c[0]==='name'?' style="min-width:240px"':c[0]==='barcode'?' style="min-width:138px"':c[0]==='item_code'?' style="min-width:118px"':c[0]==='pc'?' style="min-width:168px"':'')   /* 14 ธ.ค. คุณน้อง "ขยายช่องนี้หน่อย" บาร์โค้ด 13-14 หลักโดนตัด · รหัส SAP 19 ตัวก็ยาว */+' aria-label="'+c[1]+' แถว '+(i+1)+'"></td>').join('')
         +'<td class="pm" title="'+esc(it.pm?'จับจาก'+it.pm:'')+'">'+(it.pn?esc(it.pn)+(it.pm&&it.pm!=='บาร์โค้ด'?' <span class="chip wn">'+esc(it.pm)+'</span>':''):'<span class="chip bd">ไม่ตรงฐาน</span>')+prNote(it)+'</td></tr>').join('')
       +'</tbody><tfoot><tr><td colspan="5" style="text-align:right">รวม</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.qty||0),0))+'</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.free||0),0))+'</td><td colspan="2"></td><td style="text-align:right">'+fmt(ck.sum)+'</td><td>'
       +(p.vat!=null?'VAT '+fmt(p.vat)+' · ':'')+(p.total!=null?'สุทธิ '+fmt(p.total):'')+'</td></tr></tfoot></table></div>'
@@ -940,6 +941,7 @@ function drawPos(){
     const p=POS.find(x=>x.uid==card.dataset.p);
     card.querySelector('[data-dl]').onclick=e=>dl([p],e.currentTarget);
     card.querySelector('[data-rm]').onclick=()=>{ POS=POS.filter(x=>x!==p); drawPos(); };
+    card.querySelectorAll('td[data-bco] input').forEach(i=>{ if(!i.value) i.placeholder=i.closest('td').dataset.bco; });   /* 21 ธ.ค. ไม่มีบาร์โค้ด = Excel ใช้รหัสห้าง (โชว์จางๆ) */
     const pt=card.querySelector('[data-ptax]'); if(pt) pt.onchange=()=>{ p.ptax=pt.checked; p.bcman=false;
       if(p.ptax){ if(!p.pt0) p.pt0={bill_to:p.bill_to||'',tax_id:p.tax_id||'',bill_addr:p.bill_addr||'',taxdb:p.taxdb}; if(!p.ptv) p.ptv={bill_to:'',tax_id:'',bill_addr:''}; Object.assign(p,p.ptv); delete p.taxdb; }
       else { p.ptv={bill_to:p.bill_to||'',tax_id:p.tax_id||'',bill_addr:p.bill_addr||''}; if(p.pt0){ Object.assign(p,p.pt0); if(p.taxdb==null) delete p.taxdb; } delete p.pt0; }
@@ -988,7 +990,7 @@ let _xl=null;
 function loadJs(u){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=u; s.onload=()=>res(); s.onerror=()=>rej(new Error('โหลดตัวอ่าน/สร้าง Excel ไม่ได้ · ตรวจอินเทอร์เน็ต')); document.head.appendChild(s); }); }
 function loadXlsx(){ return _xl||(_xl=(async()=>{ if(window.XLSX) return; if(!window.cptable) await loadJs(CPEXCEL_LIB); await loadJs(XLSX_LIB); })().catch(e=>{ _xl=null; throw e; })); }
 function cellOf(c,p,it,n){
-  let v=c.k==='line'?(it?n:''):c.lv==='it'?(it?it[c.k]:''):p[c.k];   /* คุณน้อง 14 ธ.ค.: Line = ลำดับจริงในใบ 1,2,3 (CJ พิมพ์ 10,20,30 → ดูเหมือนมี 10 รายการ) */
+  let v=c.k==='line'?(it?n:''):c.k==='barcode'?(it?bcOut(it):''):c.lv==='it'?(it?it[c.k]:''):p[c.k];   /* คุณน้อง 14 ธ.ค.: Line = ลำดับจริงในใบ 1,2,3 (CJ พิมพ์ 10,20,30 → ดูเหมือนมี 10 รายการ) */
   if(c.date){ if(/^\d{4}-\d{2}-\d{2}$/.test(v||'')){ const [y,mo,d]=v.split('-').map(Number); return {v:(Date.UTC(y,mo-1,d)-Date.UTC(1899,11,30))/864e5,t:'n',z:'dd/mm/yyyy'}; } return {v:'',t:'s'}; }
   if(c.num){ if(v==null||v===''||isNaN(+v)) return {v:'',t:'s'}; const x=Math.round(+v*10000)/10000; return {v:x,t:'n',z:c.num==='#,##0.##'&&Number.isInteger(x)?'#,##0':c.num}; }
   return {v:v==null?'':String(v),t:'s'};
