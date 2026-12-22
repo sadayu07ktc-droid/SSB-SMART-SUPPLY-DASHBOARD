@@ -847,11 +847,13 @@ function pickV(list,p){ if(list.length<2) return list[0]||null; const sub=v=>/-\
 const brandOf=p=>p.brand||(/lotus|โลตัส/i.test([p.buyer,p.buyer_short,p.ship_to,p.file].join(' '))?'Lotus':/seven|เซเว่น|ซีพี\s*ออลล์|cp\s*all/i.test([p.buyer,p.buyer_short,p.file].join(' '))?'7-Eleven':/big\s*c|บิ๊กซี/i.test([p.buyer,p.buyer_short,p.file].join(' '))?'Big C':'');
 function vendorOf(p){
   const b=brandOf(p); if(b){ const bk=vkey(b), l=VENDORS.filter(v=>vkey([v.chain,v.name,v.match].join(' ')).includes(bk)||(b==='Family'&&/tops|family|รีเทล/i.test([v.chain,v.name,v.match].join(' ')))); if(l.length||b==='Lotus') return pickV(l,p); }
+  /* 22 ธ.ค. โลตัส C100660 เลขภาษี/ชื่อบริษัทเดียวกับแม็คโคร C100142 (ซีพี แอ็กซ์ตร้า) → ใบที่ไม่ใช่ยี่ห้อโลตัส/เซเว่น/บิ๊กซี ห้ามจับแถวของยี่ห้อพวกนั้น */
+  const BRC=['lotus','7eleven','bigc','bigchyper'], VL=VENDORS.filter(v=>!BRC.includes(vkey(v.chain||'')));
   const tax=String(p.tax_id||'').replace(/\D/g,'');
-  if(tax.length===13){ const v=pickV(VENDORS.filter(v=>v.tax_id===tax),p); if(v) return v; }
+  if(tax.length===13){ const v=pickV(VL.filter(v=>v.tax_id===tax),p); if(v) return v; }
   const hay=vkey([p.buyer,p.bill_to,p.buyer_short].concat(isPro(p)?['makro']:[]).join(' '));
   let best=[], bl=0;
-  VENDORS.forEach(v=>[v.name].concat(String(v.match||'').split(/[,\n]/)).map(vkey).filter(t=>t.length>=2).forEach(t=>{ if(!hay.includes(t)) return; if(t.length>bl){ best=[v]; bl=t.length; } else if(t.length===bl&&!best.includes(v)) best.push(v); }));
+  VL.forEach(v=>[v.name].concat(String(v.match||'').split(/[,\n]/)).map(vkey).filter(t=>t.length>=2).forEach(t=>{ if(!hay.includes(t)) return; if(t.length>bl){ best=[v]; bl=t.length; } else if(t.length===bl&&!best.includes(v)) best.push(v); }));
   return pickV(best,p);
 }
 /* 15 ธ.ค. คุณน้อง: "แม็คโคร กับ แม็คโครโปร คือบริษัทเดียวกัน โปรเป็นสั่งออนไลน์ รหัส SAP จะใช้ -001 ต่อท้าย customer code"
