@@ -434,7 +434,7 @@ function shell(){
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="เลือกไฟล์ใบสั่งซื้อ PDF รูป หรือ Excel">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--primary)"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
       <b>ลากไฟล์ PO มาวางที่นี่ หรือกดเพื่อเลือกไฟล์</b>
-      <small>PDF / รูป / Excel / XML / TXT / CSV ของห้าง · เซเว่น-โลตัส (.TXT) บิ๊กซี-แฟมิลี่ (.CSV) แม็คโคร-GO (.XML) อ่านในเครื่องทันที แนบ PDF คู่กันเพื่อเติมชื่อปลายทาง · ได้ทีละหลายไฟล์ · ไฟล์ละไม่เกิน ${MAX_MB} MB · ไฟล์เดียวมีหลายใบ PO ได้ · ไทยฟู้ดส์ใช้ PDF ไฟล์เดียว (บาร์โค้ด = รหัสห้าง ใส่ให้เอง) · แม็คโคร/GoWholesale ใส่ XML + PDF คู่กัน (XML อ่านทันที · PDF เติมราคา/ที่อยู่) · Claude ที่เครื่องในออฟฟิศอ่านให้ ไฟล์ละประมาณ 20–60 วิ · ลบไฟล์ทันทีหลังอ่าน</small>
+      <small>PDF / รูป / Excel / XML / TXT / CSV ของห้าง · เซเว่น-โลตัส (.TXT) บิ๊กซี-แฟมิลี่ (.CSV) แม็คโคร-GO (.XML) ไทยฟู้ดส์ (.XLS) อ่านในเครื่องทันที แนบ PDF คู่กันเพื่อเติมชื่อปลายทาง · ได้ทีละหลายไฟล์ · ไฟล์ละไม่เกิน ${MAX_MB} MB · ไฟล์เดียวมีหลายใบ PO ได้ · ไทยฟู้ดส์ใช้ Excel (.XLS) เร็วสุด ราคาจากฐานราคา (บาร์โค้ด = รหัสห้าง ใส่ให้เอง) · แม็คโคร/GoWholesale ใส่ XML + PDF คู่กัน (XML อ่านทันที · PDF เติมราคา/ที่อยู่) · Claude ที่เครื่องในออฟฟิศอ่านให้ ไฟล์ละประมาณ 20–60 วิ · ลบไฟล์ทันทีหลังอ่าน</small>
     </div>
     <input type="file" id="fin" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.xlsx,.xlsm,.xls,.csv,.xml,.txt" multiple hidden>
     <div class="upc" id="upc" hidden aria-live="polite">
@@ -586,7 +586,7 @@ const BIGC_DC={
 let DC_ROWS=null, DC_REQ=[], IS_DEV=false, DC_T=0; const DC_SENT=new Set(), DC_Q=[];
 const DC_FB=[...Object.entries(SEVEN_DC).map(([c,v])=>({chain:'7-Eleven',code:c,name:v[0],addr:v[1]})),...Object.entries(MAKRO_DC).map(([c,v])=>({chain:'Makro',code:c,name:v[0],addr:v[1]})),
   ...Object.entries(LOTUS_DC).map(([c,v])=>({chain:'Lotus',code:c,name:v[0],addr:v[1]})),...Object.entries(BIGC_DC).map(([c,v])=>({chain:'Big C',code:c,store_code:v[0],name:v[1],addr:v[2]}))];
-const DC_TH={'7-Eleven':'เซเว่น',Makro:'แม็คโคร',Lotus:'โลตัส','Big C':'บิ๊กซี','GO Wholesale':'GO Wholesale',Family:'แฟมิลี่มาร์ท'};   /* แฟมิลี่ CSV ไม่มีรหัสคลัง → แถวรหัส ALL = ใช้ทุกใบ */   /* 22 ธ.ค. + GO (XML มีชื่อสาขาแต่ไม่มีที่อยู่ · รหัส POWSTR) */
+const DC_TH={'7-Eleven':'เซเว่น',Makro:'แม็คโคร',Lotus:'โลตัส','Big C':'บิ๊กซี','GO Wholesale':'GO Wholesale',Family:'แฟมิลี่มาร์ท','Thai Food Fresh':'ไทยฟู้ดส์'};   /* แฟมิลี่ CSV ไม่มีรหัสคลัง → แถวรหัส ALL = ใช้ทุกใบ */   /* 22 ธ.ค. + GO (XML มีชื่อสาขาแต่ไม่มีที่อยู่ · รหัส POWSTR) */
 const dcKey=p=>p.dcc==='Family'?'ALL':String((p.dcc==='Big C'?(p.ship_ean||p.ship_code):p.ship_code)||'').trim().toUpperCase();
 function applyDc(p){ if(!p||!p.dcc) return; const k=dcKey(p); if(!k) return;
   const d=(DC_ROWS||DC_FB).find(r=>r.chain===p.dcc&&String(r.code).trim().toUpperCase()===k);
@@ -643,6 +643,30 @@ function csvPos(txt){
     return g.size?[...g.values()]:null; }
   return null; }
 const dataPos=t=>ediPos(t)||csvPos(t);
+/* 22 ธ.ค. คุณน้อง "ถ้าเป็นไฟล์ Excel มันจะเร็วไง" → ไทยฟู้ดส์ .XLS (SpreadsheetML จาก SAP ชีต Detail) อ่านในเครื่องทันที ไม่ส่ง Claude
+   แถวละรายการ: Plant(รหัสคลัง) · Name · PO · PO Item · Delivery Date · Start Unloading Time · Material (PO) · Description · Qty.(Order Unit) · Qty.(Base Unit)
+   ไฟล์ไม่มีราคา/วันที่ PO/ที่อยู่ → ราคา = ฐานราคา (จับรหัสผ่านฐานรหัส pk_po_codes) · วันที่ PO = วันที่หัวรายงาน · ที่อยู่ = ฐานคลัง (Plant)
+   อัปโหลด PDF ตามมา = เติมช่องที่ว่างจาก PDF (mergeXml) */
+const TFF_ADDR='เลขที่ 1010 อาคารชินวัตรทาวเวอร์ 3 ชั้น 12 ถ.วิภาวดีรังสิต แขวงจตุจักร เขตจตุจักร กรุงเทพมหานคร 10900';
+function tffPos(wb){
+  const d=s=>{ const m=String(s||'').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''; };
+  for(const n of wb.SheetNames){
+    const R=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,blankrows:false,defval:''}).map(r=>r.map(cellTxt));
+    const hi=R.findIndex(r=>r.includes('Plant')&&r.includes('PO')&&r.includes('Material (PO)')); if(hi<0) continue;
+    const H=R[hi], ix=(k,o)=>{ let c=0; for(let i=0;i<H.length;i++) if(H[i]===k&&++c===(o||1)) return i; return -1; }, c=(r,k,o)=>{ const i=ix(k,o); return i<0?'':String(r[i]||'').trim(); };
+    const head=R.slice(0,hi).map(r=>r.join(' ')).join(' '), po_date=d((head.match(/วันที่\s*[\d.]+/)||[''])[0]), vc=(head.match(/Vendor\s*code\s*(\d+)/i)||[])[1]||'';
+    const g=new Map();
+    R.slice(hi+1).forEach(r=>{ const no=c(r,'PO'); if(!/^\d{6,}$/.test(no)) return; let p=g.get(no);
+      if(!p){ const t=c(r,'Start Unloading Time');
+        p={po_no:no, po_date, due_date:d(c(r,'Delivery Date')), buyer:'บริษัท ไทย ฟู้ดส์ เฟรซ มาร์เก็ต จำกัด', buyer_short:'ไทยฟู้ดส์', chain0:'Thai Food Fresh', bill_to:'บริษัท ไทย ฟู้ดส์ เฟรซ มาร์เก็ต จำกัด', bill_branch:'สำนักงานใหญ่',
+          bill_addr:TFF_ADDR, tax_id:'0105563089753', ship_code:c(r,'Plant'), ship_to:c(r,'Name'), ship_addr:'', vendor_code:vc, remark:t?'เวลาลงสินค้า '+t:'', currency:'THB', subtotal:null, vat:null, total:null, dsrc:'Excel ไทยฟู้ดส์', items:[]};
+        p.dcc='Thai Food Fresh'; applyDc(p); g.set(no,p); }
+      const q1=dNum(c(r,'Qty.')), q2=dNum(c(r,'Qty.',2));
+      p.items.push({line:c(r,'PO Item')||String(p.items.length+1), barcode:'', item_code:c(r,'Material (PO)')||c(r,'Material (Old Material Number)'), name:c(r,'Material Description'),
+        qty:q1, free:0, unit:c(r,'Order Unit'), pack:q1&&q2?Math.round(q2/q1*1000)/1000:null, price:null, disc:null, amount:null}); });
+    if(g.size) return [...g.values()];
+  }
+  return null; }
 /* สาขาผู้ซื้อ (ใบกำกับภาษี) → รหัส 5 หลัก: "สำนักงานใหญ่"/ไม่แจ้ง = 00000 · "สาขาที่ 12" / "00012" = 00012 */
 function billCode(b){ const t=String(b||'').trim(); if(!t||/สำนักงานใหญ่|สนญ|head\s*office|^h\.?o\.?$/i.test(t)) return '00000';
   const d=(t.match(/\d+/g)||[]).pop(); return d&&d.length<=5?d.padStart(5,'0'):'00000'; }
@@ -815,7 +839,9 @@ async function readOne(q){
         let b=''; for(let i=0;i<u8.length;i+=0x8000) b+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); q.xmlb64=btoa(b); } }
     if(q.xls){ const wb=await xlsBook(q); if(!q.bcm) q.bcm=xlsBarcodes(wb);
       if(q.dead) return;
-      if(!q.asPo&&q.bcm.rows&&(QUEUE.some(x=>!x.xls&&x.st!=='bad')||POS.some(p=>p.src!=='xls'))){ q.bc=1; q.st='ok'; applyXlsBc(); drawPos(); drawQ(); return; } }
+      if(!q.asPo&&q.bcm.rows&&(QUEUE.some(x=>!x.xls&&x.st!=='bad')||POS.some(p=>p.src!=='xls'))){ q.bc=1; q.st='ok'; applyXlsBc(); drawPos(); drawQ(); return; }
+      const tp=!q.gem&&tffPos(wb);   /* ไทยฟู้ดส์ .XLS = อ่านในเครื่องทันที */
+      if(tp){ q.xmlf=true; q.xls=false; q.st='run'; takeResult(q,{pos:tp,issues:['ไฟล์ Excel ไทยฟู้ดส์ไม่มีราคา · ราคาเติมจากฐานราคา','วันที่ PO ใช้วันที่หัวรายงาน · ที่อยู่ส่งของจากฐานคลัง (Plant)'],ms:Date.now()-q.t0},'อ่าน Excel ในเครื่อง'); drawQ(); return; } }
     if(!q.xls&&!q.xmlb64&&!q.part&&(/pdf$/i.test(q.f.type)||/\.pdf$/i.test(q.name))&&await splitPdf(q)) return;
     const body=q.xmlb64?{name:q.name,mime:'text/plain',b64:q.xmlb64}:q.xls?{name:q.name,mime:'text/csv',b64:await xlsText(q)}:{name:q.name,mime:q.f.type||'',b64:await b64Of(q.f)};
     if(q.gem){ q.st='run'; q.tr=Date.now(); drawQ(); takeResult(q,await api(Object.assign({action:'xls_read'},body)),'Gemini'); }
