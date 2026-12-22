@@ -548,6 +548,18 @@ function csvRows(t){ const out=[]; t.split(/\r?\n/).forEach(l=>{ if(!l.trim()) r
   for(;i<l.length;i++){ const c=l[i]; if(q){ if(c===q){ if(l[i+1]===q){ cur+=c; i++; } else q=''; } else cur+=c; } else if((c==='"'||c==="'")&&cur==='') q=c; else if(c===','){ r.push(cur); cur=''; } else cur+=c; }
   r.push(cur); out.push(r.map(x=>x.trim())); }); return out; }
 const ADDR={seven:'313 อาคาร ซี.พี. ทาวเวอร์ ชั้น 24 ถนนสีลม แขวงสีลม เขตบางรัก กรุงเทพฯ 10500', axtra:'1468 ถนนพัฒนาการ แขวงพัฒนาการ เขตสวนหลวง กรุงเทพมหานคร 10250', bigc:'88/9 ซอยสมานฉันท์-บาร์โบส แขวงพระโขนง เขตคลองเตย กรุงเทพมหานคร 10110'};
+/* 22 ธ.ค. คุณน้อง: TXT เซเว่นไม่มีที่อยู่ Ship to (ชื่อคลังก็ถูกตัด) → ฐานคลังเซเว่น ตามรหัส "นำส่ง" ในใบ PO (คัดจาก PDF 17 ธ.ค. 69)
+   อัปโหลด TXT ไฟล์เดียวพอ · คลังใหม่ที่ยังไม่มีในฐาน = ขึ้นเตือน "ที่อยู่ปลายทาง" → แนบ PDF คู่ ระบบเติมให้ แล้วบอก Claude เพิ่มเข้าฐาน */
+const SEVEN_DC={
+  W101:['ศูนย์กระจายสินค้าบางบัวทอง บมจ.ซีพี ออลล์','148 หมู่ 7 ถ.ตลิ่งชัน-สุพรรณบุรี ต.ละหาร บางบัวทอง นนทบุรี'],
+  W121:['คลัง RDC ชลบุรี (คลังดี)','123/11 หมู่ 4 ตำบลหนองปลาไหล อำเภอบางละมุง ชลบุรี 20150'],
+  W131:['คลัง RDC บุรีรัมย์ (คลังดี)','เลขที่ 46 หมู่ 5 ถนนบุรีรัมย์-ลำปลายมาศ ต.กระสัง เมืองบุรีรัมย์ บุรีรัมย์ 31000'],
+  W151:['คลัง RDC นครสวรรค์ (คลังดี)','เลขที่ 144 หมู่ที่ 6 ต.หนองเต่า เก้าเลี้ยว นครสวรรค์ 60230'],
+  W301:['คลัง RDC ลำพูน (คลังดี)','99 หมู่ 4 ต.หนองหนาม เมืองลำพูน ลำพูน 51000'],
+  W401:['RDC สุราษฎร์ (คลังสินค้าดี)','189 หมู่ที่ 8 ตำบลคลองไทร ท่าฉาง สุราษฎร์ธานี 84150'],
+  W501:['ศูนย์กระจายสินค้าสุวรรณภูมิ บมจ.ซีพี ออลล์','1035 ถ.ประชาพัฒนา แขวงทับยาว เขตลาดกระบัง กรุงเทพมหานคร 10520'],
+  W801:['ศูนย์กระจายสินค้าภูมิภาคขอนแก่น บมจ.ซีพี ออลล์','211 หมู่ที่ 8 ต.ดอนหัน เมืองขอนแก่น ขอนแก่น'],
+  W901:['คลัง DC มหาชัย (คลังดี)','เลขที่ 11/2 ถนนพระราม 2 ต.บางโทรัด เมืองสมุทรสาคร สมุทรสาคร 74000']};
 function ediPos(txt){
   const L=txt.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split('|')), f=(r,n)=>String(r[n-1]==null?'':r[n-1]).trim();
   const t=L.find(r=>r[0]==='T'); if(!t||!/^ORDERS/i.test(f(t,4))) return null;
@@ -556,7 +568,8 @@ function ediPos(txt){
   L.forEach(r=>{ if(r[0]==='H'){
       if(seven){ const pt=dNum(f(r,41)); p={po_no:f(r,3), po_date:dYmd(f(r,4)), due_date:dYmd(f(r,5)), buyer:f(r,23)||'บริษัท ซีพี ออลล์ จำกัด (มหาชน)', buyer_short:'เซเว่น อีเลฟเว่น', brand:'7-Eleven', chain0:'7-Eleven',
         bill_to:f(r,23)||'บริษัท ซีพี ออลล์ จำกัด (มหาชน)', bill_branch:'สำนักงานใหญ่', bill_addr:ADDR.seven, tax_id:'0107542000011', ship_code:f(r,18), ship_to:f(r,20),
-        vendor_code:f(r,26), payment:pt?'เครดิต '+pt+' วัน':'', currency:'THB', subtotal:null, vat:null, total:null, dsrc:'EDI เซเว่น', items:[]}; }
+        vendor_code:f(r,26), payment:pt?'เครดิต '+pt+' วัน':'', currency:'THB', subtotal:null, vat:null, total:null, dsrc:'EDI เซเว่น', items:[]};
+        const dc=SEVEN_DC[String(p.ship_code).toUpperCase()]; if(dc){ p.ship_to=dc[0]; p.ship_addr=dc[1]; } }
       else { const pt=dNum(f(r,41)), br=f(r,20); p={po_no:f(r,3), po_date:dYmd(f(r,4)), due_date:dYmd(f(r,5)), buyer:'บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)', buyer_short:'โลตัส', brand:'Lotus', chain0:'Lotus',
         bill_to:'บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)', bill_branch:!br||/^0+$/.test(br)?'สำนักงานใหญ่':br, bill_addr:ADDR.axtra, tax_id:f(r,53), ship_code:f(r,19), ship_to:'',
         vendor_code:f(r,26), payment:pt?'เครดิต '+pt+' วัน':'', contact:f(r,34), remark:f(r,8), currency:'THB', subtotal:null, vat:null, total:null, dsrc:'EDI โลตัส', items:[]}; }
@@ -1067,9 +1080,9 @@ function checks(p){
     if(p.xmlq!=null&&Math.abs(q-p.xmlq)>0.001) w.push('รวมจำนวนทุกแถว '+fmt(q)+' ไม่ตรงยอดรวมใน XML '+fmt(p.xmlq));
     if(p.items.some(it=>it.price==null)&&!p.pdf) w.push('XML ไม่มีราคา/ชื่อสาขา/ที่อยู่ · อัปโหลด PDF ของห้างคู่กัน ระบบเติมให้ตามเลข PO'); }
   const unk=p.src==='xml'&&!p.pdf?0:p.items.filter(it=>!it.pc).length; if(unk) w.push(unk+' รายการไม่ตรงฐานสินค้า SSB (ช่องรหัสสินค้าไว้รีเช็คเท่านั้น · SAP จับจากบาร์โค้ด)');
-  { const ms=[!String(p.po_no||'').trim()&&'เลข PO',!p.po_date&&'วันที่ PO',!p.due_date&&'วันส่ง',!p.vsap&&'รหัสลูกค้า SAP',!String(p.ship_code||'').trim()&&'Ship To Code',!String(p.ship_to||'').trim()&&'ชื่อปลายทาง',
+  { const ms=[!String(p.po_no||'').trim()&&'เลข PO',!p.po_date&&'วันที่ PO',!p.due_date&&'วันส่ง',!p.vsap&&'รหัสลูกค้า SAP',!String(p.ship_code||'').trim()&&'Ship To Code',!String(p.ship_to||'').trim()&&'ชื่อปลายทาง',!String(p.ship_addr||'').trim()&&'ที่อยู่ปลายทาง',
       p.items.some(it=>it.qty==null)&&'จำนวน',p.items.some(it=>it.price==null)&&'ราคา',p.items.some(it=>it.amount==null)&&'ยอดเงิน'].filter(Boolean);
-    if(ms.length) w.push('📋 ข้อมูลสำคัญยังขาด: '+ms.join(' · ')+(p.src==='xml'&&!p.pdf&&(!p.ship_to||!p.due_date)?' · อัปโหลด PDF ของใบนี้คู่กัน ระบบเติมให้':'')+(!p.vsap?' · ผูกรหัสลูกค้าที่ ⚙️ ฐานลูกค้า':'')); }
+    if(ms.length) w.push('📋 ข้อมูลสำคัญยังขาด: '+ms.join(' · ')+(p.src==='xml'&&!p.pdf&&(!p.ship_to||!p.ship_addr||!p.due_date)?' · อัปโหลด PDF ของใบนี้คู่กัน ระบบเติมให้':'')+(!p.vsap?' · ผูกรหัสลูกค้าที่ ⚙️ ฐานลูกค้า':'')); }
   prWarn(p).forEach(x=>w.push(x));
   { const mi=ptaxMiss(p); if(mi.length) w.push('\u0001แม็คโครโปร ขอใบกำกับภาษี · ยังขาด '+mi.join(' / ')+' (กรอกในกล่อง 🧾 ตามที่เซลแจ้งทางเมล)'); }
   if(!p.vsap) w.push('ยังไม่มี "'+(p.buyer_short||p.buyer||'ห้างนี้')+'" ในฐานลูกค้า · กด "➕ เพิ่มลงฐานลูกค้า" ใส่ครั้งเดียว ใบต่อไปจับให้เอง');
