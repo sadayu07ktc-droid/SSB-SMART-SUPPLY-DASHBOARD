@@ -434,7 +434,7 @@ function shell(){
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="เลือกไฟล์ใบสั่งซื้อ PDF รูป หรือ Excel">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--primary)"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
       <b>ลากไฟล์ PO มาวางที่นี่ หรือกดเพื่อเลือกไฟล์</b>
-      <small>PDF / รูป / Excel / XML / TXT / CSV ของห้าง · เซเว่น-โลตัส (.TXT) บิ๊กซี-แฟมิลี่ (.CSV) แม็คโคร-GO (.XML) ไทยฟู้ดส์ (.XLS) อ่านในเครื่องทันที แนบ PDF คู่กันเพื่อเติมชื่อปลายทาง · ได้ทีละหลายไฟล์ · ไฟล์ละไม่เกิน ${MAX_MB} MB · ไฟล์เดียวมีหลายใบ PO ได้ · ไทยฟู้ดส์ใช้ Excel (.XLS) เร็วสุด ราคาจากฐานราคา (บาร์โค้ด = รหัสห้าง ใส่ให้เอง) · แม็คโคร/GoWholesale ใส่ XML + PDF คู่กัน (XML อ่านทันที · PDF เติมราคา/ที่อยู่) · Claude ที่เครื่องในออฟฟิศอ่านให้ ไฟล์ละประมาณ 20–60 วิ · ลบไฟล์ทันทีหลังอ่าน</small>
+      <small>PDF / รูป / Excel / XML / TXT / CSV ของห้าง · เซเว่น-โลตัส (.TXT) บิ๊กซี-แฟมิลี่ (.CSV) แม็คโคร-GO (.XML) ไทยฟู้ดส์ (.XLS) อ่านในเครื่องทันที แนบ PDF คู่กันเพื่อเติมชื่อปลายทาง · ได้ทีละหลายไฟล์ · ไฟล์ละไม่เกิน ${MAX_MB} MB · ไฟล์เดียวมีหลายใบ PO ได้ · ไทยฟู้ดส์ใช้ Excel (.XLS) เร็วสุด ราคาจากฐานราคา (บาร์โค้ด = รหัสห้าง ใส่ให้เอง) · แม็คโคร/GoWholesale ใส่ XML + PDF คู่กัน · แฟมิลี่ใส่ CSV + PDF คู่กัน (ไฟล์อ่านทันที · PDF เติมวันส่ง/ราคา/ที่อยู่) · Claude ที่เครื่องในออฟฟิศอ่านให้ ไฟล์ละประมาณ 20–60 วิ · ลบไฟล์ทันทีหลังอ่าน</small>
     </div>
     <input type="file" id="fin" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.xlsx,.xlsm,.xls,.csv,.xml,.txt" multiple hidden>
     <div class="upc" id="upc" hidden aria-live="polite">
@@ -728,9 +728,10 @@ let DUP_TOLD=new Set();
 function mergeXml(){
   const xs=POS.filter(p=>p.src==='xml'); if(!xs.length) return;
   POS.filter(p=>p.src!=='xml').forEach(p=>{
-    const x=xs.find(x=>pkey(x.po_no).replace(/^0+/,'')===pkey(p.po_no).replace(/^0+/,'')&&(!/^\d+$/.test(x.ship_code||"")||!/^\d+$/.test(p.ship_code||"")||+x.ship_code===+p.ship_code||String(x.ship_code).length>=13||String(p.ship_code).length>=13)); if(!x) return;
+    const x=xs.find(x=>pkey(x.po_no).replace(/^0+/,'')===pkey(p.po_no).replace(/^0+/,'')&&((x.dccode&&x.ship_code===x.dccode)||!/^\d+$/.test(x.ship_code||"")||!/^\d+$/.test(p.ship_code||"")||+x.ship_code===+p.ship_code||String(x.ship_code).length>=13||String(p.ship_code).length>=13)); if(!x) return;
     if(String(x.ship_code||'').length>=13&&p.ship_code&&String(p.ship_code).length<13){ x.ship_ean=x.ship_code; x.ship_code=p.ship_code; }
-    ['buyer','buyer_short','bill_to','bill_addr','tax_id','bill_branch','ship_to','ship_addr','vendor_code','vendor_name','payment','contact','remark'].forEach(k=>{ if(p[k]&&(!x[k]||(x.bph&&/^buyer/.test(k)))) x[k]=p[k]; });
+    /* 22 ธ.ค. คุณน้อง: แฟมิลี่ CSV ไม่มีวันส่ง (มีแค่ใน PDF 'วันที่กำหนดส่ง') → เติมวันส่ง/วันที่ PO จาก PDF ด้วย (เฉพาะช่องว่าง) */
+    ['buyer','buyer_short','bill_to','bill_addr','tax_id','bill_branch','ship_to','ship_addr','vendor_code','vendor_name','payment','contact','remark','due_date','po_date'].forEach(k=>{ if(p[k]&&(!x[k]||(x.bph&&/^buyer/.test(k)))) x[k]=p[k]; });
     x.items.forEach((it,i)=>{
       const q=p.items.find(y=>y.item_code&&ckey(y.item_code)===ckey(it.item_code))||p.items.find(y=>bcDigits(y.barcode)&&bcDigits(y.barcode)===bcDigits(it.barcode))||(p.items.length===x.items.length?p.items[i]:null);
       if(!q) return;
