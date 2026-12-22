@@ -522,7 +522,7 @@ function xmlPos(txt){
   const ymd=s=>/^\d{8}$/.test(s)?s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6):/^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):'';
   const root=d.documentElement.tagName;
   if(root==='MAKRO_POS') return [...d.getElementsByTagName('MAKRO_PO')].map(m=>{ const h=m.getElementsByTagName('POHEADER')[0]||m, pt=T(h,'PAYMENTTERMS');
-    return {po_no:T(h,'PONO')||T(m,'POHEADNO'), po_date:ymd(T(h,'PODATE')), due_date:ymd(T(h,'SHIPTODATE')), buyer:'บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)', bill_to:'บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)', buyer_short:'แม็คโคร', bph:1, ship_code:T(h,'STORENO'),
+    return {po_no:T(h,'PONO')||T(m,'POHEADNO'), po_date:ymd(T(h,'PODATE')), due_date:ymd(T(h,'SHIPTODATE')), buyer:'บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)', bill_to:'บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)', buyer_short:'แม็คโคร', bph:1, ship_code:T(h,'STORENO'), ...mkDc(T(h,'STORENO')),
       payment:pt?(/^\d+$/.test(pt)?'เครดิต '+pt+' วัน':pt):'', currency:'THB', xmlq:num(T(h,'TOTALQUANTITY')), subtotal:null, vat:null, total:null,
       items:[...h.getElementsByTagName('POLINE')].map((l,i)=>({line:T(l,'POLINENUM')||String(i+1), barcode:T(l,'PRODUCTCODE'), item_code:T(l,'BUYERARTNO'), name:T(l,'PRODUCTDESCRIPTION'),
         qty:num(T(l,'ORDERQUANTITY')), free:0, unit:T(l,'UNITTYPE'), pack:num(T(l,'QUANTITYPERPACK')), price:null, disc:null, amount:null}))}; });
@@ -561,6 +561,16 @@ const SEVEN_DC={
   W801:['ศูนย์กระจายสินค้าภูมิภาคขอนแก่น บมจ.ซีพี ออลล์','211 หมู่ที่ 8 ต.ดอนหัน เมืองขอนแก่น ขอนแก่น'],
   W901:['คลัง DC มหาชัย (คลังดี)','เลขที่ 11/2 ถนนพระราม 2 ต.บางโทรัด เมืองสมุทรสาคร สมุทรสาคร 74000']};
 /* 22 ธ.ค. ฐานคลังโลตัส (รหัส "ส่งสินค้าไปที่" ในใบ) + บิ๊กซี (CSV ให้แค่ EAN 13 หลัก → รหัสคลังในใบ PDF) · คัดจาก PDF 17–18 ธ.ค. 69 */
+/* 22 ธ.ค. ฐานคลังแม็คโคร (XML ให้แค่ STORENO = เลขหน้าจุดของเลข PO) · คัดจาก PDF 17 ธ.ค. 69 */
+const MAKRO_DC={
+  '29':['บมจ.ซีพี แอ็กซ์ตร้า สาขาตรัง','89 หมู่ที่ 2 ต.โคกหล่อ อ.เมืองตรัง ตรัง 92000'],
+  '845':['บมจ.ซีพี แอ็กซ์ตร้า สาขาเอฟซี เชียงใหม่','230-230/1 หมู่ที่ 5 ต.หนองผึ้ง อ.สารภี เชียงใหม่ 50140'],
+  '847':['บมจ.ซีพี แอ็กซ์ตร้า คลังอาหารแห้งวังน้อยฟู้ดเซอร์วิส','ห้องเลขที่ W. 3/2-3 เลขที่ 141/5-6 หมู่ที่ 1 ต.พยอม อ.วังน้อย พระนครศรีอยุธยา 13170'],
+  '882':['บมจ.ซีพี แอ็กซ์ตร้า คลังสินค้าอาหารแห้ง บางนา','45/7 ห้องเลขที่ W4 ม.ที่ 1 ต.ศีรษะจระเข้ใหญ่ อ.บางเสาธง สมุทรปราการ 10570'],
+  '890':['บริษัท ซีพี แอ็กซ์ตร้า คลังสินค้าซีดีซี วังน้อย','เลขที่ 245,245/2-3 หมู่ 5 ตำบลลำไทร อำเภอวังน้อย พระนครศรีอยุธยา 13170'],
+  '896':['บมจ.ซีพี แอ็กซ์ตร้า สาขาเอฟซี ลาดกระบัง','7/15-16 ถ.ไอ ซี ดี แขวงคลองสามประเวศ เขตลาดกระบัง กรุงเทพฯ 10520'],
+  '897':['บมจ.ซีพี แอ็กซ์ตร้า สาขาเอฟซี บางกอกพอร์ต','118 หมู่ที่ 9 ต.สำโรง อ.พระประแดง สมุทรปราการ 10130']};
+const mkDc=c=>{ const d=MAKRO_DC[String(c||'').trim()]; return d?{ship_to:d[0], ship_addr:d[1]}:{}; };
 const LOTUS_DC={
   '01902':['LOTUS DC WANG-NOI (902)','เลขที่ 188/1 หมู่ที่ 4 ถนนพหลโยธิน ต.ลำไทร วังน้อย พระนครศรีอยุธยา 13170'],
   '01906':['LOTUS DC SAMKHOK (906)','30,30/1,30/2 หมู่ที่ 6 ต.คลองควาย สามโคก ปทุมธานี'],
