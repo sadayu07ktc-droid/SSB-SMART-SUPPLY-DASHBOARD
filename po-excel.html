@@ -529,7 +529,7 @@ function xmlPos(txt){
         qty:num(T(l,'ORDERQUANTITY')), free:0, unit:T(l,'UNITTYPE'), pack:num(T(l,'QUANTITYPERPACK')), price:null, disc:null, amount:null}))}; });
   if(root==='PWB') return [...d.getElementsByTagName('PO')].map(po=>{ const h=po.getElementsByTagName('Header')[0]||po, st=T(h,'POWSTRNAME'), pos=v=>{ const x=num(v); return x?x:null; };
     const nm=st.replace(/\s*(บจ\.?|บริษัท|สาขา).*$/,'').trim();
-    return {po_no:T(h,'PONUMBER')||po.getAttribute('PO_NUM')||'', po_date:ymd(T(h,'ORDERDATE')), due_date:ymd(T(h,'DELIVERYDATE')), buyer:nm, buyer_short:nm, bph:1, ship_to:st, ship_code:T(h,'POWSTR'),
+    return {po_no:T(h,'PONUMBER')||po.getAttribute('PO_NUM')||'', po_date:ymd(T(h,'ORDERDATE')), due_date:ymd(T(h,'DELIVERYDATE')), buyer:nm, buyer_short:nm, bph:1, ship_to:st, ship_code:T(h,'POWSTR'), dcc:/โฮลเซล|wholesale/i.test(st)?'GO Wholesale':'',
       payment:T(h,'POTERM'), currency:'THB', subtotal:pos(T(h,'POWCST')), vat:pos(T(h,'POWVAT')), total:pos(T(h,'POWNET')),
       items:[...po.getElementsByTagName('Detail')].map((l,i)=>({line:String(i+1), barcode:T(l,'POWUPC'), item_code:T(l,'SKUCODE'), name:T(l,'PRNAME'), qty:num(T(l,'QUANT')), free:0, unit:'',
         price:pos(T(l,'POWCS2')), disc:pos(T(l,'PT_PDISC')), amount:pos(T(l,'POWENT'))}))}; });
@@ -586,12 +586,12 @@ const BIGC_DC={
 let DC_ROWS=null, DC_REQ=[], IS_DEV=false, DC_T=0; const DC_SENT=new Set(), DC_Q=[];
 const DC_FB=[...Object.entries(SEVEN_DC).map(([c,v])=>({chain:'7-Eleven',code:c,name:v[0],addr:v[1]})),...Object.entries(MAKRO_DC).map(([c,v])=>({chain:'Makro',code:c,name:v[0],addr:v[1]})),
   ...Object.entries(LOTUS_DC).map(([c,v])=>({chain:'Lotus',code:c,name:v[0],addr:v[1]})),...Object.entries(BIGC_DC).map(([c,v])=>({chain:'Big C',code:c,store_code:v[0],name:v[1],addr:v[2]}))];
-const DC_TH={'7-Eleven':'เซเว่น',Makro:'แม็คโคร',Lotus:'โลตัส','Big C':'บิ๊กซี'};
-const dcKey=p=>String((p.dcc==='Big C'?(p.ship_ean||p.ship_code):p.ship_code)||'').trim().toUpperCase();
+const DC_TH={'7-Eleven':'เซเว่น',Makro:'แม็คโคร',Lotus:'โลตัส','Big C':'บิ๊กซี','GO Wholesale':'GO Wholesale',Family:'แฟมิลี่มาร์ท'};   /* แฟมิลี่ CSV ไม่มีรหัสคลัง → แถวรหัส ALL = ใช้ทุกใบ */   /* 22 ธ.ค. + GO (XML มีชื่อสาขาแต่ไม่มีที่อยู่ · รหัส POWSTR) */
+const dcKey=p=>p.dcc==='Family'?'ALL':String((p.dcc==='Big C'?(p.ship_ean||p.ship_code):p.ship_code)||'').trim().toUpperCase();
 function applyDc(p){ if(!p||!p.dcc) return; const k=dcKey(p); if(!k) return;
   const d=(DC_ROWS||DC_FB).find(r=>r.chain===p.dcc&&String(r.code).trim().toUpperCase()===k);
   const auto=!!p.dcfill&&p.ship_to===p.dcfill[0]&&p.ship_addr===p.dcfill[1], blank=!String(p.ship_addr||'').trim();   /* ไฟล์ห้างไม่มีที่อยู่ (เซเว่นมีชื่อย่อในช่อง 20) → ที่อยู่ว่าง = เติมทั้งชื่อ+ที่อยู่ · PDF เติมที่อยู่แล้ว = ไม่ทับ */
-  if(d){ p.dcmiss=0; if(p.dcc==='Big C'&&d.store_code){ p.ship_ean=k; p.ship_code=d.store_code; }
+  if(d){ p.dcmiss=0; if(p.dcc==='Big C'&&d.store_code){ p.ship_ean=k; p.ship_code=d.store_code; } else if(p.dcc==='Family'&&(!p.ship_code||p.ship_code===p.dccode)){ p.ship_code=d.store_code||''; p.dccode=p.ship_code; }
     if(blank||auto){ p.ship_to=d.name; p.ship_addr=d.addr||''; p.dcfill=[p.ship_to,p.ship_addr]; } }
   else{ if(auto){ p.ship_to=''; p.ship_addr=''; delete p.dcfill; } p.dcmiss=DC_ROWS?1:0; if(p.dcmiss) dcReport(p); } }
 function dcReport(p){ const k=p.dcc+'|'+dcKey(p); if(DC_SENT.has(k)||typeof api!=='function') return; DC_SENT.add(k); DC_Q.push({chain:p.dcc,code:dcKey(p),po_no:p.po_no||'',file:p.file||''});
@@ -636,7 +636,7 @@ function csvPos(txt){
     const g=new Map(), c=(r,n)=>{ const i=ix(n); return i<0?'':String(r[i]||'').trim(); };
     R.slice(1).forEach(r=>{ const no=c(r,'PoNO'); if(!no) return; let p=g.get(no);
       if(!p){ p={po_no:no, po_date:dYmd(c(r,'PoDate')), due_date:'', buyer:'บริษัท เซ็นทรัล ฟู้ด รีเทล จำกัด', buyer_short:'แฟมิลี่มาร์ท', brand:'Family', chain0:'Family', bill_to:'บริษัท เซ็นทรัล ฟู้ด รีเทล จำกัด',
-        tax_id:'0105535134278', vendor_code:c(r,'VendorCode'), ship_code:'', ship_to:'', currency:'THB', subtotal:null, vat:null, total:null, dsrc:'CSV แฟมิลี่มาร์ท', items:[]}; g.set(no,p); }
+        tax_id:'0105535134278', vendor_code:c(r,'VendorCode'), ship_code:'', ship_to:'', currency:'THB', subtotal:null, vat:null, total:null, dsrc:'CSV แฟมิลี่มาร์ท', items:[]}; p.dcc='Family'; applyDc(p); g.set(no,p); }
       const cs=dNum(c(r,'OrderQuantitUnit')), pcs=dNum(c(r,'OrderQuantity')), amt=dNum(c(r,'PurchaseAmount')), pk=dNum(c(r,'Size'));
       p.items.push({line:String(p.items.length+1), barcode:c(r,'Barcode'), item_code:c(r,'ProductCode'), name:c(r,'ProductNameTH')||c(r,'ProductNameEN'),
         qty:cs||pcs, free:0, unit:cs?'ลัง':c(r,'PurchaseUnitABBR'), pack:pk, price:amt!=null&&(cs||pcs)?dR4(amt/(cs||pcs)):dNum(c(r,'PurchaseUnitPrice')), disc:null, amount:amt}); });
@@ -1002,15 +1002,15 @@ function dcDlg(pre){
         +DC_REQ.map((r,i)=>'<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px;font-size:13px"><span>'+esc(DC_TH[r.chain]||r.chain)+' รหัส <b>'+esc(r.code)+'</b>'+(r.po_no?' · PO '+esc(r.po_no):'')+(r.file?' · '+esc(r.file):'')+(fromPo(r.chain,String(r.code).toUpperCase())?' <span class="chip gr">มีที่อยู่จาก PDF บนจอ</span>':'')+'</span><button class="btn sm" type="button" data-dq="'+i+'">เพิ่ม</button></div>').join('')+'</div>':'')
       +'<div class="vform">'
       +'<div class="f"><label>ห้าง *</label><select id="dch">'+Object.keys(DC_TH).map(c=>'<option value="'+esc(c)+'"'+((f.chain||ch)===c?' selected':'')+'>'+esc(DC_TH[c])+' · '+esc(c)+'</option>').join('')+'</select></div>'
-      +'<div class="f"><label>รหัสคลังตามไฟล์ห้าง *</label><input id="dcd" value="'+esc(f.code)+'" placeholder="เซเว่น W101 · แม็คโคร 882 · โลตัส 01902 · บิ๊กซี EAN 13 หลัก"></div>'
-      +'<div class="f"><label>Ship To Code ใน Excel (บิ๊กซีเท่านั้น)</label><input id="dsc" value="'+esc(f.store_code)+'" placeholder="เช่น 91915 · ว่าง = ใช้รหัสตามไฟล์"></div>'
+      +'<div class="f"><label>รหัสคลังตามไฟล์ห้าง *</label><input id="dcd" value="'+esc(f.code)+'" placeholder="เซเว่น W101 · แม็คโคร 882 · โลตัส 01902 · บิ๊กซี EAN 13 หลัก · GO 00934 · แฟมิลี่ ALL"></div>'
+      +'<div class="f"><label>Ship To Code ใน Excel (บิ๊กซี / แฟมิลี่)</label><input id="dsc" value="'+esc(f.store_code)+'" placeholder="เช่น 91915 · ว่าง = ใช้รหัสตามไฟล์"></div>'
       +'<div class="f wide"><label>ชื่อคลัง *</label><input id="dnm" value="'+esc(f.name)+'"></div>'
       +'<div class="f wide"><label>ที่อยู่ *</label><input id="dad" value="'+esc(f.addr)+'"></div>'
       +'<div class="f wide"><label>หมายเหตุ</label><input id="dno" value="'+esc(f.note)+'" placeholder="เช่น คัดจาก PDF PO 882.3306492"></div>'
       +'<div class="wide" style="display:flex;gap:8px;justify-content:flex-end">'+(f.id?'<button class="btn ghost" type="button" id="dnew">+ เพิ่มคลังใหม่แทน</button>':'')+'<button class="btn" type="button" id="dsave">'+(f.id?'บันทึกการแก้ไข':'+ เพิ่มลงฐานคลัง')+'</button></div></div>'
       +'<div class="prchips" style="margin:4px 0 10px">'+Object.keys(DC_TH).map(c=>'<button type="button" class="'+(c===ch?'on':'')+'" data-dcch="'+esc(c)+'">'+esc(DC_TH[c])+' '+(DC_ROWS||[]).filter(r=>r.chain===c).length+'</button>').join('')+'</div>'
       +(rows.length?'<table class="vt"><thead><tr><th style="width:14%">รหัสในไฟล์</th><th>ชื่อคลัง / ที่อยู่</th><th></th></tr></thead><tbody>'
-        +rows.map(r=>'<tr><td class="c">'+esc(r.code)+(r.store_code?'<div style="font-size:11.5px;color:var(--txt2)">Excel: '+esc(r.store_code)+'</div>':'')+'</td><td><b style="font-weight:600">'+esc(r.name)+'</b><div style="font-size:12px;color:var(--txt2)">'+esc(r.addr||'')+(r.note?' · '+esc(r.note):'')+'</div></td>'
+        +rows.map(r=>'<tr><td class="c">'+(r.code==='ALL'?'ALL<div style="font-size:11.5px;color:var(--txt2)">ทุกใบ</div>':esc(r.code))+(r.store_code?'<div style="font-size:11.5px;color:var(--txt2)">Excel: '+esc(r.store_code)+'</div>':'')+'</td><td><b style="font-weight:600">'+esc(r.name)+'</b><div style="font-size:12px;color:var(--txt2)">'+esc(r.addr||'')+(r.note?' · '+esc(r.note):'')+'</div></td>'
           +'<td style="white-space:nowrap"><button class="btn ghost sm" type="button" data-de="'+r.id+'">แก้</button> <button class="btn danger sm" type="button" data-dd="'+r.id+'">ลบ</button></td></tr>').join('')+'</tbody></table>'
         :'<div style="color:var(--txt2);font-size:13px;text-align:center;padding:14px">ยังไม่มีคลังของ'+esc(DC_TH[ch])+'ในฐาน</div>');
     m.querySelectorAll('[data-dcch]').forEach(b=>b.onclick=()=>{ ch=b.dataset.dcch; draw(); });
