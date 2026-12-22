@@ -179,6 +179,35 @@
   if (document.body) chip(); else document.addEventListener('DOMContentLoaded', chip);
 })();
 
+/* ── 🔁 ล็อกอิน LINE ค้างในเบราว์เซอร์หมดอายุ → ล็อกอินใหม่ให้เอง · 2026-12-22 ─────────────
+ *   อาการ: เปิดหน้าแล้วขึ้น "โหลดไม่สำเร็จ: The access token expired"
+ *   เหตุ: LIFF เก็บ access token ไว้ในเครื่อง (LIFF_STORE…) พอหมดอายุ liff.isLoggedIn() ยังตอบ true
+ *         หน้าเลยไม่เด้งล็อกอิน แต่ liff.getProfile() ถาม LINE แล้วโดนปฏิเสธ
+ *   แก้: getProfile พังเพราะโทเคนหมดอายุ → ทิ้งล็อกอินเก่า แล้วพาไปล็อกอิน LINE กลับมาหน้าเดิม
+ *   กันวน: ทำได้ครั้งเดียวใน 2 นาที (ถ้ายังพังอีก หน้าโชว์ error ตามเดิม) · ไม่ทำในแอป LINE (LIFF browser ได้โทเคนสดจากแอปเอง)
+ *   หน้าที่ใช้บัตร SSO ไม่ผ่านตรงนี้ (getProfile ถูกแทนด้วยบัญชีในบัตรแล้ว) */
+(function () {
+  var L = window.liff;
+  if (!L || !L.getProfile || L.__ssbSso || L.__ssbExp) return;
+  L.__ssbExp = true;
+  var real = L.getProfile.bind(L), K = 'ssb_relogin_at';
+  L.getProfile = function () {
+    return real().catch(function (e) {
+      var m = String((e && (e.message || e.code)) || e);
+      if (!/access token|expired|401/i.test(m)) throw e;
+      var inApp = false; try { inApp = !!(L.isInClient && L.isInClient()); } catch (x) {}
+      if (inApp) throw e;
+      var last = 0; try { last = +sessionStorage.getItem(K) || 0; } catch (x) {}
+      if (Date.now() - last < 120000) throw e;
+      try { sessionStorage.setItem(K, String(Date.now())); } catch (x) {}
+      try { L.logout(); } catch (x) {}
+      try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('LIFF_STORE') === 0) localStorage.removeItem(k); } } catch (x) {}
+      try { L.login({ redirectUri: location.href }); } catch (x) { throw e; }
+      return new Promise(function () {});   // กำลังไปหน้าล็อกอิน LINE → ไม่ต้องโชว์ error
+    });
+  };
+})();
+
 /* ── 🌓 ปุ่มธีมสี สว่าง/มืด ใช้ร่วมทุกหน้า · 2026-11-19 ──────────────────────────────────
  *   เดิม: หน้าเปลี่ยนสีตามโหมดของเครื่อง (prefers-color-scheme) อย่างเดียว → Windows ตั้งแอปสว่าง = หน้าเว็บสว่างเสมอ
  *   ใช้: <html data-ssb-theme> + ปุ่ม <button data-ssb-theme-btn></button> ที่ไหนก็ได้ในหน้า (ไฟล์นี้เติมไอคอน/ข้อความ/คลิกให้)
