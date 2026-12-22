@@ -837,11 +837,10 @@ function ask(msg,o){ o=o||{}; return new Promise(res=>{
   document.body.appendChild(m); m.querySelector('[data-y]').focus(); }); }
 function modal(html){ const m=document.createElement('div'); m.className='mask'; m.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>'; document.body.appendChild(m); m.close=()=>m.remove(); m.onclick=e=>{ if(e.target===m) m.close(); }; m.querySelectorAll('[data-x]').forEach(b=>b.onclick=m.close); return m; }
 /* 🏷️ ฐานรหัสสินค้า รายห้าง (pk_po_codes) · แก้ในตารางได้เลย แถวละปุ่มบันทึก */
-/* 21 ธ.ค. รหัสแนะนำ = ตัวย่อห้าง + รหัส SAP ตัด F5 หน้า / -0 ท้าย → เห็นรหัสแล้วรู้ว่าสินค้าไหน ห้างไหน
-   F5PK21-0100-012-1-0 → MKP-PK21-0100-012-1 (PK=ปาล์ม · 21 ถุง/22 ขวด/23 ปี๊บ/24 ถัง · 0100 = 1.00 ลิตร · 012 = 12 ชิ้น/ลัง · 1 = รุ่น) */
-const CODE_PFX={'Makro PRO Online':'MKP'};
-const codePfx=ch=>CODE_PFX[ch]||String(ch||'').replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase()||'SSB';
-const sugCode=(ch,ic)=>ic?codePfx(ch)+'-'+String(ic).replace(/^F5/,'').replace(/-0$/,''):'';
+/* 22 ธ.ค. คุณน้อง: ใช้ "การอ้างอิงของร้านค้า" ในใบเป็นรหัสสินค้าเลย ไม่ต้องสร้างรหัสใหม่ (เทียบ 5 ใบ เลขเดิมทุกใบ: 159234 ถัง 18L · S30487 ถุง 1L×12)
+   isRefCode = ตัวเลข/อังกฤษล้วน ไม่ใช่รหัส SAP (F5…) · refCode(row) = เลขตัวแรกในช่อง รหัส/ชื่อในใบ PO */
+const isRefCode=x=>/^[A-Za-z0-9][A-Za-z0-9-]{2,}$/.test(String(x||'').trim())&&!/^F5/i.test(String(x).trim());
+const refCode=r=>(r?refList(r).find(isRefCode):'')||'';
 function codeDlg(pre){
   let ch=pre||(CODES[0]&&CODES[0].chain)||'Makro PRO Online';
   const m=modal('<div class="hd"><b>🏷️ ฐานรหัสสินค้า · รหัสที่ใส่ช่อง Barcode ใน Excel</b><button class="x" type="button" data-x aria-label="ปิด">×</button></div><div class="bd" id="cbd"></div>');
@@ -850,29 +849,24 @@ function codeDlg(pre){
   const draw=()=>{ const rows=CODES.filter(r=>r.chain===ch), used=new Set(rows.map(r=>r.item_code));
     m.querySelector('#cbd').innerHTML='<p style="margin:0 0 10px;font-size:13px;color:var(--txt2)">ห้างที่มีฐานรหัส ช่อง <b>Barcode</b> ใน Excel จะใช้ <b>รหัสในฐาน</b> แทนรหัสที่ห้างพิมพ์ · ยังไม่ตั้ง = ใช้รหัส SAP ของเรา · ช่อง <b>รหัส/ชื่อในใบ PO</b> ใส่ "การอ้างอิงของร้านค้า" หรือชื่อที่ห้างพิมพ์ (คั่นด้วย ,) ระบบจะจับเป็นสินค้านี้ให้</p>'
       +'<div class="prchips" style="margin-bottom:10px">'+chains().map(c=>'<button type="button" class="'+(c===ch?'on':'')+'" data-cch="'+esc(c)+'">'+esc(c)+' '+CODES.filter(r=>r.chain===c).length+'</button>').join('')+'</div>'
-      +(rows.some(r=>!String(r.code||'').trim())?'<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn sm" type="button" id="cFill">✨ เติมรหัสแนะนำให้แถวที่ยังว่าง</button></div>':'')
-      +'<div style="font-size:12px;color:var(--txt2);margin:-2px 0 8px">รหัสแนะนำ = <b>'+esc(codePfx(ch))+'-</b> + รหัส SAP ตัด F5 หน้า / -0 ท้าย เช่น F5PK21-0100-012-1-0 → '+esc(codePfx(ch))+'-PK21-0100-012-1</div>'
+      +'<div style="font-size:12px;color:var(--txt2);margin:-2px 0 8px">รหัสสินค้า = เลข <b>"การอ้างอิงของร้านค้า"</b> ในใบ (เช่น 159234 · S30487) · ช่องรหัสว่าง = ใช้เลขอ้างอิงในใบ PO ให้อัตโนมัติ · ไม่มีเลขเลย = รหัส SAP</div>'
       +'<table class="vt ct"><thead><tr><th>สินค้า (รหัส SAP)</th><th style="width:22%">รหัสในช่อง Barcode</th><th style="width:30%">รหัส/ชื่อในใบ PO</th><th></th></tr></thead><tbody>'
       +rows.map(r=>'<tr data-cid="'+r.id+'"><td><b style="font-weight:600">'+esc(r.item||r.item_code)+'</b><div style="font-size:11.5px;color:var(--txt2)">SAP '+esc(r.item_code)+'</div></td>'
-        +'<td><input data-cf="code" value="'+esc(r.code)+'" placeholder="แนะนำ '+esc(sugCode(r.chain,r.item_code))+'" aria-label="รหัสในช่อง Barcode"></td>'
+        +'<td><input data-cf="code" value="'+esc(r.code)+'" placeholder="'+esc(refCode(r)?'ใช้ '+refCode(r):'ว่าง = เลขในใบ / SAP')+'" aria-label="รหัสในช่อง Barcode"></td>'
         +'<td><input data-cf="refs" value="'+esc(r.refs)+'" placeholder="เช่น S30487, 159234" aria-label="รหัสหรือชื่อในใบ PO"></td>'
         +'<td style="white-space:nowrap"><button class="btn sm" type="button" data-cs disabled>บันทึก</button> <button class="btn danger sm" type="button" data-cd aria-label="ลบ">ลบ</button></td></tr>').join('')
       +'<tr class="cadd"><td><select id="cNew" aria-label="เพิ่มสินค้า"><option value="">+ เพิ่มสินค้าในฐานรหัส '+esc(ch)+'</option>'+PPRODS.filter(x=>!used.has(x.item_code)).map(x=>'<option value="'+esc(x.item_code)+'">'+esc(x.name)+' · '+esc(x.item_code)+'</option>').join('')+'</select></td>'
-        +'<td><input id="cNc" placeholder="เลือกสินค้าแล้วเติมรหัสแนะนำให้"></td><td><input id="cNr" placeholder="รหัส/ชื่อในใบ PO"></td><td><button class="btn sm" type="button" id="cNs">เพิ่ม</button></td></tr></tbody></table>';
+        +'<td><input id="cNc" placeholder="ว่าง = ใช้เลขอ้างอิง"></td><td><input id="cNr" placeholder="เลขอ้างอิงในใบ เช่น 159234"></td><td><button class="btn sm" type="button" id="cNs">เพิ่ม</button></td></tr></tbody></table>';
     m.querySelectorAll('[data-cch]').forEach(b=>b.onclick=()=>{ ch=b.dataset.cch; draw(); });
     m.querySelectorAll('tr[data-cid]').forEach(tr=>{ const r=CODES.find(x=>x.id==tr.dataset.cid), sv=tr.querySelector('[data-cs]'), ins=[...tr.querySelectorAll('[data-cf]')];
       ins.forEach(i=>{ i.oninput=()=>{ sv.disabled=ins.every(x=>x.value.trim()===String(r[x.dataset.cf]||'')); }; i.onkeydown=e=>{ if(e.key==='Enter'&&!sv.disabled) sv.click(); }; });
       sv.onclick=async()=>{ sv.disabled=true; sv.innerHTML='<span class="spin"></span>';
-        try{ await api({action:'xls_code_save',p:{id:r.id,chain:r.chain,item_code:r.item_code,item:r.item,code:ins[0].value,refs:ins[1].value,note:r.note}}); await loadPrices(); toast('บันทึกรหัส '+(r.item||r.item_code)+' แล้ว'); draw(); }
+        try{ await api({action:'xls_code_save',p:{id:r.id,chain:r.chain,item_code:r.item_code,item:r.item,code:ins[0].value.trim()||refCode({refs:ins[1].value}),refs:ins[1].value,note:r.note}}); await loadPrices(); toast('บันทึกรหัส '+(r.item||r.item_code)+' แล้ว'); draw(); }
         catch(err){ toast(err.message,1); sv.disabled=false; sv.textContent='บันทึก'; } };
       tr.querySelector('[data-cd]').onclick=async e=>{ const b=e.currentTarget; if(!await ask('ลบ "'+(r.item||r.item_code)+'" ออกจากฐานรหัส '+r.chain+'?\nช่อง Barcode ของสินค้านี้จะกลับไปใช้รหัส SAP')) return; b.disabled=true;
         try{ await api({action:'xls_code_del',id:r.id}); await loadPrices(); toast('ลบแล้ว'); draw(); }catch(err){ toast(err.message,1); b.disabled=false; } }; });
-    q('cNew').onchange=()=>{ const c=q('cNc'); if(!c.value||c.dataset.auto) { c.value=sugCode(ch,q('cNew').value); c.dataset.auto=c.value?'1':''; } };
-    q('cNc').oninput=()=>{ delete q('cNc').dataset.auto; };
-    const fa=q('cFill'); if(fa) fa.onclick=async()=>{ const em=rows.filter(r=>!String(r.code||'').trim()); if(!await ask('เติมรหัสแนะนำให้ '+em.length+' รายการที่ยังว่าง?\nรูปแบบ '+codePfx(ch)+'- + รหัส SAP (ตัด F5 หน้า / -0 ท้าย) · แก้ทีหลังได้',{title:'เติมรหัสแนะนำ',ok:'เติมรหัส',tone:'ok'})) return; fa.disabled=true;
-      try{ for(const r of em) await api({action:'xls_code_save',p:{id:r.id,chain:r.chain,item_code:r.item_code,item:r.item,code:sugCode(r.chain,r.item_code),refs:r.refs,note:r.note}}); await loadPrices(); toast('เติมรหัสแนะนำ '+em.length+' รายการแล้ว'); draw(); }catch(err){ toast(err.message,1); fa.disabled=false; } };
     q('cNs').onclick=async e=>{ const ic=q('cNew').value; if(!ic) return toast('เลือกสินค้าก่อน',1); const pd=PPRODS.find(x=>x.item_code===ic), pr=PRICES.find(x=>x.chain===ch&&x.item_code===ic), b=e.currentTarget; b.disabled=true;
-      try{ await api({action:'xls_code_save',p:{chain:ch,item_code:ic,item:pr?pr.item:pd?pd.name:ic,code:q('cNc').value,refs:q('cNr').value}}); await loadPrices(); toast('เพิ่มแล้ว'); draw(); }catch(err){ toast(err.message,1); b.disabled=false; } }; };
+      try{ await api({action:'xls_code_save',p:{chain:ch,item_code:ic,item:pr?pr.item:pd?pd.name:ic,code:q('cNc').value.trim()||refCode({refs:q('cNr').value}),refs:q('cNr').value}}); await loadPrices(); toast('เพิ่มแล้ว'); draw(); }catch(err){ toast(err.message,1); b.disabled=false; } }; };
   const q=id=>m.querySelector('#'+id);
   if(!PR_AT) loadPrices().then(draw); draw(); }
 function vendorDlg(pre){
@@ -945,7 +939,9 @@ function bcOk(v){
 /* 21 ธ.ค. คุณน้อง: แม็คโครโปร รหัสในใบ (S30487/159234) เราไม่มี → ตั้ง "ฐานรหัสสินค้า" (pk_po_codes) เฉพาะห้าง
    ห้างที่มีฐานรหัส: ช่อง Barcode = รหัสในฐาน · ยังไม่ตั้ง = รหัส SAP ของเรา (pc) · ห้างอื่น: ไม่มีบาร์โค้ด = รหัสห้างในใบ */
 const hasCodes=p=>!!(p&&p.prChain&&CODES.some(r=>r.chain===p.prChain));
-const altCode=(it,p)=>hasCodes(p)?String((it.cr&&it.cr.code)||it.pc||'').trim():String(it.item_code||'').trim();
+/* 22 ธ.ค. ลำดับ: รหัสในฐาน → เลขอ้างอิงในฐาน → เลขอ้างอิงที่พิมพ์ในใบนี้ (สินค้าใหม่ยังไม่อยู่ในฐาน) → รหัส SAP */
+const ownCode=(it,p)=>hasCodes(p)?String((it.cr&&(it.cr.code||refCode(it.cr)))||(isRefCode(it.item_code)?it.item_code:'')||'').trim():'';
+const altCode=(it,p)=>hasCodes(p)?(ownCode(it,p)||String(it.pc||'').trim()):String(it.item_code||'').trim();
 const bcOut=(it,p)=>String(it.barcode||'').trim()||altCode(it,p);
 function bcState(it,p){ const d=bcDigits(it.barcode); return !d?(altCode(it,p)?'code':'none'):p&&p.vbc?'ok':!bcOk(d)?'bad':(it.pid&&it.pm!=='บาร์โค้ด'&&!(it.bcsrc==='xls'&&it.barcode===it.bcx))?'nodb':'ok'; }
 /* 15 ธ.ค. คุณน้อง: PO ไทยฟู้ดส์ต้องอัปโหลด PDF + Excel คู่กัน · PDF ไม่มีบาร์โค้ด บาร์โค้ดอยู่ใน Excel
@@ -1256,7 +1252,7 @@ function prChip(p){ if(!p.prChain||!PR_AT) return ''; const c=prStat(p);
     +(c.fill?'<span class="chip" style="background:#e8f1fd;color:#1a5fb4;border-color:transparent" title="ห้างไม่ใส่ราคามา · เติมจากตารางราคา '+esc(p.prChain)+'">💲 เติมราคาจากฐาน '+c.fill+'</span>':'')
     +(!c.diff&&!c.fill&&c.ok?'<span class="chip gr" title="ตารางราคา '+esc(p.prChain)+'">💲 ราคาตรงฐาน</span>':''); }
 function prWarn(p){ const w=[]; if(!PR_AT) return w; const ch=p.prChain;
-  if(hasCodes(p)){ const nc=p.items.filter(it=>!String(it.barcode||'').trim()&&!(it.cr&&it.cr.code)); if(nc.length) w.push('🏷️ '+nc.length+' รายการยังไม่ได้ตั้งรหัสใน "ฐานรหัสสินค้า" '+ch+' · ช่อง Barcode ใช้รหัส SAP ของเราแทน (กด 🏷️ ฐานรหัสสินค้า ด้านบนเพื่อตั้ง)'); }
+  if(hasCodes(p)){ const nc=p.items.filter(it=>!String(it.barcode||'').trim()&&!ownCode(it,p)); if(nc.length) w.push('🏷️ '+nc.length+' รายการไม่มีเลข "การอ้างอิงของร้านค้า" ทั้งในใบและในฐานรหัส '+ch+' · ช่อง Barcode ใช้รหัส SAP ของเราแทน (กด 🏷️ ฐานรหัสสินค้า ด้านบนเพื่อใส่เลข)'); }
   if(!ch){ if(p.vsap) w.push('ลูกค้านี้ยังไม่ผูก "ห้างในตารางราคา" (⚙️ ฐานลูกค้า → แก้) · ยังเติม/เทียบราคาให้ไม่ได้'); return w; }
   const c=prStat(p), its=p.items.filter(it=>it.pr&&it.pr.v), eff=[...new Set(its.map(it=>thD(it.pr.v.eff)))].join(', ');
   if(c.fill) w.push('💲 เติมราคาจากตารางราคา '+ch+' '+c.fill+' รายการ (ราคาไม่รวม VAT มีผล '+eff+' · ช่องสีฟ้า) · ห้างไม่ได้ใส่ราคามาใน PO');
