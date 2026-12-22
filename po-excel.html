@@ -560,6 +560,16 @@ const SEVEN_DC={
   W501:['ศูนย์กระจายสินค้าสุวรรณภูมิ บมจ.ซีพี ออลล์','1035 ถ.ประชาพัฒนา แขวงทับยาว เขตลาดกระบัง กรุงเทพมหานคร 10520'],
   W801:['ศูนย์กระจายสินค้าภูมิภาคขอนแก่น บมจ.ซีพี ออลล์','211 หมู่ที่ 8 ต.ดอนหัน เมืองขอนแก่น ขอนแก่น'],
   W901:['คลัง DC มหาชัย (คลังดี)','เลขที่ 11/2 ถนนพระราม 2 ต.บางโทรัด เมืองสมุทรสาคร สมุทรสาคร 74000']};
+/* 22 ธ.ค. ฐานคลังโลตัส (รหัส "ส่งสินค้าไปที่" ในใบ) + บิ๊กซี (CSV ให้แค่ EAN 13 หลัก → รหัสคลังในใบ PDF) · คัดจาก PDF 17–18 ธ.ค. 69 */
+const LOTUS_DC={
+  '01902':['LOTUS DC WANG-NOI (902)','เลขที่ 188/1 หมู่ที่ 4 ถนนพหลโยธิน ต.ลำไทร วังน้อย พระนครศรีอยุธยา 13170'],
+  '01906':['LOTUS DC SAMKHOK (906)','30,30/1,30/2 หมู่ที่ 6 ต.คลองควาย สามโคก ปทุมธานี'],
+  '01918':['LOTUS DC KHONKAEN (918)','เลขที่ 72 หมู่ที่ 11 ตำบลท่าพระ เมืองขอนแก่น ขอนแก่น 40260'],
+  '01991':['LOTUS DC SURATTHANI (991)','เลขที่ 8/88 หมู่ที่ 3 ต.หนองไทร อำเภอพุนพิน สุราษฎร์ธานี 84130'],
+  '11981':['LOTUS DC LUMPHUN (981)','100 หมู่ที่ 13 ตำบลมะเขือแจ้ เมืองลำพูน ลำพูน']};
+const BIGC_DC={
+  '8859061116586':['91915','บมจ. บิ๊กซี ซูเปอร์เซ็นเตอร์ (คลังธัญบุรี) DCMC01','เลขที่ 28 หมู่ 3 ต.คลองหก อ.คลองหลวง ปทุมธานี 12120'],
+  '8859061116685':['91101','บมจ. บิ๊กซี ซูเปอร์เซ็นเตอร์ (ศูนย์กระจายสินค้าบางปะอิน) BPINDC','เลขที่ 2565 หมู่ที่ 2 ต.คลองจิก อ.บางปะอิน จ.พระนครศรีอยุธยา 13160']};
 function ediPos(txt){
   const L=txt.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split('|')), f=(r,n)=>String(r[n-1]==null?'':r[n-1]).trim();
   const t=L.find(r=>r[0]==='T'); if(!t||!/^ORDERS/i.test(f(t,4))) return null;
@@ -572,7 +582,8 @@ function ediPos(txt){
         const dc=SEVEN_DC[String(p.ship_code).toUpperCase()]; if(dc){ p.ship_to=dc[0]; p.ship_addr=dc[1]; } }
       else { const pt=dNum(f(r,41)), br=f(r,20); p={po_no:f(r,3), po_date:dYmd(f(r,4)), due_date:dYmd(f(r,5)), buyer:'บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)', buyer_short:'โลตัส', brand:'Lotus', chain0:'Lotus',
         bill_to:'บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)', bill_branch:!br||/^0+$/.test(br)?'สำนักงานใหญ่':br, bill_addr:ADDR.axtra, tax_id:f(r,53), ship_code:f(r,19), ship_to:'',
-        vendor_code:f(r,26), payment:pt?'เครดิต '+pt+' วัน':'', contact:f(r,34), remark:f(r,8), currency:'THB', subtotal:null, vat:null, total:null, dsrc:'EDI โลตัส', items:[]}; }
+        vendor_code:f(r,26), payment:pt?'เครดิต '+pt+' วัน':'', contact:f(r,34), remark:f(r,8), currency:'THB', subtotal:null, vat:null, total:null, dsrc:'EDI โลตัส', items:[]};
+        const dc=LOTUS_DC[p.ship_code]; if(dc){ p.ship_to=dc[0]; p.ship_addr=dc[1]; } }
       out.push(p); }
     else if(r[0]==='D'&&p){
       const qty=dNum(f(r,13)), g=dNum(f(r,33)), ds=lotus?dNum(f(r,42)):0, amt=dNum(f(r,23));
@@ -589,7 +600,8 @@ function csvPos(txt){
       if(!p){ const pt=dNum(c(r,'Payment Term')); p={po_no:no, po_date:dYmd(c(r,'Order Date')), due_date:dYmd(c(r,'Delivery Date')), buyer:'บริษัท บิ๊กซี ซูเปอร์เซ็นเตอร์ จำกัด (มหาชน)', buyer_short:'บิ๊กซี', brand:'Big C', chain0:'Big C',
         bill_to:'บริษัท บิ๊กซี ซูเปอร์เซ็นเตอร์ จำกัด (มหาชน)', bill_branch:'สำนักงานใหญ่', bill_addr:ADDR.bigc, tax_id:'0107536000633', ship_code:c(r,'Ship To EAN Number'), ship_to:'',
         vendor_code:c(r,'Supplier Internal Code'), payment:pt?'เครดิต '+pt+' วัน':'', remark:[c(r,'Internal Department Code')+' '+c(r,'Internal Department Name'),c(r,'Order Note')].filter(x=>x.trim()).join(' · '),
-        currency:'THB', subtotal:dNum(c(r,'Net Amount')), vat:dNum(c(r,'Vat Amount')), total:dNum(c(r,'Total Amount')), dsrc:'CSV บิ๊กซี', items:[]}; g.set(no,p); }
+        currency:'THB', subtotal:dNum(c(r,'Net Amount')), vat:dNum(c(r,'Vat Amount')), total:dNum(c(r,'Total Amount')), dsrc:'CSV บิ๊กซี', items:[]};
+        const dc=BIGC_DC[p.ship_code]; if(dc){ p.ship_ean=p.ship_code; p.ship_code=dc[0]; p.ship_to=dc[1]; p.ship_addr=dc[2]; } g.set(no,p); }
       const qty=dNum(c(r,'Order Quantity')), amt=dNum(c(r,'After Discount'))??dNum(c(r,'Line Item Amount'));
       p.items.push({line:c(r,'Line Item Number')||String(p.items.length+1), barcode:c(r,'EAN Product Code'), item_code:c(r,'Internal Product Code'), name:c(r,'Product Description'),
         qty, free:dNum(c(r,'Free Quantity'))||0, unit:c(r,'Unit Type'), pack:dNum(c(r,'Packing Size')), price:qty&&amt!=null?dR4(amt/qty):dNum(c(r,'Gross Case Price')), disc:null, amount:amt}); });
