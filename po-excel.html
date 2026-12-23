@@ -534,10 +534,12 @@ function xmlPos(txt){
   const num=v=>{ v=String(v==null?'':v).replace(/,/g,'').trim(); return v===''||isNaN(+v)?null:+v; };
   const ymd=s=>/^\d{8}$/.test(s)?s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6):/^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):'';
   const root=d.documentElement.tagName;
-  if(root==='MAKRO_POS') return [...d.getElementsByTagName('MAKRO_PO')].map(m=>{ const h=m.getElementsByTagName('POHEADER')[0]||m, pt=T(h,'PAYMENTTERMS');
-    return {po_no:T(h,'PONO')||T(m,'POHEADNO'), po_date:ymd(T(h,'PODATE')), due_date:ymd(T(h,'SHIPTODATE')), buyer:'บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)', bill_to:'บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)', buyer_short:'แม็คโคร', bph:1, ship_code:T(h,'STORENO'), dcc:'Makro',
+  /* 23 ธ.ค. ใบเบเกอรี่ (BUYERCODE FBK) มีแถว "STORE108 15" = แบ่งยอดของแถวบนไปรายสาขา ไม่ใช่สินค้าเพิ่ม (ยอดรวมในใบไม่นับ) → ไม่เอาเป็นรายการ กันจำนวน/ยอดเบิ้ล 2 เท่า · เก็บไว้ในหมายเหตุ */
+  const isStore=l=>/^STORE\s*\d+\s+[\d.,]+$/i.test(T(l,'PRODUCTDESCRIPTION'));
+  if(root==='MAKRO_POS') return [...d.getElementsByTagName('MAKRO_PO')].map(m=>{ const h=m.getElementsByTagName('POHEADER')[0]||m, pt=T(h,'PAYMENTTERMS'), ls=[...h.getElementsByTagName('POLINE')], st=ls.filter(isStore);
+    return {remark:st.length?'แบ่งสาขา: '+st.map(l=>T(l,'PRODUCTDESCRIPTION')).join(' · '):'', po_no:T(h,'PONO')||T(m,'POHEADNO'), po_date:ymd(T(h,'PODATE')), due_date:ymd(T(h,'SHIPTODATE')), buyer:'บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)', bill_to:'บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)', buyer_short:'แม็คโคร', bph:1, ship_code:T(h,'STORENO'), dcc:'Makro',
       payment:pt?(/^\d+$/.test(pt)?'เครดิต '+pt+' วัน':pt):'', currency:'THB', xmlq:num(T(h,'TOTALQUANTITY')), subtotal:null, vat:null, total:null,
-      items:[...h.getElementsByTagName('POLINE')].map((l,i)=>({line:T(l,'POLINENUM')||String(i+1), barcode:T(l,'PRODUCTCODE'), item_code:T(l,'BUYERARTNO'), name:T(l,'PRODUCTDESCRIPTION'),
+      items:ls.filter(l=>!isStore(l)).map((l,i)=>({line:T(l,'POLINENUM')||String(i+1), barcode:T(l,'PRODUCTCODE'), item_code:T(l,'BUYERARTNO'), name:T(l,'PRODUCTDESCRIPTION'),
         qty:num(T(l,'ORDERQUANTITY')), free:0, unit:T(l,'UNITTYPE'), pack:num(T(l,'QUANTITYPERPACK')), price:null, disc:null, amount:null}))}; });
   if(root==='PWB') return [...d.getElementsByTagName('PO')].map(po=>{ const h=po.getElementsByTagName('Header')[0]||po, st=T(h,'POWSTRNAME'), pos=v=>{ const x=num(v); return x?x:null; };
     const nm=st.replace(/\s*(บจ\.?|บริษัท|สาขา).*$/,'').trim();
@@ -1194,7 +1196,8 @@ function checks(p){
   if(bd) w.push(bd+' รายการบาร์โค้ดไม่ตรงกับที่เก็บในฐานสินค้า SSB (จับสินค้าจากชื่อแทน) · ถ้า SAP ไม่ได้ผูกบาร์โค้ดนี้ จะจับสินค้าไม่ได้');
   if(p.src==='xml'){ const q=p.items.reduce((s,it)=>s+(+it.qty||0),0);
     if(p.xmlq!=null&&Math.abs(q-p.xmlq)>0.001) w.push('รวมจำนวนทุกแถว '+fmt(q)+' ไม่ตรงยอดรวมใน XML '+fmt(p.xmlq));
-    if(p.items.some(it=>it.price==null)&&!p.pdf) w.push('XML ไม่มีราคา/ชื่อสาขา/ที่อยู่ · อัปโหลด PDF ของห้างคู่กัน ระบบเติมให้ตามเลข PO'); }
+    if(p.items.some(it=>it.price==null)&&!p.pdf) w.push('XML ไม่มีราคา/ชื่อสาขา/ที่อยู่ · อัปโหลด PDF ของห้างคู่กัน ระบบเติมให้ตามเลข PO');
+    else if(!p.pdf&&p.prChain==='Makro'&&p.items.some(it=>it.pfill!=null&&it.pr&&it.pr.r&&it.pr.r.chain==='Makro')) w.push('XML แม็คโครไม่มีราคา · ตอนนี้ใช้ราคาจากฐาน · แนบ PDF ใบนี้คู่กัน เพื่อใช้ราคาจริงใน PO และเทียบกับฐาน'); }
   const unk=p.src==='xml'&&!p.pdf?0:p.items.filter(it=>!it.pc).length; if(unk) w.push(unk+' รายการไม่ตรงฐานสินค้า SSB (ช่องรหัสสินค้าไว้รีเช็คเท่านั้น · SAP จับจากบาร์โค้ด)');
   if(p.dcmiss) w.push('🏬 คลัง'+DC_TH[p.dcc]+' รหัส '+dcKey(p)+' ยังไม่มีในฐานคลัง · ระบบแจ้ง DEV ให้เพิ่มชื่อ+ที่อยู่แล้ว'+(IS_DEV?' · กด 🏬 ฐานคลัง เพื่อเพิ่ม':' · ระหว่างรอ แนบ PDF ใบนี้คู่กัน ระบบเติมให้'));
   { const ms=[!String(p.po_no||'').trim()&&'เลข PO',!p.po_date&&'วันที่ PO',!p.due_date&&'วันส่ง',!p.vsap&&'รหัสลูกค้า SAP',!String(p.ship_code||'').trim()&&'Ship To Code',!String(p.ship_to||'').trim()&&'ชื่อปลายทาง',!String(p.ship_addr||'').trim()&&'ที่อยู่ปลายทาง',
@@ -1400,7 +1403,7 @@ const brH=b=>BR_H[b]!=null?BR_H[b]:hueOf(b);
 const chH=c=>{ const l=[...new Set(PRICES.map(r=>r.chain))].sort((a,b)=>a.localeCompare(b,'th')), i=l.indexOf(c); return i<0?hueOf(c):Math.round(210+i*137.508)%360; };
 const bcList=r=>String(r.barcodes||'').split(',').filter(Boolean);
 function prRowOf(it,chain){
-  const rows=PRICES.filter(r=>r.chain===chain); if(!rows.length) return null;
+  const rows=PRICES.filter(r=>r.chain===chain||(chain==='Makro'&&r.chain==='Bakery Makro')); if(!rows.length) return null;   /* 23 ธ.ค. คุณน้อง: ถุงโบนัสเบเกอรี่ของแม็คโคร ดึงราคาจาก price list (ตาราง Bakery Makro) */
   const d=String(it.barcode||'').replace(/\D/g,''), d2=d.replace(/^1(?=\d{13}$)/,''), d0=String(it.bc0||'').replace(/\D/g,'');
   const r=d||d0?rows.find(x=>bcList(x).some(b=>(d&&(b===d||b===d2))||(d0&&b===d0))):null; if(r) return {r,how:'บาร์โค้ด'};
   if(it.pc){ const c=rows.filter(x=>x.item_code===it.pc); if(c.length===1||(c.length>1&&c.every(x=>+x.price_ex===+c[0].price_ex))) return {r:c[0],how:'รหัสสินค้า'}; }
@@ -1412,6 +1415,7 @@ function prVer(r,date){
   return h?{ex:+h.price_ex,inc:h.price_in==null?null:+h.price_in,eff:h.eff_date,old:1}:Object.assign(cur,{early:1}); }
 function prK(it,r){
   const n=+r.case_n||1; if(n<=1) return 1;
+  { const mk=+it.pack||0; if(r.chain==='Makro'&&mk>0&&mk<=n&&n%mk===0) return n/mk; }   /* 23 ธ.ค. แม็คโคร: บรรจุ = จำนวนชิ้นต่อหน่วยที่สั่ง (5 ล. = 1 แกลลอน · ถุง*3 = 3) → ราคาลัง ÷ (ชิ้นต่อลัง ÷ บรรจุ) · ตรงกับ PDF 230.53 / 274.14 / 136.682 */
   const nm=String(it.name||''), un=String(it.unit||'').trim();
   if(/\(ลัง\)|ลัง|หีบ/.test(nm+' '+un)||/^(CAS|CS|CTN|CT|CAR|CARTON|CASE|BOX)$/i.test(un)) return 1;   /* 18 ธ.ค. CAR = carton (ลัง) เดิมไม่รู้จัก → หาร pack ผิด */
   const x=nm.match(/[xX×]\s*(\d+)/); if(x){ const m=+x[1]; if(m===n) return 1; if(m>0&&m<n&&n%m===0) return n/m; }
