@@ -752,7 +752,7 @@ input.t24{font-variant-numeric:tabular-nums;letter-spacing:.02em;cursor:pointer}
       <a href="#helpers" data-t="helpers">เด็กรถใน</a>
       <a href="#report" data-t="report">สรุปสถานะรถ</a>
       <a class="tabx" href="pk-mk.html" target="_blank" rel="noopener" title="เปิดฟอร์มแผนการส่งมอบ FM-MK ของวันที่แพลน (แท็บใหม่)" onclick="this.href='pk-mk.html?date='+(document.getElementById('pdate').value||'')">📑 เปิดฟอร์ม FM-MK</a>
-      <a class="tabx" href="po-excel.html" target="_blank" rel="opener" title="อัปโหลด PDF ใบสั่งซื้อ (PO) ของห้าง แล้วแปลงเป็น Excel ตามรูปแบบห้าง (แท็บใหม่)">📄 PDF → Excel</a>
+      <a class="tabx" id="tPoXls" style="display:none" href="po-excel.html" target="_blank" rel="opener" title="อัปโหลด PDF ใบสั่งซื้อ (PO) ของห้าง แล้วแปลงเป็น Excel ตามรูปแบบห้าง (แท็บใหม่)">📄 PDF → Excel</a>
     </nav>
   </div>
 </header>
@@ -4289,6 +4289,8 @@ function gateMsg(h){ const g=document.getElementById('gate'); g.hidden=false; g.
     let info=null; try{ info=await ssbAdminPinInfo(MY_UID); }catch(e){}
     const ok = info&&info.isDev ? await ssbPinGate(MY_UID) : await ssbAdminPin(MY_UID,{info,text:'เข้าหน้าแพลนรถ Packing (เดโม)'});
     if(!ok){ gateMsg('🔐 ต้องใส่ PIN ก่อนเข้าหน้านี้<br><button class="btn pri" style="margin-top:12px" onclick="location.reload()">ใส่ PIN อีกครั้ง</button>'); return; }
+    /* 📤 23 ธ.ค. 69 คุณน้อง: หน้า PDF → Excel ย้ายไปให้แอดมินคลังบางนา (ประเภท PO_UPLOAD · ริชเมนูปุ่มเดียว) — แอดมิน Packing คนอื่นซ่อนปุ่ม · DEV ยังเห็น */
+    { const t=document.getElementById('tPoXls'); if(t&&info&&info.isDev) t.style.display=''; }
     gateMsg('<div class="spin"></div>กำลังโหลดรถ คนขับ และค่ากลาง DTC…');
     let r=null;
     for(let i=0;i<2&&!r;i++){ try{ const x=await fetch(PKD_URL+'?action=boot&userId='+encodeURIComponent(MY_UID)); r=await x.json(); }catch(e){ if(i) throw e; } }

@@ -370,7 +370,7 @@
     <button class="btn ghost" id="bDc" type="button" hidden title="ชื่อ+ที่อยู่คลังปลายทาง (Ship to) ที่ไฟล์ห้าง TXT/XML/CSV ให้มาแค่รหัส · เพิ่ม/แก้ได้เฉพาะ DEV">🏬 ฐานคลัง</button>
     <button class="btn ghost" id="bCode" type="button" hidden title="รหัสสินค้าที่ใส่ช่อง Barcode ใน Excel รายห้าง (เช่น แม็คโครโปร) + รหัส/ชื่อที่ห้างพิมพ์ในใบ ไว้จับคู่สินค้า">🏷️ ฐานรหัสสินค้า</button>
     <button class="btn ghost" id="bHist" type="button" hidden title="PO ที่ออก Excel ไปแล้วทั้งหมด (ทุกเครื่อง) · ค้นเลข PO ได้">📜 ประวัติ PO</button>
-    <a class="btn ghost" href="pk-daily.html">← แพลนรถ Packing</a>
+    <a class="btn ghost" id="bBack" href="pk-daily.html">← แพลนรถ Packing</a>
   </div>
   <div class="msg">กำลังเข้าสู่ระบบ…</div>
 </div>
@@ -1849,7 +1849,7 @@ function priceDlg(){
   draw();
 }
 
-function boot(){ shell(); const b=$('bVen'); if(b){ b.hidden=false; b.onclick=()=>vendorDlg(); } const r=$('bVenR'); if(r){ r.hidden=false; r.onclick=()=>loadVendors(r); } const hb=$('bHist'); if(hb){ hb.hidden=false; hb.onclick=()=>histDlg(); } const cb=$('bCode'); if(cb){ cb.hidden=false; cb.onclick=()=>codeDlg(); } dcBtn(); loadVendors(); prFab(); loadPrices(); }
+function boot(){ shell(); if(window.MY_TYPE==='PO_UPLOAD'){ const bk=$('bBack'); if(bk) bk.remove(); } const b=$('bVen'); if(b){ b.hidden=false; b.onclick=()=>vendorDlg(); } const r=$('bVenR'); if(r){ r.hidden=false; r.onclick=()=>loadVendors(r); } const hb=$('bHist'); if(hb){ hb.hidden=false; hb.onclick=()=>histDlg(); } const cb=$('bCode'); if(cb){ cb.hidden=false; cb.onclick=()=>codeDlg(); } dcBtn(); loadVendors(); prFab(); loadPrices(); }
 (async function(){
   try{
     await liff.init({liffId:LIFF_ID});
@@ -1857,6 +1857,7 @@ function boot(){ shell(); const b=$('bVen'); if(b){ b.hidden=false; b.onclick=()
     const p=await liff.getProfile(); MY_UID=p.userId||'';
     if(!MY_UID){ $('body').innerHTML='<div class="msg">ไม่พบ LINE UID</div>'; return; }
     let info=null; try{ info=await ssbAdminPinInfo(MY_UID); }catch(e){}
+    window.MY_TYPE=(info&&info.adminType)||'';   // 📤 PO_UPLOAD = แอดมินคลังบางนา (23 ธ.ค. 69) เข้าได้แค่หน้านี้ → ซ่อนลิงก์กลับแพลนรถ
     const ok=info&&info.isDev?await ssbPinGate(MY_UID):await ssbAdminPin(MY_UID,{info,text:'เข้าหน้า PDF → Excel'});
     if(ok) boot();
     else $('body').innerHTML='<div class="msg">🔐 ต้องใส่ PIN ก่อนเข้าหน้านี้<br><button class="btn" style="margin-top:12px" onclick="location.reload()">ใส่ PIN อีกครั้ง</button></div>';

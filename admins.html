@@ -148,6 +148,7 @@
     --t-EXECUTIVE:#9F1239; --t-EXECUTIVE-bg:#FCE7EC;
     --t-ACC_BULK:#6D28D9;  --t-ACC_BULK-bg:#EFE7FD;
     --t-YARD_BULK:#7C5A12; --t-YARD_BULK-bg:#F6EED9;
+    --t-PO_UPLOAD:#047857; --t-PO_UPLOAD-bg:#DDF4EA;
     --t-DEV:#B42318;       --t-DEV-bg:#FDECEA;
     --t-none:#6B7A70;      --t-none-bg:#EEF1EE;
   }
@@ -159,6 +160,7 @@
     --t-EXECUTIVE:#EE6B8B; --t-EXECUTIVE-bg:#351019;
     --t-ACC_BULK:#B49AF5;  --t-ACC_BULK-bg:#241A3D;
     --t-YARD_BULK:#D9B25A; --t-YARD_BULK-bg:#2E2510;
+    --t-PO_UPLOAD:#5FD3A5; --t-PO_UPLOAD-bg:#10291F;
     --t-DEV:#F97066;       --t-DEV-bg:#3A1411;
     --t-none:#8A9B91;      --t-none-bg:#1E2A24;}}
   :root[data-theme="dark"]{
@@ -169,6 +171,7 @@
     --t-EXECUTIVE:#EE6B8B; --t-EXECUTIVE-bg:#351019;
     --t-ACC_BULK:#B49AF5;  --t-ACC_BULK-bg:#241A3D;
     --t-YARD_BULK:#D9B25A; --t-YARD_BULK-bg:#2E2510;
+    --t-PO_UPLOAD:#5FD3A5; --t-PO_UPLOAD-bg:#10291F;
     --t-DEV:#F97066;       --t-DEV-bg:#3A1411;
     --t-none:#8A9B91;      --t-none-bg:#1E2A24;}
   :root[data-theme="light"]{
@@ -179,6 +182,7 @@
     --t-EXECUTIVE:#9F1239; --t-EXECUTIVE-bg:#FCE7EC;
     --t-ACC_BULK:#6D28D9;  --t-ACC_BULK-bg:#EFE7FD;
     --t-YARD_BULK:#7C5A12; --t-YARD_BULK-bg:#F6EED9;
+    --t-PO_UPLOAD:#047857; --t-PO_UPLOAD-bg:#DDF4EA;
     --t-DEV:#B42318;       --t-DEV-bg:#FDECEA;
     --t-none:#6B7A70;      --t-none-bg:#EEF1EE;}
 
@@ -268,20 +272,23 @@ const TYPES=[
   {v:'MANAGER',   t:'ผู้จัดการ',        d:'คุมทั้ง 3 แผนก (ไร่ · Bulk · Packing) เห็นงานทุกงาน · ถ้าปิด “อนุมัติ/จัดการ” จะไม่ได้รับงาน Packing'},
   {v:'EXECUTIVE', t:'ผู้บริหาร',        d:'ดูภาพรวม · ไม่ได้รับงาน Packing ให้อนุมัติ'},
   {v:'ACC_BULK',  t:'บัญชี Bulk',       d:'รับแพลนส่งมอบ Bulk ทาง LINE + อีเมล ทุกครั้งที่อัปโหลด (รับรู้อย่างเดียว) · ไม่รับแจ้งเตือนงานไร่ · ต้องใส่อีเมล'},
-  {v:'YARD_BULK', t:'แอดมินพันตัน',     d:'รับแพลนส่งมอบ Bulk ทาง LINE · ดูคิวรถเข้าโหลดที่พันตัน · ไม่รับแจ้งเตือนงานไร่'}
+  {v:'YARD_BULK', t:'แอดมินพันตัน',     d:'รับแพลนส่งมอบ Bulk ทาง LINE · ดูคิวรถเข้าโหลดที่พันตัน · ไม่รับแจ้งเตือนงานไร่'},
+  {v:'PO_UPLOAD', t:'อัปโหลด PO',       d:'แอดมินคลังบางนา · ริชเมนูปุ่มเดียว เข้าได้แค่หน้า PDF → Excel ใบสั่งซื้อ (ทำได้ทุกอย่างในหน้านั้น) · ไม่รับแจ้งเตือนงานไร่'}
 ];
 /* ACC_BULK / YARD_BULK = ไม่รับแจ้งเตือนงานไร่ (หลังบ้าน admin-perms ปิด can_notify ให้เสมอ) · 2026-10-14 */
 const BULK_ONLY=['ACC_BULK','YARD_BULK'];
+/* 📤 23 ธ.ค. 69 PO_UPLOAD (คลังบางนา) = ไม่รับแจ้งเตือนงานไร่เหมือนกัน (admin-perms NO_FARM_NOTIFY) */
+const NO_NOTIFY=BULK_ONLY.concat(['PO_UPLOAD']);
 const packOK=(ty,mg)=> ty==='ADMIN' ? true : ty==='MANAGER' ? !!mg : false;
 /* สีประจำประเภท — ถ้าประเภทไม่รู้จักใช้สีกลาง */
-const TKEYS=['DEV','ADMIN','ADMIN_PK','ADMIN_BULK','MANAGER','EXECUTIVE','ACC_BULK','YARD_BULK'];
+const TKEYS=['DEV','ADMIN','ADMIN_PK','ADMIN_BULK','MANAGER','EXECUTIVE','ACC_BULK','YARD_BULK','PO_UPLOAD'];
 /* 🛠️ 27 พ.ย. ชนิด DEV — ตั้งจากหลังบ้านเท่านั้น (คุณน้องเคาะ) · หน้านี้โชว์ป้าย + กรองได้ แต่เลือก/เปลี่ยนชนิดเป็นหรือจาก DEV ไม่ได้
    รับแจ้งเตือนของ DEV ตั้งที่ 🛠️ Developer → ⚙️ ตั้งค่า DEV (ไร่/Bulk/Packing) · ⚠️ Edge admin-perms ตีกลับเหมือนกัน */
 const DEV_T={v:'DEV',t:'🛠️ DEV',d:'นักพัฒนาระบบ · เข้าได้ทุกหน้า · เลือกรับแจ้งเตือนทีละหน่วยงานที่หน้า Developer'};
 const LEGEND_TYPES=[DEV_T].concat(TYPES);
 const isDevRow=()=>!!(ADMINS[IDX]&&ADMINS[IDX].type==='DEV');
 /* คนที่ได้แจ้งเตือน LINE จริง = เปิดแจ้งเตือน + Active + ไม่ใช่ ADMIN_BULK (utils.gs getAdminUids · 2026-10-08) */
-const notifyReal=()=>ADMINS.filter(a=>a.notify&&a.active&&a.type!=='ADMIN_BULK'&&BULK_ONLY.indexOf(a.type)<0).length;
+const notifyReal=()=>ADMINS.filter(a=>a.notify&&a.active&&a.type!=='ADMIN_BULK'&&NO_NOTIFY.indexOf(a.type)<0).length;
 const tkey=t=>TKEYS.indexOf(t)>=0?t:'none';
 const tstyle=t=>`--tc:var(--t-${tkey(t)});--tbg:var(--t-${tkey(t)}-bg)`;
 
@@ -428,13 +435,16 @@ function effective(d){
     : d.type==='ADMIN_PK' ? {v:false,why:'ADMIN_PK เป็นผู้ส่งคำขอเอง'}
     : d.type==='ADMIN_BULK' ? {v:false,why:'ADMIN_BULK ดูแลงาน Bulk'}
     : BULK_ONLY.indexOf(d.type)>=0 ? {v:false,why:d.type+' ดูแลแพลน Bulk'}
+    : d.type==='PO_UPLOAD' ? {v:false,why:'แอดมินคลังบางนา อัปโหลด PO อย่างเดียว'}
     : {v:false,why:'EXECUTIVE ถูกตัดออกในโค้ด'};
   const bulkOnly = BULK_ONLY.indexOf(d.type)>=0;
-  const notifyReal = d.notify && d.active && d.type!=='ADMIN_BULK' && !bulkOnly;
+  const poOnly = d.type==='PO_UPLOAD';
+  const notifyReal = d.notify && d.active && d.type!=='ADMIN_BULK' && !bulkOnly && !poOnly;
   return [
-    {ic:'🔑',lb:'เข้าหน้าแอดมินทุกหน้า',st:'y',tx:'ได้',note:'มีชื่อในตาราง admins = เข้าได้เลย'},
+    poOnly ? {ic:'📤',lb:'เข้าหน้าแอดมิน',st:'w',tx:'เฉพาะหน้า PO',note:'ริชเมนูปุ่มเดียว → หน้า PDF → Excel ใบสั่งซื้อ · ไม่เห็นเมนูแอดมินอื่น'}
+    : {ic:'🔑',lb:'เข้าหน้าแอดมินทุกหน้า',st:'y',tx:'ได้',note:'มีชื่อในตาราง admins = เข้าได้เลย'},
     {ic:'🔔',lb:'รับแจ้งเตือน LINE',st:notifyReal?'y':'n',tx:notifyReal?'ได้รับ':'ไม่ได้รับ',
-      note:bulkOnly?'ไม่รับแจ้งเตือนงานไร่ — ได้แพลน Bulk ทาง LINE'+(d.type==='ACC_BULK'?' + อีเมล':'')+' แทน':d.type==='ADMIN_BULK'?'แอดมิน Bulk ยังไม่รับแจ้งเตือน (ตอนนี้มีแต่งานไร่) — เปิดเมื่อมีงาน Bulk':!d.notify?'ปิดรับแจ้งเตือนอยู่':(!d.active?'เปิดไว้ แต่บัญชีถูกปิดใช้งาน → ระบบข้าม':'ออเดอร์ใหม่ · ชั่งเสร็จ · ลา · แจ้งซ่อม')},
+      note:poOnly?'แอดมินคลังบางนา — ไม่รับแจ้งเตือนงานไร่':bulkOnly?'ไม่รับแจ้งเตือนงานไร่ — ได้แพลน Bulk ทาง LINE'+(d.type==='ACC_BULK'?' + อีเมล':'')+' แทน':d.type==='ADMIN_BULK'?'แอดมิน Bulk ยังไม่รับแจ้งเตือน (ตอนนี้มีแต่งานไร่) — เปิดเมื่อมีงาน Bulk':!d.notify?'ปิดรับแจ้งเตือนอยู่':(!d.active?'เปิดไว้ แต่บัญชีถูกปิดใช้งาน → ระบบข้าม':'ออเดอร์ใหม่ · ชั่งเสร็จ · ลา · แจ้งซ่อม')},
     {ic:'📦',lb:'ได้รับงาน Packing ให้อนุมัติ',st:pk.v?'y':'n',tx:pk.v?'ได้รับ':'ไม่ได้รับ',note:pk.why},
     {ic:'📊',lb:'เข้า Dashboard',st:'w',tx:'ไม่มีผล',note:'ค่าในฐาน: "'+(d.dashRaw||'(ว่าง)')+'" — ยังไม่มีโค้ดตรวจค่านี้'}
   ];
@@ -448,7 +458,7 @@ async function open_(i){
 function draw(){
   const eff=effective(D), o=ADMINS[IDX];
   const dirty = D.type!==o.type || D.notify!==o.notify || D.manage!==o.manage || (D.email||'')!==(o.email||'');
-  const bulkOnly = BULK_ONLY.indexOf(D.type)>=0, devRow = o.type==='DEV';
+  const bulkOnly = NO_NOTIFY.indexOf(D.type)>=0, devRow = o.type==='DEV';   // รวม PO_UPLOAD (ปิดแจ้งเตือนงานไร่)
   $('#dw').classList.toggle('ro-lock', !PERM.canEdit);
   $('#dw').innerHTML=`
     <div class="dwhead"><div class="top"><h2>${esc(D.name||'—')}</h2>
@@ -509,12 +519,12 @@ function draw(){
     <div class="foot">บันทึกลงคอลัมน์: ประเภท · รับแจ้งเตือน · อนุมัติ/จัดการ · อีเมล (ตาราง admins)</div>`;
   $('#dw').focus();
 }
-function setType(v){ if(!PERM.canEdit||isDevRow()||v==='DEV') return; D.type=v; if(BULK_ONLY.indexOf(v)>=0) D.notify=false; draw(); }
+function setType(v){ if(!PERM.canEdit||isDevRow()||v==='DEV') return; D.type=v; if(NO_NOTIFY.indexOf(v)>=0) D.notify=false; draw(); }
 /* พิมพ์อีเมลแล้วเปิดปุ่มบันทึกโดยไม่วาดลิ้นชักใหม่ (กันเคอร์เซอร์หลุด) */
 function syncDirty(){ const o=ADMINS[IDX]; const b=document.querySelector('#dw .savebar .btn:not(.ghost)'); if(!b) return;
   const dirty=D.type!==o.type||D.notify!==o.notify||D.manage!==o.manage||(D.email||'')!==(o.email||'');
   b.disabled=!dirty||BUSY; b.style.opacity=b.disabled?'.45':''; b.style.cursor=b.disabled?'not-allowed':''; }
-function tog(k){ if(!PERM.canEdit) return; if(k==='notify'&&(BULK_ONLY.indexOf(D.type)>=0||isDevRow())) return; D[k]=!D[k]; draw(); }
+function tog(k){ if(!PERM.canEdit) return; if(k==='notify'&&(NO_NOTIFY.indexOf(D.type)>=0||isDevRow())) return; D[k]=!D[k]; draw(); }
 
 async function save(){
   if(BUSY) return;
@@ -530,7 +540,7 @@ async function save(){
     if(D.type==='ACC_BULK' && !(D.email||'').trim()){ BUSY=false; draw(); toast('❌ บัญชี Bulk ต้องใส่อีเมล (ส่งแพลนทางอีเมล)',true); return; }
     const d=await ssbPost('admin-perms', GAS_URL, payload);   // Edge ก่อน · ล่ม → GAS
     if(d.ok){
-      ADMINS[IDX]=Object.assign({},D,{packing:packOK(D.type,D.manage), notify: BULK_ONLY.indexOf(D.type)>=0?false:D.notify, email:(d.saved&&d.saved['อีเมล']!=null)?d.saved['อีเมล']:D.email});
+      ADMINS[IDX]=Object.assign({},D,{packing:packOK(D.type,D.manage), notify: NO_NOTIFY.indexOf(D.type)>=0?false:D.notify, email:(d.saved&&d.saved['อีเมล']!=null)?d.saved['อีเมล']:D.email});
       NOTIFY_N=notifyReal();
       render(); toast('บันทึกสิทธิ์ '+(D.name||'')+' แล้ว');
       if(d.warn) setTimeout(()=>toast(d.warn,true),1200);
