@@ -527,6 +527,10 @@ async function xlsText(q){
 /* ===== 15 ธ.ค. ห้างที่ส่ง XML มาด้วย (แม็คโคร · GoWholesale/เซ็นทรัล ฟู้ด โฮลเซลล์) → อ่านในเครื่องเลย ไม่ต้องรอ Claude · ตัวเลข/บาร์โค้ดตรงเป๊ะ
    แม็คโคร XML: เลข PO วันที่ สาขา บาร์โค้ด (PRODUCTCODE) รหัสห้าง (BUYERARTNO) จำนวน · ไม่มีราคา/ชื่อสาขา/ที่อยู่ → อัปโหลด PDF คู่กัน ระบบเอาราคา+ที่อยู่จาก PDF มาเติม (mergeXml)
    คุณน้อง: "สามเลขหน้าจะเป็นรหัสสาขา ส่วนเลขหลังจะเป็นเลข PO" 882.3093841 → สาขา 882 · PO 3093841 (normPo) */
+/* 23 ธ.ค. XML ของ GO Wholesale ไม่มีหน่วย/ขนาดบรรจุ และชื่อถูกตัดหลัง "X" → เดิมเติมราคาทั้งลังให้ทุกแพ็ค/แกลลอน ยอดสูงเกิน ~2 เท่า (PO 2510041553: 9.67 ล้าน ทั้งที่จริง 4.43 ล้าน)
+   → จำขนาดบรรจุ+หน่วยตามบาร์โค้ด คัดจาก PDF ใบสั่งซื้อ (ขนาดบรรจุ = กี่หน่วยที่สั่งต่อ 1 ลัง) · บาร์โค้ดใหม่ที่ไม่อยู่ในนี้ = ไม่เติมราคา ให้แนบ PDF คู่ (applyPrice np) */
+const GO_PACK={'8858776300365':[4,'PK'],'8858776300358':[4,'PK'],'8858776300341':[4,'PK'],'2200000000064':[1,'CAS'],'8858776300549':[6,'PCS'],'8858776300372':[1,'PCS'],'8858776300426':[1,'PCS'],'8858776301300':[4,'PK'],'2200000000071':[1,'CAS'],'2200000015747':[1,'CAS'],'8858776300853':[6,'PCS'],
+  '8858776301751':[4,'PCS'],'2200000010827':[1,'CAS'],'8858776301645':[4,'PCS'],'2200000010834':[1,'CAS'],'8858776301775':[4,'PCS'],'8858776301799':[1,'PCS'],'8858776301805':[1,'PCS'],'8858776301881':[1,'PCS']};
 function xmlPos(txt){
   const d=new DOMParser().parseFromString(txt,'application/xml');
   if(d.getElementsByTagName('parsererror').length) throw new Error('ไฟล์ XML เสีย อ่านไม่ได้');
@@ -545,7 +549,7 @@ function xmlPos(txt){
     const nm=st.replace(/\s*(บจ\.?|บริษัท|สาขา).*$/,'').trim();
     return {po_no:T(h,'PONUMBER')||po.getAttribute('PO_NUM')||'', po_date:ymd(T(h,'ORDERDATE')), due_date:ymd(T(h,'DELIVERYDATE')), buyer:nm, buyer_short:nm, bph:1, ship_to:st, ship_code:T(h,'POWSTR'), dcc:/โฮลเซล|wholesale/i.test(st)?'GO Wholesale':'',
       payment:T(h,'POTERM'), currency:'THB', subtotal:pos(T(h,'POWCST')), vat:pos(T(h,'POWVAT')), total:pos(T(h,'POWNET')),
-      items:[...po.getElementsByTagName('Detail')].map((l,i)=>({line:String(i+1), barcode:T(l,'POWUPC'), item_code:T(l,'SKUCODE'), name:T(l,'PRNAME'), qty:num(T(l,'QUANT')), free:0, unit:'',
+      items:[...po.getElementsByTagName('Detail')].map((l,i)=>({line:String(i+1), barcode:T(l,'POWUPC'), item_code:T(l,'SKUCODE'), name:T(l,'PRNAME'), qty:num(T(l,'QUANT')), free:0, unit:(GO_PACK[T(l,'POWUPC')]||[])[1]||'', pack:(GO_PACK[T(l,'POWUPC')]||[])[0]||null,
         price:pos(T(l,'POWCS2')), disc:pos(T(l,'PT_PDISC')), amount:pos(T(l,'POWENT'))}))}; });
   return null;
 }
@@ -1436,6 +1440,7 @@ function applyPrice(p){
     const unfill=()=>{ if(it.pfill!=null&&it.price===it.pfill){ it.price=null; it.amount=null; } delete it.pfill; };   /* ราคาที่เคยเติมจากฐาน แต่ตอนนี้ไม่มีแถวราคาให้แล้ว (เปลี่ยนลูกค้า/ลบราคา) = ล้างออก ไม่ค้างราคาผิด */
     if(!ch){ unfill(); return; }
     const m=prRowOf(it,ch); if(!m){ unfill(); it.pr={st:'none'}; return; }
+    if(ch==='GO Wholesale'&&+m.r.case_n>1&&!it.pack&&!it.unit&&!/[xX×]\s*\d/.test(it.name||'')&&(it.price==null||it.price===''||it.pfill!=null)){ unfill(); it.pr={st:'none',np:1}; return; }   /* ไม่รู้ขนาดบรรจุ = ไม่เดาราคา */
     const r=m.r, v=prVer(r,p.po_date), k=prK(it,r), exp=r4(v.ex/k), base={r,v,k,exp,how:m.how};
     if(!it.pc&&r.item_code){ const pd=PPRODS.find(x=>x.item_code===r.item_code); it.pc=r.item_code; it.pn=pd?pd.name:r.item; it.pm='ตารางราคา'; }
     if(it.price==null||it.price===''||(it.pfill!=null&&it.price===it.pfill)){ it.price=exp; it.pfill=exp; it.amount=r2((+it.qty||0)*exp-(+it.disc||0)); it.pr=Object.assign(base,{st:'fill'}); return; }
@@ -1449,7 +1454,7 @@ function prCls(it){ const x=it.pr;
   return x.st==='fill'?' class="n pf" title="เติมจากตารางราคา '+esc(x.r.chain)+': '+esc(prTxt(x))+'"'
     :x.st==='diff'?' class="n pdf" title="ไม่ตรงตารางราคา '+esc(x.r.chain)+' · ราคาฐาน '+esc(prTxt(x))+'"'
     :' class="n pok" title="ตรงตารางราคา'+(x.vat?' (ราคาใน PO รวม VAT)':'')+': '+esc(prTxt(x))+'"'; }
-function prNote(it){ const x=it.pr; if(!x||!x.v) return x&&x.st==='none'?'<span class="pr" style="color:var(--warn)">ไม่มีในตารางราคา</span>':'';
+function prNote(it){ const x=it.pr; if(!x||!x.v) return x&&x.st==='none'?'<span class="pr" style="color:var(--warn)">'+(x.np?'ไม่รู้ขนาดบรรจุ · แนบ PDF':'ไม่มีในตารางราคา')+'</span>':'';
   return x.st==='fill'?'<span class="pr" style="color:#2f80ed">💲 ราคาจากฐาน · มีผล '+thD(x.v.eff)+'</span>'
     :x.st==='diff'?'<span class="pr" style="color:var(--danger)">⚠ ฐาน '+fmt(x.exp,4)+(x.k>1?' (÷'+x.k+')':'')+' · '+thD(x.v.eff)+'</span>'
     :'<span class="pr" style="color:var(--primary)">✓ ตรงฐาน'+(x.vat?' (รวม VAT)':'')+' · '+thD(x.v.eff)+'</span>'; }
@@ -1463,6 +1468,8 @@ function prWarn(p){ const w=[]; if(!PR_AT) return w; const ch=p.prChain;
   const c=prStat(p), its=p.items.filter(it=>it.pr&&it.pr.v), eff=[...new Set(its.map(it=>thD(it.pr.v.eff)))].join(', ');
   if(c.fill) w.push('💲 เติมราคาจากตารางราคา '+ch+' '+c.fill+' รายการ (ราคาไม่รวม VAT มีผล '+eff+' · ช่องสีฟ้า) · ห้างไม่ได้ใส่ราคามาใน PO');
   if(c.diff) w.push('\u0001ราคาใน PO ไม่ตรงตารางราคา '+ch+' '+c.diff+' รายการ (ช่องสีแดง): '+p.items.filter(it=>it.pr&&it.pr.st==='diff').slice(0,3).map(it=>(it.name||it.barcode||'').slice(0,38)+' · PO '+fmt(it.price,4)+' / ฐาน '+fmt(it.pr.exp,4)).join(' · ')+(c.diff>3?' …':''));
+  const np=p.items.filter(it=>it.pr&&it.pr.np).length; c.none-=np;
+  if(np) w.push('📦 '+np+' รายการใน XML เป็นบาร์โค้ดใหม่ ไม่รู้ว่า 1 ลังมีกี่แพ็ค จึงยังไม่เติมราคา · แนบ PDF ใบนี้คู่กัน แล้วแจ้ง DEV');
   if(c.none) w.push(c.none+' รายการไม่มีในตารางราคา '+ch+' · กดปุ่ม 💲 ตารางราคา (ขวาล่าง) เพิ่มราคา หรือใส่บาร์โค้ดให้แถวราคา');
   if(its.some(it=>it.pr.v.old)) w.push('PO ลงวันที่ '+thD(p.po_date)+' ก่อนราคาปัจจุบันมีผล → ใช้ราคาเดิม ณ วันที่ PO');
   if(its.some(it=>it.pr.v.early)) w.push('PO ลงวันที่ '+thD(p.po_date)+' ก่อนราคาในฐานมีผล และไม่มีราคาเก่าในประวัติ · ใช้ราคาปัจจุบันไปก่อน');
