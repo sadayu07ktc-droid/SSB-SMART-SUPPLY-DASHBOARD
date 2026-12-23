@@ -441,6 +441,38 @@
   @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .lc-chat{background:#2B3A4C}:root:not([data-theme="light"]) .fx-alt{color:#c7d3e2}}
   :root[data-theme="dark"] .lc-chat{background:#2B3A4C}
   :root[data-theme="dark"] .fx-alt{color:#c7d3e2}
+  /* 📱 ริชเมนูทุกโรล (23 ธ.ค. 69) */
+  #dw.wide{width:820px}
+  .rm-chips{display:flex;flex-wrap:wrap;gap:6px;padding:14px 18px 4px}
+  .rm-chip{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+  .rm-chip small{color:var(--ink-faint);font-size:11px}
+  .rm-chip.on{background:var(--pine-deep);border-color:var(--pine-deep);color:#fff}
+  .rm-chip.on small{color:#BFE3D8}
+  .rm-body{padding:10px 18px 28px}
+  .rm-who{font-size:13px;color:var(--ink-soft);margin:4px 0 10px;line-height:1.55}
+  .rm-who b{color:var(--ink)}
+  .rm-stage{position:relative;border-radius:12px;overflow:hidden;background:#0A3A2C;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+  .rm-stage img{display:block;width:100%;height:auto}
+  .rm-area{position:absolute;border:2px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.04);cursor:pointer;padding:0;font:inherit;transition:background .15s,border-color .15s}
+  .rm-area:hover{background:rgba(255,210,119,.18);border-color:#ffd277}
+  .rm-area.on{background:rgba(255,210,119,.28);border:3px solid #ffd277}
+  .rm-area .n{position:absolute;top:6px;left:6px;min-width:24px;height:24px;border-radius:12px;background:#ffd277;color:#3b2a06;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px}
+  .rm-bar{margin-top:8px;font-size:12px;color:var(--ink-faint)}
+  .rm-det{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px}
+  .rm-det h3{font-size:14px;margin-bottom:6px}
+  .rm-det .url{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all;background:var(--surface-2);border-radius:8px;padding:8px 10px;margin:6px 0}
+  .rm-det .acts{display:flex;gap:8px;flex-wrap:wrap}
+  .rm-det .acts a,.rm-det .acts button{border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink);border-radius:9px;padding:7px 12px;font:inherit;font-size:13px;text-decoration:none;cursor:pointer}
+  .rm-det .acts a.pri{background:var(--pine-deep);border-color:var(--pine-deep);color:#fff}
+  .rm-list{margin-top:12px;display:grid;gap:6px}
+  .rm-row{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:var(--ink);width:100%}
+  .rm-row.on{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 35%,transparent)}
+  .rm-row .n{flex:none;width:24px;height:24px;border-radius:12px;background:var(--surface-3);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .rm-row .t{flex:1;min-width:0}
+  .rm-row .t b{font-size:13px}
+  .rm-row .t small{display:block;color:var(--ink-faint);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rm-tag{font-size:11px;border-radius:6px;padding:2px 7px;background:var(--surface-3);color:var(--ink-soft);flex:none}
+  .rm-tag.dead{background:#FDECEA;color:#B42318}
 </style>
 
 <div class="dash" id="dash">
@@ -456,6 +488,8 @@
     <span class="ic" aria-hidden="true">🎭</span><span class="tx"><b>สลับโรล</b><small>เล่นเป็นแอดมินชนิดอื่น</small></span></button>
     <button class="rtab" type="button" onclick="openTestClean()" title="ล้างงานทดสอบ — ลบเฉพาะงานที่เป็นงานทดสอบ (สำรองก่อนลบ · ใส่ PIN)">
     <span class="ic" aria-hidden="true">🗑️</span><span class="tx"><b>ล้างงานทดสอบ</b><small>ไร่ · Bulk · Packing</small></span></button>
+    <button class="rtab" type="button" onclick="openRichMenus()" title="ริชเมนู LINE ของทุกโรล — ดูรูปจริง กดปุ่มบนรูปแล้วเห็น/เปิดลิงก์">
+    <span class="ic" aria-hidden="true">📱</span><span class="tx"><b>ริชเมนูทุกโรล</b><small>แต่ละโรลเห็นเมนูแบบไหน</small></span></button>
     <button class="rtab" type="button" onclick="location.href='daily-job.html?tab=tpl'" title="งานประจำวัน — ตั้งค่างาน (ปุ่มใหญ่ที่คนขับเห็น) · ตรวจรายวันอยู่หน้าค่าแรง กลุ่มไร่">
     <span class="ic" aria-hidden="true">🔁</span><span class="tx"><b>งานประจำวัน</b><small>ตั้งค่างาน · ผูกคนขับ</small></span></button></nav>
 </aside>
@@ -928,7 +962,7 @@ function openDailyJob(){
       <a class="btn" style="display:inline-block;margin-top:10px;text-decoration:none" href="daily-job.html?tab=tpl">⚙️ ตั้งค่างาน / ผูกคนขับ</a>
       <a class="btn" style="display:inline-block;margin-top:10px;text-decoration:none" href="wage.html?dj=1">🧾 ตรวจรายวัน (หน้าค่าแรง)</a></div></div>`;
 }
-function closeDw(){ $('#dw').classList.remove('on'); $('#scrim').classList.remove('on'); document.body.style.overflow=''; }
+function closeDw(){ $('#dw').classList.remove('on','wide'); $('#scrim').classList.remove('on'); document.body.style.overflow=''; }
 $('#scrim').addEventListener('click',()=>{ if(!BUSY) closeDw(); });
 document.addEventListener('keydown',e=>{ if(e.key!=='Escape'||BUSY||document.querySelector('.sui.on')) return; if($('#fcOv')) return fcClose(); if($('#jv').classList.contains('on')) closeJob(); else closeDw(); });
 
@@ -1505,6 +1539,56 @@ async function playRole(to,btn){
 const TC_LAB={orders:'ออเดอร์ทดสอบ (ไร่/Bulk/Packing)',bulk_plans:'แผน Bulk ทดสอบ',bulk_jobs:'เที่ยว Bulk ทดสอบ',pk_plans:'แผน Packing ทดสอบ',pk_jobs:'ใบงาน Packing ทดสอบ',
   log_weight:'ใบชั่ง',fuel_tokens:'คิวอาร์น้ำมัน',log_daily_ramp:'ลานรายวัน',log_ramp:'บันทึกลาน',order_dest_log:'ประวัติปลายทาง',order_pending:'งานรอ',
   pk_slip_ocr:'อ่านใบชั่ง PK',pk_stop_arrivals:'ถึงจุดส่ง',pk_stop_logs:'บันทึกจุดส่ง',stop_departures:'ออกจากจุดส่ง',pk_requests:'คำขอรถไร่'};
+/* ── 📱 ริชเมนูทุกโรล (23 ธ.ค. 69 คุณน้อง: "ดูริชเมนูที่ปุ่ม Developer ให้โชว์ทุกโรล และจิ้มลิงก์ไปได้ ว่าแต่ละโรลเห็นแบบไหน")
+   ข้อมูลสดจาก LINE ผ่าน Edge richmenu-peek ?op=list / ?op=img (DEV เท่านั้น) · เมนูที่ id ซ้ำ (เจ้าของสวน/ทีมตัด/ลานเท) รวมเป็นการ์ดเดียว
+   ⚠️ เพิ่มเมนูใหม่ = ใส่ app_config RICHMENU_<ชื่อ> + MENU_WHO ใน richmenu-peek */
+const RM_API='https://abihhdjcrbvwlkzwvjio.supabase.co/functions/v1/richmenu-peek';
+const LIFF_PAGE={ 'BF41B8c2':'Order_form · แจ้ง/สร้างงาน', 'KGSFWvpp':'Order_Status · ติดตามสถานะงาน', 'jaHQFGHG':'ManageDrivers · จัดการคนขับ',
+  'O9sTtyuR':'admin_notifications · การแจ้งเตือน', 'SozYWeE5':'Driver_form · รับงาน', 'XNFGkzxL':'Order_Jobs · อัปเดตงานว่าง',
+  'V4fRwgHt':'Driver_History · ประวัติงาน', 'UYCm7EXk':'Driver_Attendance · ลงเวลา', 'GSP0vcDg':'leave_form · แจ้งลา/ซ่อม' };
+let RM=null, RM_SEL=0, RM_AREA=-1;
+function rmPage(uri){ uri=String(uri||''); const m=uri.match(/liff\.line\.me\/\d+-([A-Za-z0-9]+)/); if(m) return LIFF_PAGE[m[1]]||('LIFF '+m[1]);
+  const f=uri.match(/\/([\w-]+\.html)(\?[^#]*)?/); return f?f[1]+(f[2]||''):uri; }
+function rmAct(a){ a=a||{}; if(a.type==='uri') return {kind:'ลิงก์',txt:rmPage(a.uri),url:a.uri};
+  if(a.type==='message') return {kind:'ส่งข้อความ',txt:'“'+(a.text||'')+'”',dead:/^Action \d+$/.test(a.text||'')||/ยังไม่เปิด/.test(a.text||'')};
+  if(a.type==='postback') return {kind:'postback',txt:a.data||a.displayText||''};
+  if(a.type==='richmenuswitch') return {kind:'สลับเมนู',txt:a.richMenuAliasId||''};
+  return {kind:a.type||'?',txt:''}; }
+async function openRichMenus(){
+  $('#dw').classList.add('wide');
+  $('#dw').innerHTML=`<div class="dwhead"><div class="top"><h2>📱 ริชเมนูทุกโรล</h2><button class="xbtn" onclick="closeDw()" aria-label="ปิด">✕</button></div>
+    <div class="sub">ข้อมูลสดจาก LINE · กดปุ่มบนรูปเพื่อดูว่าไปหน้าไหน แล้วเปิดลิงก์ได้</div></div><div id="rmBody">${ldr('กำลังโหลดริชเมนูจาก LINE…')}</div>`;
+  $('#dw').classList.add('on'); $('#scrim').classList.add('on'); document.body.style.overflow='hidden';
+  let r; try{ r=await (await fetch(RM_API+'?op=list&userId='+encodeURIComponent(MY_UID))).json(); }catch(e){ r={ok:false,error:'โหลดไม่สำเร็จ'}; }
+  if(!$('#rmBody')) return;
+  if(!r||!r.ok){ $('#rmBody').innerHTML=`<div class="empty">${esc((r&&r.error)||'โหลดไม่สำเร็จ')}</div>`; return; }
+  const g=new Map();   // รวมเมนู id เดียวกัน
+  (r.menus||[]).filter(m=>m.ok&&m.size).forEach(m=>{ const x=g.get(m.id); if(x){ x.whos.push([m.icon,m.who,m.whoNote,m.users]); x.users+=(m.users||0); }
+    else g.set(m.id,Object.assign({},m,{whos:[[m.icon,m.who,m.whoNote,m.users]],users:m.users||0})); });
+  RM=[...g.values()]; RM_SEL=0; RM_AREA=-1; drawRichMenus();
+}
+function rmPick(i){ RM_SEL=i; RM_AREA=-1; drawRichMenus(); }
+function rmArea(i){ RM_AREA=(RM_AREA===i?-1:i); drawRichMenus(); const d=$('#rmDet'); if(d&&RM_AREA>=0) d.scrollIntoView({block:'nearest',behavior:'smooth'}); }
+function drawRichMenus(){
+  const m=RM[RM_SEL]; if(!m){ $('#rmBody').innerHTML='<div class="empty">ไม่พบริชเมนู</div>'; return; }
+  const W=m.size.width, H=m.size.height, pc=(v,t)=>(v/t*100).toFixed(3)+'%';
+  const chips=RM.map((x,i)=>`<button class="rm-chip${i===RM_SEL?' on':''}" type="button" onclick="rmPick(${i})">${x.whos.map(w=>w[0]).join('')} ${esc(x.whos.map(w=>w[1]).join(' · '))} <small>${x.isDefault?'เริ่มต้น':x.users+' คน'}</small></button>`).join('');
+  const areas=m.areas.map((a,i)=>`<button class="rm-area${i===RM_AREA?' on':''}" type="button" onclick="rmArea(${i})" title="${esc((a.act&&a.act.label)||rmAct(a.act).txt)}"
+      style="left:${pc(a.b.x,W)};top:${pc(a.b.y,H)};width:${pc(a.b.width,W)};height:${pc(a.b.height,H)}"><span class="n">${i+1}</span></button>`).join('');
+  const rows=m.areas.map((a,i)=>{ const x=rmAct(a.act); return `<button class="rm-row${i===RM_AREA?' on':''}" type="button" onclick="rmArea(${i})"><span class="n">${i+1}</span>
+      <span class="t"><b>${esc((a.act&&a.act.label)||x.txt||'-')}</b><small>${esc(x.kind)} · ${esc(x.url||x.txt)}</small></span>${x.dead?'<span class="rm-tag dead">ยังไม่ผูก</span>':`<span class="rm-tag">${esc(x.kind)}</span>`}</button>`; }).join('');
+  let det='';
+  if(RM_AREA>=0&&m.areas[RM_AREA]){ const a=m.areas[RM_AREA], x=rmAct(a.act);
+    det=`<div class="rm-det" id="rmDet"><h3>ปุ่ม ${RM_AREA+1} · ${esc((a.act&&a.act.label)||x.txt||'-')}</h3>
+      <div style="font-size:13px;color:var(--ink-soft)">${esc(x.kind)}${x.url?' → '+esc(x.txt):''}${x.dead?' · <b style="color:#B42318">ปุ่มนี้ยังไม่ได้ผูกหน้าไหน</b>':''}</div>
+      ${x.url?`<div class="url">${esc(x.url)}</div><div class="acts"><a class="pri" href="${esc(x.url)}" target="_blank" rel="noopener">เปิดลิงก์ ↗</a><button type="button" onclick="navigator.clipboard.writeText(${esc(JSON.stringify(x.url))}).then(()=>toast('คัดลอกลิงก์แล้ว'))">คัดลอกลิงก์</button></div>`
+        :`<div class="url">${esc(x.txt||'-')}</div>`}</div>`; }
+  $('#rmBody').innerHTML=`<div class="rm-chips">${chips}</div><div class="rm-body">
+    <div class="rm-who">${m.whos.map(w=>`${w[0]} <b>${esc(w[1])}</b>${w[3]!=null?' · Active '+w[3]+' คน':''}<br><span style="font-size:12px">${esc(w[2]||'')}</span>`).join('<br>')}</div>
+    <div class="rm-stage"><img src="${RM_API}?op=img&id=${encodeURIComponent(m.id)}&userId=${encodeURIComponent(MY_UID)}" width="${W}" height="${H}" alt="ริชเมนู ${esc(m.whos.map(w=>w[1]).join(' / '))}">${areas}</div>
+    <div class="rm-bar">${W}×${H} · ${m.areas.length} ปุ่ม · ข้อความแถบล่าง “${esc(m.chatBarText||'')}” · ${esc(m.id)}</div>
+    ${det}<div class="rm-list">${rows}</div></div>`;
+}
 async function openTestClean(){
   $('#dw').innerHTML=`<div class="dwhead"><div class="top"><h2>🗑️ ล้างงานทดสอบ</h2><button class="xbtn" onclick="closeDw()" aria-label="ปิด">✕</button></div>
     <div class="sub">ลบเฉพาะงานทดสอบ 🧪 · สำรองก่อนลบ · ใส่ PIN</div></div><div id="tcBody">${ldr('กำลังนับงานทดสอบ…')}</div>`;
