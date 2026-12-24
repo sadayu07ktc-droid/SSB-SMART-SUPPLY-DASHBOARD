@@ -254,6 +254,7 @@
   .foot[hidden]{display:none}
   @media(max-width:640px){.bar .grow{flex:1 1 calc(100% - 56px)}.bar .btn{flex:1;justify-content:center}}
   .foot .sum{font-size:13px;color:var(--txt2)}
+  .verb{position:sticky;top:0;margin:-16px -12px 14px;z-index:40;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;padding:9px 14px;background:var(--warnbg);color:var(--warn);border-bottom:1px solid var(--line2);font-size:14px}
   .toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%) translateY(20px);background:#1a2530;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw}
   .toast.on{opacity:1;transform:translateX(-50%)}.toast.err{background:var(--danger)}
   .msg{text-align:center;padding:60px 20px;color:var(--txt2)}
@@ -387,6 +388,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
+const MY_SRC=document.currentScript?document.currentScript.textContent:'';   /* โค้ดของหน้านี้ตอนเปิด → verNew() เทียบกับบนเว็บ */
 const LIFF_ID='2010274217-Ot7vGhri';
 const EDGE='https://abihhdjcrbvwlkzwvjio.supabase.co/functions/v1/pk-po';
 const XLSX_LIB='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';
@@ -488,8 +490,30 @@ function shell(){
   $('bAll').onclick=()=>dlAll(); $('bAll2').onclick=()=>dlAll(); $('bNew').onclick=()=>newDocDlg(); $('bClear').onclick=async()=>{ if(await ask('ล้างใบ PO ทั้งหมดบนจอ? (ยังไม่ได้ดาวน์โหลดจะหายไป)')){ POS=[]; QUEUE=QUEUE.filter(BUSY); drawQ(); drawPos(); } };
   drawPos();
 }
-function addFiles(list){
-  [...(list||[])].forEach(f=>{
+/* 24 ธ.ค. คุณน้องเปิดหน้าค้างไว้ข้ามตอนแก้โค้ด → ได้ผลแบบตัวเก่า (GO ราคาไม่มา + นับซ้ำ) → เทียบโค้ดหน้านี้กับบนเว็บ ตอนกลับมาที่หน้า + ก่อนรับไฟล์
+   HEAD ก่อน (ไม่กี่ร้อยไบต์ · ไฟล์เว็บ ไม่แตะ Supabase) · ป้ายเปลี่ยนค่อยโหลดมาเทียบ · ไม่ต้องคอยแก้เลขเวอร์ชัน · เช็คไม่ได้ = ใช้งานต่อปกติ */
+let VER_TAG='', VER_T=0, VER_OLD=0, VER_P=null;
+function verNew(gap){
+  if(VER_OLD||!MY_SRC||Date.now()-VER_T<gap) return Promise.resolve(!!VER_OLD);
+  return VER_P||(VER_P=(async()=>{ try{
+    const u=location.pathname, o={cache:'no-store'}, r=await fetch(u,Object.assign({method:'HEAD'},o)); if(!r.ok) return false;
+    const t=r.headers.get('etag')||r.headers.get('last-modified')||'';
+    if(!t||t!==VER_TAG){ const g=await fetch(u,o); if(!g.ok) return false; const s=(await g.text()).replace(/\r\n?/g,'\n');
+      if(!s.includes('const MY_SRC=')||!/<\/html>\s*$/i.test(s)) return false;   /* หน้า error / โหลดไม่ครบ = ไม่ตัดสิน */
+      if(!s.includes(MY_SRC)){ VER_OLD=1; verBar(); return true; } VER_TAG=t; }
+    VER_T=Date.now(); return false; }catch(e){ return false; }finally{ VER_P=null; } })());
+}
+function verBar(){ if($('verb')) return; const b=document.createElement('div'); b.id='verb'; b.className='verb'; b.setAttribute('role','status');
+  b.innerHTML='<span><b>หน้านี้เป็นตัวเก่า</b> มีตัวใหม่แล้ว กดรีเฟรชก่อนอ่านไฟล์ชุดต่อไป</span><button class="btn sm" type="button">รีเฟรช</button>';
+  b.querySelector('button').onclick=async()=>{ const n=POS.filter(p=>!p.dld).length; if(!n||await ask('รีเฟรชหน้านี้?\nใบ PO บนจอที่ยังไม่ได้ดาวน์โหลด '+n+' ใบจะหายไป ต้องลากไฟล์ลงใหม่',{ok:'รีเฟรช',tone:'warn'})) location.reload(); };
+  document.body.prepend(b); }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') verNew(300000); });
+async function addFiles(list){
+  const fs=[...(list||[])]; if(!fs.length) return;   /* เก็บไฟล์ไว้ก่อน · ช่องเลือกไฟล์ถูกล้างทันทีหลังเรียก */
+  if(await Promise.race([verNew(60000),new Promise(r=>setTimeout(()=>r(false),2500))])){
+    const n=POS.filter(p=>!p.dld).length;
+    if(await ask('หน้านี้เป็นตัวเก่า ต้องรีเฟรชก่อน\nรีเฟรชแล้วลากไฟล์ '+fs.length+' ไฟล์นี้ลงใหม่อีกครั้ง'+(n?'\nใบ PO บนจอที่ยังไม่ได้ดาวน์โหลด '+n+' ใบจะหายไป':''),{ok:'รีเฟรช',no:'ใช้ตัวเก่าต่อ',tone:'warn'})){ location.reload(); return; } }
+  fs.forEach(f=>{
     const xls=/\.(xlsx|xlsm|xls|csv)$/i.test(f.name), xmlf=/\.xml$/i.test(f.name), txtf=/\.txt$/i.test(f.name);
     const ok=xls||xmlf||txtf||/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)||/^image\/(jpeg|png|webp)$/.test(f.type);
     const q={id:++PID,f,name:f.name,st:'wait',msg:'',xls,xmlf,txtf};
