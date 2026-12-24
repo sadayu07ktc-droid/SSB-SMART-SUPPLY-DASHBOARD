@@ -887,7 +887,7 @@ async function pollJobs(){
     const j=await api({action:'xls_jobs',ids:qs.map(q=>q.jid)});
     qs.forEach(q=>{ const r=(j.rows||[]).find(x=>+x.id===+q.jid);
       if(!r){ q.st='bad'; q.msg='งานหายจากคิว · กดลองใหม่'; return; }
-      if(r.status==='done') takeResult(q,r.result||{},'Claude');
+      if(r.status==='done') takeResult(q,r.result||{},r.reader==='claude-local'?'อ่าน PDF ในเครื่องออฟฟิศ':'Claude');   /* 24 ธ.ค. PDF แม็คโคร = makro-pdf.js ใน C:\ssb-po-runner */
       else if(r.status==='error'){ q.st='bad'; q.msg=r.error||'อ่านไม่สำเร็จ'; }
       else{ q.st=r.status==='run'?'run':'queue'; if(q.st==='run'&&!q.tr) q.tr=Date.now(); q.ahead=+r.ahead||0; q.off=!j.online; q.prev=r.error||''; }
     });
