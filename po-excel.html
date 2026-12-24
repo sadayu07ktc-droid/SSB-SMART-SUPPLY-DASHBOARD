@@ -700,7 +700,9 @@ function setBill(p){
   if(proOf(p)){ if(p.ship0==null) p.ship0=p.ship_code||''; p.ship_code=PRO_CODE; if(!p.bcman) p.bill_code=p.ptax?PRO_CODE:'00000'; return; }
   if(p.ship0!=null){ p.ship_code=p.ship0; delete p.ship0; }
   if(!p.bcman) p.bill_code=billCode(p.bill_branch); }
-function normPo(p){ const m=String(p.po_no||'').trim().match(/^(\d{3})\.(\d{5,})$/); if(m){ p.po_no=m[2]; if(!p.ship_code) p.ship_code=m[1]; } }
+function normPo(p){ const m=String(p.po_no||'').trim().match(/^(\d{3})\.(\d{5,})$/); if(m){ p.po_no=m[2]; if(!p.ship_code) p.ship_code=m[1]; }
+  /* 24 ธ.ค. GO Wholesale: ใบพิมพ์เลขครั้งที่แก้ต่อท้าย "2510041552 00" → ตัดออก ไม่งั้นจับคู่ XML ไม่ได้ (ราคาไม่มา + นับซ้ำ) */
+  if(/wholesale|โฮลเซล/i.test([p.buyer,p.buyer_short,p.bill_to].join(' '))||String(p.tax_id||'').replace(/\D/g,'')==='0125565034662'){ const g=String(p.po_no||'').trim().match(/^(\d{10})[\s\-\/.]*\d{2}$/); if(g) p.po_no=g[1]; } }
 const pkey=s=>String(s||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase();
 /* 15 ธ.ค. คุณน้อง: "ให้ตรวจเลข PO ด้วย มันซ้ำกัน ต้องฟ้อง"
    ① ซ้ำบนจอ (เลข PO เดียวกัน ตัดขีด/จุด/ศูนย์นำหน้า) ② เคยออก Excel ไปแล้ว (จำในเครื่องนี้ 120 วัน · localStorage)
