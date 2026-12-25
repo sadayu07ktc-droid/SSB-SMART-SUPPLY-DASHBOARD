@@ -629,13 +629,24 @@ const BIGC_DC={
 let DC_ROWS=null, DC_REQ=[], IS_DEV=false, DC_T=0; const DC_SENT=new Set(), DC_Q=[];
 const DC_FB=[...Object.entries(SEVEN_DC).map(([c,v])=>({chain:'7-Eleven',code:c,name:v[0],addr:v[1]})),...Object.entries(MAKRO_DC).map(([c,v])=>({chain:'Makro',code:c,name:v[0],addr:v[1]})),
   ...Object.entries(LOTUS_DC).map(([c,v])=>({chain:'Lotus',code:c,name:v[0],addr:v[1]})),...Object.entries(BIGC_DC).map(([c,v])=>({chain:'Big C',code:c,store_code:v[0],name:v[1],addr:v[2]}))];
-const DC_TH={'7-Eleven':'เซเว่น',Makro:'แม็คโคร',Lotus:'โลตัส','Big C':'บิ๊กซี','GO Wholesale':'GO Wholesale',Family:'แฟมิลี่มาร์ท','Thai Food Fresh':'ไทยฟู้ดส์'};   /* แฟมิลี่ CSV ไม่มีรหัสคลัง → แถวรหัส ALL = ใช้ทุกใบ */   /* 22 ธ.ค. + GO (XML มีชื่อสาขาแต่ไม่มีที่อยู่ · รหัส POWSTR) */
+const DC_TH={'7-Eleven':'เซเว่น',Makro:'แม็คโคร',Lotus:'โลตัส','Big C':'บิ๊กซี','GO Wholesale':'GO Wholesale',Family:'แฟมิลี่มาร์ท','Thai Food Fresh':'ไทยฟู้ดส์',CJ:'ซีเจ'};   /* แฟมิลี่ CSV ไม่มีรหัสคลัง → แถวรหัส ALL = ใช้ทุกใบ */   /* 22 ธ.ค. + GO (XML มีชื่อสาขาแต่ไม่มีที่อยู่ · รหัส POWSTR) */
 const dcKey=p=>p.dcc==='Family'?'ALL':String((p.dcc==='Big C'?(p.ship_ean||p.ship_code):p.ship_code)||'').trim().toUpperCase();
+/* 25 ธ.ค. คุณน้อง "แก้ฐานเลย": ใบที่อ่านจาก PDF (ซีเจ / GO) ที่อยู่ไทยอาจสะกดผิด (บ้านฆ้อง→บ้านฝ้อง) → ใช้ชื่อ+ที่อยู่ Ship to / Bill to จากฐานคลังตามรหัสแทน (p.dcai)
+   เลขที่/หมู่/รหัสไปรษณีย์ในใบไม่ตรงฐาน = เตือนพร้อมข้อความในใบ (rdS/rdB) เผื่อห้างย้ายจริง · แก้มือแล้ว = ไม่ทับ (shman/biman) */
+const adNums=s=>(String(s||'').match(/\d+/g)||[]), adDif=(a,b)=>{ const z=l=>l.filter(x=>x.length===5).join(), n=l=>l.filter(x=>x.length!==5).join(), x=adNums(a), y=adNums(b); return n(x)!==n(y)||!!(z(x)&&z(y)&&z(x)!==z(y)); };
+function dcAuto(p){ if(p.src==='xml'||(p.dcc&&!p.dcai)) return; const v=p.vid?VENDORS.find(x=>x.id===p.vid):null; if(!v) return;
+  let c=v.chain==='CJ / TD'?'CJ':v.chain==='GO Wholesale'?'GO Wholesale':'', k=String(p.ship_code||'').trim().toUpperCase();
+  if(c==='CJ'){ if(!/^T?D\d{2,3}$/.test(k)){ const m=String(p.ship_to||'').match(/^\s*(T?D\d{2,3})(?!\d)/i); k=m?m[1].toUpperCase():''; if(!k) c=''; } }
+  else if(c){ k=k.replace(/\D/g,'').padStart(5,'0'); if(!(DC_ROWS||[]).some(r=>r.chain===c&&r.code===k)) c=''; }
+  if(!c){ p.dcc=''; p.dcai=0; p.dcmiss=0; return; }
+  p.ship_code=k; p.dcc=c; p.dcai=1; applyDc(p); }
 function applyDc(p){ if(!p||!p.dcc) return; const k=dcKey(p); if(!k) return;
   const d=(DC_ROWS||DC_FB).find(r=>r.chain===p.dcc&&String(r.code).trim().toUpperCase()===k);
   const auto=!!p.dcfill&&p.ship_to===p.dcfill[0]&&p.ship_addr===p.dcfill[1], blank=!String(p.ship_addr||'').trim();   /* ไฟล์ห้างไม่มีที่อยู่ (เซเว่นมีชื่อย่อในช่อง 20) → ที่อยู่ว่าง = เติมทั้งชื่อ+ที่อยู่ · PDF เติมที่อยู่แล้ว = ไม่ทับ */
   if(d){ p.dcmiss=0; if(p.dcc==='Big C'&&d.store_code){ p.ship_ean=k; p.ship_code=d.store_code; } else if(p.dcc==='Family'&&(!p.ship_code||p.ship_code===p.dccode)){ p.ship_code=d.store_code||''; p.dccode=p.ship_code; }
-    if(blank||auto){ p.ship_to=d.name; p.ship_addr=d.addr||''; p.dcfill=[p.ship_to,p.ship_addr]; } }
+    if(d.bill_addr&&!p.biman&&!p.ptax){ const b=String(p.bill_addr||'').trim(); if(b&&b!==d.bill_addr&&b!==p.bafill) p.rdB=adDif(b,d.bill_addr)?b:''; p.bill_addr=p.bafill=d.bill_addr; }
+    const lk=!!p.dcai&&!p.shman; if(lk&&!blank&&!auto) p.rdS=adDif(p.ship_addr,d.addr)?p.ship_addr:'';
+    if(blank||auto||lk){ p.ship_to=d.name; p.ship_addr=d.addr||''; p.dcfill=[p.ship_to,p.ship_addr]; } }
   else{ if(auto){ p.ship_to=''; p.ship_addr=''; delete p.dcfill; } p.dcmiss=DC_ROWS?1:0; if(p.dcmiss) dcReport(p); } }
 function dcReport(p){ const k=p.dcc+'|'+dcKey(p); if(DC_SENT.has(k)||typeof api!=='function') return; DC_SENT.add(k); DC_Q.push({chain:p.dcc,code:dcKey(p),po_no:p.po_no||'',file:p.file||''});
   clearTimeout(DC_T); DC_T=setTimeout(()=>{ const list=DC_Q.splice(0); api({action:'xls_dc_miss',list}).then(j=>{ if(j&&j.added) toast('🏬 แจ้ง DEV แล้ว · คลังใหม่ '+j.added+' แห่ง ยังไม่มีชื่อ+ที่อยู่ในฐาน'); }).catch(()=>{}); },1500); }
@@ -789,6 +800,7 @@ function mergeXml(){
       if(!it.unit&&q.unit) it.unit=q.unit; if(it.pack==null&&q.pack!=null) it.pack=q.pack;   /* 15 ธ.ค. คุณน้อง: ยึดตาม PO · XML GO Wholesale ไม่มีหน่วย → เอาหน่วยที่พิมพ์ใน PDF (PK/CAS/PCS) */
     });
     ['subtotal','vat','total'].forEach(k=>{ if(x[k]==null&&p[k]!=null) x[k]=p[k]; });
+    ['rdS','rdB'].forEach(k=>{ if(p[k]&&!x[k]) x[k]=p[k]; });
     x.pdf=p.file; x.bph=0; if(!x.vman) applyVendor(x); POS=POS.filter(z=>z!==p);
   });
 }
@@ -991,7 +1003,7 @@ function applyVendor(p){ applyDc(p); if(!p.vman){ const v=vendorOf(p), sfx=v&&is
   if(v&&v.tax_id&&!String(p.tax_id||'').trim()){ p.tax_id=v.tax_id; p.taxdb=v.tax_id; }
   if(v&&!String(p.bill_to||'').trim()) p.bill_to=v.name; }
   if(p.bill_code!=null||p.ship0!=null||proOf(p)) setBill(p);
-  codeAsBc(p); }
+  dcAuto(p); codeAsBc(p); }
 /* 15 ธ.ค. คุณน้อง (ถามเจ้าหน้าที่ SAP): "เคสไทยฟู้ด … ใช้รหัสสินค้าของเขามาเป็นตัวเชื่อม ดังนั้นตรงเลขบาร์โค้ดของไทยฟู้ดก็เป็นรหัสสินค้าของเค้า"
    → ห้างที่ติ๊ก "ใช้รหัสห้างแทนบาร์โค้ด" ในฐาน Vendor (pk_po_vendors.code_as_barcode) = ใส่รหัสห้าง (2100002245) ลงช่องบาร์โค้ด · ไม่ตรวจเลข GTIN
    เติมเฉพาะช่องว่าง/ที่เคยเติมเอง · พิมพ์ทับเอง = ใช้ค่าที่พิมพ์ · เอาติ๊กออก = ล้างค่าที่เคยเติม */
@@ -1064,7 +1076,7 @@ function dcBtn(){ const b=$('bDc'); if(!b) return; b.hidden=!IS_DEV; b.onclick=(
   b.innerHTML='🏬 ฐานคลัง'+(DC_REQ.length?' <span class="chip" style="background:rgba(229,72,77,.14);border-color:transparent;color:#e5484d">'+DC_REQ.length+' ใหม่</span>':''); }
 function dcDlg(pre){
   let ed=pre||null, ch=(pre&&pre.chain)||'Makro';
-  const m=modal('<div class="hd"><b>🏬 ฐานคลังปลายทาง · ชื่อ+ที่อยู่ Ship to ของไฟล์ห้าง (TXT / XML / CSV)</b><button class="x" type="button" data-x aria-label="ปิด">×</button></div><div class="bd" id="dbd"></div><div class="ft"><button class="btn ghost" type="button" data-x>ปิด</button></div>');
+  const m=modal('<div class="hd"><b>🏬 ฐานคลังปลายทาง · ชื่อ+ที่อยู่ Ship to / Bill to ตามรหัสคลัง</b><button class="x" type="button" data-x aria-label="ปิด">×</button></div><div class="bd" id="dbd"></div><div class="ft"><button class="btn ghost" type="button" data-x>ปิด</button></div>');
   m.querySelector('.sheet').style.maxWidth='980px';
   const q=id=>m.querySelector('#'+id);
   const fromPo=(c,k)=>POS.find(p=>p.dcc===c&&dcKey(p)===k&&String(p.ship_to||'').trim()&&!p.dcfill);   /* PO บนจอที่แนบ PDF แล้ว = ได้ชื่อ+ที่อยู่จาก PDF มาให้ */
@@ -1074,22 +1086,23 @@ function dcDlg(pre){
         +DC_REQ.map((r,i)=>'<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px;font-size:13px"><span>'+esc(DC_TH[r.chain]||r.chain)+' รหัส <b>'+esc(r.code)+'</b>'+(r.po_no?' · PO '+esc(r.po_no):'')+(r.file?' · '+esc(r.file):'')+(fromPo(r.chain,String(r.code).toUpperCase())?' <span class="chip gr">มีที่อยู่จาก PDF บนจอ</span>':'')+'</span><button class="btn sm" type="button" data-dq="'+i+'">เพิ่ม</button></div>').join('')+'</div>':'')
       +'<div class="vform">'
       +'<div class="f"><label>ห้าง *</label><select id="dch">'+Object.keys(DC_TH).map(c=>'<option value="'+esc(c)+'"'+((f.chain||ch)===c?' selected':'')+'>'+esc(DC_TH[c])+' · '+esc(c)+'</option>').join('')+'</select></div>'
-      +'<div class="f"><label>รหัสคลังตามไฟล์ห้าง *</label><input id="dcd" value="'+esc(f.code)+'" placeholder="เซเว่น W101 · แม็คโคร 882 · โลตัส 01902 · บิ๊กซี EAN 13 หลัก · GO 00934 · แฟมิลี่ ALL"></div>'
+      +'<div class="f"><label>รหัสคลังตามไฟล์ห้าง *</label><input id="dcd" value="'+esc(f.code)+'" placeholder="เซเว่น W101 · แม็คโคร 882 · โลตัส 01902 · บิ๊กซี EAN 13 หลัก · GO 00934 · แฟมิลี่ ALL · ซีเจ D002"></div>'
       +'<div class="f"><label>Ship To Code ใน Excel (บิ๊กซี / แฟมิลี่)</label><input id="dsc" value="'+esc(f.store_code)+'" placeholder="เช่น 91915 · ว่าง = ใช้รหัสตามไฟล์"></div>'
       +'<div class="f wide"><label>ชื่อคลัง *</label><input id="dnm" value="'+esc(f.name)+'"></div>'
       +'<div class="f wide"><label>ที่อยู่ *</label><input id="dad" value="'+esc(f.addr)+'"></div>'
+      +'<div class="f wide"><label>ที่อยู่ Bill To ที่ล็อกไว้ (ซีเจ / GO)</label><input id="dba" value="'+esc(f.bill_addr)+'" placeholder="ว่าง = ใช้ที่อยู่ Bill To ตามใบ PO"></div>'
       +'<div class="f wide"><label>หมายเหตุ</label><input id="dno" value="'+esc(f.note)+'" placeholder="เช่น คัดจาก PDF PO 882.3306492"></div>'
       +'<div class="wide" style="display:flex;gap:8px;justify-content:flex-end">'+(f.id?'<button class="btn ghost" type="button" id="dnew">+ เพิ่มคลังใหม่แทน</button>':'')+'<button class="btn" type="button" id="dsave">'+(f.id?'บันทึกการแก้ไข':'+ เพิ่มลงฐานคลัง')+'</button></div></div>'
       +'<div class="prchips" style="margin:4px 0 10px">'+Object.keys(DC_TH).map(c=>'<button type="button" class="'+(c===ch?'on':'')+'" data-dcch="'+esc(c)+'">'+esc(DC_TH[c])+' '+(DC_ROWS||[]).filter(r=>r.chain===c).length+'</button>').join('')+'</div>'
       +(rows.length?'<table class="vt"><thead><tr><th style="width:14%">รหัสในไฟล์</th><th>ชื่อคลัง / ที่อยู่</th><th></th></tr></thead><tbody>'
-        +rows.map(r=>'<tr><td class="c">'+(r.code==='ALL'?'ALL<div style="font-size:11.5px;color:var(--txt2)">ทุกใบ</div>':esc(r.code))+(r.store_code?'<div style="font-size:11.5px;color:var(--txt2)">Excel: '+esc(r.store_code)+'</div>':'')+'</td><td><b style="font-weight:600">'+esc(r.name)+'</b><div style="font-size:12px;color:var(--txt2)">'+esc(r.addr||'')+(r.note?' · '+esc(r.note):'')+'</div></td>'
+        +rows.map(r=>'<tr><td class="c">'+(r.code==='ALL'?'ALL<div style="font-size:11.5px;color:var(--txt2)">ทุกใบ</div>':esc(r.code))+(r.store_code?'<div style="font-size:11.5px;color:var(--txt2)">Excel: '+esc(r.store_code)+'</div>':'')+'</td><td><b style="font-weight:600">'+esc(r.name)+'</b><div style="font-size:12px;color:var(--txt2)">'+esc(r.addr||'')+(r.bill_addr?'<br>Bill To: '+esc(r.bill_addr):'')+(r.note?' · '+esc(r.note):'')+'</div></td>'
           +'<td style="white-space:nowrap"><button class="btn ghost sm" type="button" data-de="'+r.id+'">แก้</button> <button class="btn danger sm" type="button" data-dd="'+r.id+'">ลบ</button></td></tr>').join('')+'</tbody></table>'
         :'<div style="color:var(--txt2);font-size:13px;text-align:center;padding:14px">ยังไม่มีคลังของ'+esc(DC_TH[ch])+'ในฐาน</div>');
     m.querySelectorAll('[data-dcch]').forEach(b=>b.onclick=()=>{ ch=b.dataset.dcch; draw(); });
     m.querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{ const r=DC_REQ[+b.dataset.dq], k=String(r.code).toUpperCase(), p=fromPo(r.chain,k);
       ed={chain:r.chain,code:r.code,store_code:r.chain==='Big C'&&p&&String(p.ship_code)!==k?p.ship_code:'',name:p?p.ship_to:'',addr:p?p.ship_addr:'',note:r.po_no?'คัดจาก PDF PO '+r.po_no:''}; ch=r.chain; draw(); q(p?'dsave':'dnm').focus(); });
     if(q('dnew')) q('dnew').onclick=()=>{ ed=null; draw(); };
-    q('dsave').onclick=async e=>{ const b=e.currentTarget, v={id:f.id||0,chain:q('dch').value,code:q('dcd').value.trim(),store_code:q('dsc').value.trim(),name:q('dnm').value.trim(),addr:q('dad').value.trim(),note:q('dno').value.trim()};
+    q('dsave').onclick=async e=>{ const b=e.currentTarget, v={id:f.id||0,chain:q('dch').value,code:q('dcd').value.trim(),store_code:q('dsc').value.trim(),name:q('dnm').value.trim(),addr:q('dad').value.trim(),bill_addr:q('dba').value.trim(),note:q('dno').value.trim()};
       if(!v.code||!v.name||!v.addr) return toast('ใส่รหัสคลัง ชื่อคลัง และที่อยู่',1);
       b.disabled=true; b.innerHTML='<span class="spin"></span>';
       try{ const j=await api({action:'xls_dc_save',v}); if(!j.ok) throw new Error(j.error||'บันทึกไม่ได้'); await loadVendors(); toast('บันทึกคลัง '+j.row.code+' แล้ว · ใบบนจอเติมที่อยู่ให้แล้ว'); ch=j.row.chain; ed=null; draw(); }
@@ -1229,7 +1242,8 @@ function checks(p){
     if(p.xmlq!=null&&Math.abs(q-p.xmlq)>0.001) w.push('รวมจำนวนทุกแถว '+fmt(q)+' ไม่ตรงยอดรวมใน XML '+fmt(p.xmlq));
     if(p.items.some(it=>it.price==null)&&!p.pdf&&!p.items.some(it=>it.pr&&it.pr.st==='wait')) w.push('XML ไม่มีราคา/ชื่อสาขา/ที่อยู่ · อัปโหลด PDF ของห้างคู่กัน ระบบเติมให้ตามเลข PO'); }
   const unk=p.src==='xml'&&!p.pdf?0:p.items.filter(it=>!it.pc).length; if(unk) w.push(unk+' รายการไม่ตรงฐานสินค้า SSB (ช่องรหัสสินค้าไว้รีเช็คเท่านั้น · SAP จับจากบาร์โค้ด)');
-  if(p.dcmiss) w.push('🏬 คลัง'+DC_TH[p.dcc]+' รหัส '+dcKey(p)+' ยังไม่มีในฐานคลัง · ระบบแจ้ง DEV ให้เพิ่มชื่อ+ที่อยู่แล้ว'+(IS_DEV?' · กด 🏬 ฐานคลัง เพื่อเพิ่ม':' · ระหว่างรอ แนบ PDF ใบนี้คู่กัน ระบบเติมให้'));
+  if(p.dcmiss) w.push('🏬 คลัง'+DC_TH[p.dcc]+' รหัส '+dcKey(p)+' ยังไม่มีในฐานคลัง · ระบบแจ้ง DEV ให้เพิ่มชื่อ+ที่อยู่แล้ว'+(IS_DEV?' · กด 🏬 ฐานคลัง เพื่อเพิ่ม':p.dcai?' · ระหว่างรอ ใช้ที่อยู่ที่อ่านจากใบ เทียบกับ PDF ก่อนส่ง':' · ระหว่างรอ แนบ PDF ใบนี้คู่กัน ระบบเติมให้'));
+  [['rdS','Ship to'],['rdB','Bill to']].forEach(([k,t])=>{ if(p[k]) w.push('📍 ที่อยู่ '+t+' ในใบไม่ตรงฐาน · ในใบ: "'+p[k]+'" · Excel ใช้ที่อยู่จากฐาน · ถ้าห้างย้ายที่อยู่จริง ให้ DEV แก้ที่ 🏬 ฐานคลัง'); });
   { const ms=[!String(p.po_no||'').trim()&&'เลข PO',!p.po_date&&'วันที่ PO',!p.due_date&&'วันส่ง',!p.vsap&&'รหัสลูกค้า SAP',!String(p.ship_code||'').trim()&&'Ship To Code',!String(p.ship_to||'').trim()&&'ชื่อปลายทาง',!String(p.ship_addr||'').trim()&&'ที่อยู่ปลายทาง',
       p.items.some(it=>it.qty==null)&&'จำนวน',p.items.some(it=>it.price==null)&&'ราคา',p.items.some(it=>it.amount==null)&&'ยอดเงิน'].filter(Boolean);
     if(ms.length) w.push('📋 ข้อมูลสำคัญยังขาด: '+ms.join(' · ')+(p.dcc==='Family'&&!p.pdf&&!p.due_date&&p.ship_to&&p.ship_addr?' · CSV แฟมิลี่ไม่มีวันส่ง ใส่ในช่อง "วันที่ส่ง/รับของ" ได้เลย (หรือแนบ PDF ให้ระบบเติม)':p.src==='xml'&&!p.pdf&&(!p.ship_to||!p.ship_addr||!p.due_date)?' · อัปโหลด PDF ของใบนี้คู่กัน ระบบเติมให้':'')+(!p.vsap?' · ผูกรหัสลูกค้าที่ ⚙️ ฐานลูกค้า':'')); }
@@ -1281,6 +1295,8 @@ function drawPos(){
     const tx=card.querySelector('[data-tx]'); if(tx) tx.oninput=()=>{ const d=tx.value.replace(/\D/g,''), ok=taxOk(d), h=card.querySelector('[data-txh]'); tx.classList.toggle('bad',!ok);
       if(h){ h.className='hint'+(ok?' ok':d?' e':''); h.textContent=ok?'✓ เลขถูกต้อง':d?(d.length!==13?'ใส่ได้ '+d.length+' หลัก (ต้อง 13)':'เลขตรวจหลักสุดท้ายไม่ผ่าน — เช็คอีกที'):'13 หลัก ตามที่เซลแจ้ง'; } };
     card.querySelectorAll('[data-h]').forEach(inp=>inp.onchange=()=>{ const k=inp.dataset.h; p[k]=inp.value.trim();
+      if(k==='ship_to'||k==='ship_addr'){ p.shman=1; p.rdS=''; } if(k==='bill_addr'){ p.biman=1; p.rdB=''; }
+      if(k==='ship_code'&&p.dcai&&(DC_ROWS||[]).some(r=>r.chain===p.dcc&&r.code===dcKey(p))){ applyDc(p); redraw(); }
       if(inp.dataset.pt!=null){ if(k==='tax_id'){ const d=p.tax_id.replace(/\D/g,''); if(d.length===13) p.tax_id=d; } redraw(); return; }
       if(k==='bill_code'){ const up=p.bill_code.toUpperCase().replace(/\s/g,''), d=up.replace(/\D/g,'');
         if(/^[A-Z]{1,4}\d+$/.test(up)){ p.bcman=true; p.bill_code=up; }
@@ -1435,7 +1451,7 @@ const brH=b=>BR_H[b]!=null?BR_H[b]:hueOf(b);
 const chH=c=>{ const l=[...new Set(PRICES.map(r=>r.chain))].sort((a,b)=>a.localeCompare(b,'th')), i=l.indexOf(c); return i<0?hueOf(c):Math.round(210+i*137.508)%360; };
 const bcList=r=>String(r.barcodes||'').split(',').filter(Boolean);
 function prRowOf(it,chain){
-  const rows=PRICES.filter(r=>r.chain===chain||(chain==='Makro'&&r.chain==='Bakery Makro')); if(!rows.length) return null;   /* 23 ธ.ค. คุณน้อง: ถุงโบนัสเบเกอรี่ของแม็คโคร ดึงราคาจาก price list (ตาราง Bakery Makro) */
+  const rows=PRICES.filter(r=>r.chain===chain||(chain==='Makro'&&r.chain==='Bakery Makro')||(chain==='Big C'&&r.chain==='Big C HYPER')); if(!rows.length) return null;   /* 23 ธ.ค. คุณน้อง: ถุงโบนัสเบเกอรี่ของแม็คโคร ดึงราคาจาก price list (ตาราง Bakery Makro) */
   const d=String(it.barcode||'').replace(/\D/g,''), d2=d.replace(/^1(?=\d{13}$)/,''), d0=String(it.bc0||'').replace(/\D/g,'');
   const r=d||d0?rows.find(x=>bcList(x).some(b=>(d&&(b===d||b===d2))||(d0&&b===d0))):null; if(r) return {r,how:'บาร์โค้ด'};
   if(chain==='Makro'&&String(it.item_code||'').trim()==='926716'){ const b=rows.find(x=>x.chain==='Bakery Makro'); if(b) return {r:b,how:'รหัสห้าง'}; }   /* PDF อย่างเดียวไม่มีบาร์โค้ด → จับถุงเบเกอรี่จากรหัสแม็คโคร */
