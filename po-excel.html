@@ -221,7 +221,7 @@
   .flg{margin:8px 0 2px;padding:9px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
   .flg[hidden],.card.po[hidden],.fnow[hidden]{display:none}
   .flg-r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.flg-r+.flg-r{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);max-height:112px;overflow:auto}
-  .flg-r>b{font-size:13.5px;margin-right:4px}.flg-r>span{font-size:12.5px;color:var(--txt2)}.flg-r>b.ok{color:var(--primary);margin:0}
+  .flg-r>b{font-size:13.5px;margin-right:4px}.flg-r>span{font-size:12.5px;color:var(--txt2)}.flg-r.lack{max-height:none}.flg-r.lack>span{color:var(--danger);font-size:13px;line-height:1.6}.flg-r>b.ok{color:var(--primary);margin:0}
   .fb{font:inherit;font-size:13px;font-weight:600;min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid transparent;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:var(--card2);color:var(--txt2)}
   .fb i{font-style:normal;font-variant-numeric:tabular-nums}
   .fb.r{background:var(--dangerbg);color:var(--danger)}.fb.y{background:var(--warnbg);color:var(--warn)}
@@ -1205,8 +1205,10 @@ function drawFlg(){
   const b=$('flg'); if(!b) return; const n=POS.length; b.hidden=!n; if(!n){ b.innerHTML=''; return; }
   const hot=POS.filter(flgHot), gs=FLG.map(f=>[f,POS.filter(p=>p.flg&&p.flg[f[0]])]).filter(x=>x[1].length), busy=QUEUE.some(BUSY);
   const cur=FILT&&gs.find(x=>x[0][0]===FILT.k), list=cur?cur[1]:hot;
+  const lack=new Map(); POS.forEach(p=>{ if(p.src==='xml'&&!p.pdf&&p.items.some(i=>i.pr&&i.pr.st==='wait')) lack.set(p.file||'',(lack.get(p.file||'')||0)+1); });   /* 25 ธ.ค. คุณน้องลืมแนบ PDF 1 ไฟล์ (ชื่อไม่เหมือน XML) → 148 ใบไม่มีราคา · บอกชื่อไฟล์ที่ขาดคู่ตรงนี้เลย */
   b.innerHTML='<div class="flg-r">'+(hot.length?'<b>⚠️ มีรายการฟ้อง '+hot.length+' จาก '+n+' ใบ</b>':'<b class="ok">✓ '+(busy?'ใบที่อ่านแล้วไม่มีรายการฟ้อง':'ไม่มีรายการฟ้อง ทั้ง '+n+' ใบ')+'</b>')
     +gs.map(([f,l])=>'<button type="button" class="fb '+f[2]+(FILT&&FILT.k===f[0]?' on':'')+'" data-fk="'+f[0]+'" aria-pressed="'+!!(FILT&&FILT.k===f[0])+'">'+f[1]+' <i>'+l.length+'</i></button>').join('')+'</div>'
+    +(!busy&&lack.size?'<div class="flg-r lack"><span>'+[...lack].map(([f,k])=>'ยังไม่มี PDF คู่ของ <b>'+esc(f)+'</b> ('+k+' ใบ)').join('<br>')+'<br>ลาก PDF ของรอบสั่งเดียวกันลงเพิ่ม ชื่อไฟล์ไม่ต้องเหมือนกัน ระบบจับคู่จากเลข PO</span></div>':'')
     +(list.length?'<div class="flg-r"><span>'+(cur?cur[0][1]+' กดเลข PO เพื่อดูใบนั้น':'กดเลข PO เพื่อดูใบนั้น')+'</span>'+list.map(p=>'<button type="button" class="fb po1'+(FILT&&FILT.k==='po'&&FILT.ids.has(p.uid)?' on':'')+'" data-fp="'+p.uid+'">'+esc(p.po_no||'ไม่มีเลข PO')+'</button>').join('')+'</div>':'');
   b.querySelectorAll('[data-fk]').forEach(x=>x.onclick=()=>{ const g=gs.find(y=>y[0][0]===x.dataset.fk); filtSet(g[0][0],g[1].map(p=>p.uid),g[0][1]); });
   b.querySelectorAll('[data-fp]').forEach(x=>x.onclick=()=>{ const p=POS.find(y=>y.uid==x.dataset.fp); if(p) filtSet('po',[p.uid],'PO '+(p.po_no||'ไม่มีเลข')); });
@@ -1245,7 +1247,9 @@ const hasCodes=p=>!!(p&&p.prChain&&CODES.some(r=>r.chain===p.prChain));
 const ownCode=(it,p)=>hasCodes(p)?String((it.cr&&(it.cr.code||refCode(it.cr)))||(isRefCode(it.item_code)?it.item_code:'')||'').trim():'';
 const altCode=(it,p)=>hasCodes(p)?(ownCode(it,p)||String(it.pc||'').trim()):String(it.item_code||'').trim();
 const bcOut=(it,p)=>String(it.barcode||'').trim()||altCode(it,p);
-function bcState(it,p){ const d=bcDigits(it.barcode); return !d?(altCode(it,p)?'code':'none'):p&&p.vbc?'ok':!bcOk(d)?'bad':(it.pid&&it.pm!=='บาร์โค้ด'&&!(it.bcsrc==='xls'&&it.barcode===it.bcx))?'nodb':'ok'; }
+function bcState(it,p){ const d=bcDigits(it.barcode); return !d?(altCode(it,p)?'code':'none'):p&&p.vbc?'ok':!bcOk(d)?'bad':(it.pid&&it.pm!=='บาร์โค้ด'&&!(it.bcsrc==='xls'&&it.barcode===it.bcx)&&!bcInPrice(it,d))?'nodb':'ok'; }
+/* 25 ธ.ค. PDF แม็คโครไม่มีบาร์โค้ด ตัวอ่านจึงจับสินค้าจากชื่อก่อน แล้วบาร์โค้ดค่อยมาจาก XML → บาร์โค้ดตรงแถวในตารางราคาของสินค้าตัวเดียวกัน = ถูกแล้ว ไม่ฟ้อง */
+function bcInPrice(it,d){ const r=it.pr&&it.pr.r; return !!r&&(!r.item_code||!it.pc||r.item_code===it.pc)&&bcList(r).some(b=>b===d||b===d.replace(/^1(?=\d{13}$)/,'')); }
 /* 15 ธ.ค. คุณน้อง: PO ไทยฟู้ดส์ต้องอัปโหลด PDF + Excel คู่กัน · PDF ไม่มีบาร์โค้ด บาร์โค้ดอยู่ใน Excel
    → Excel ที่อัปโหลดพร้อม PDF = "ไฟล์บาร์โค้ด" อ่านในเครื่อง ไม่ส่งไปอ่านเป็น PO (กัน PO ซ้ำ)
    ทุกแถวที่มีบาร์โค้ด (คอลัมน์หัว Barcode/บาร์โค้ด/EAN · หรือเลข 12–14 หลักที่เลขตรวจผ่าน) → จับรหัสในแถวเดียวกัน (รหัสห้าง 2100002245 ฯลฯ) และชื่อสินค้า
