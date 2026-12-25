@@ -764,7 +764,7 @@ const pkey=s=>String(s||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase();
 const poKey=p=>pkey(p&&p.po_no).replace(/^0+/,'');
 const PO_HK='poxls_hist_v1'; let PO_HIST={}; try{ PO_HIST=JSON.parse(localStorage.getItem(PO_HK)||'{}')||{}; }catch(e){}
 /* 25 ธ.ค. คุณน้อง "ลบ ประวัติ ออกให้หน่อย" (ช่วงทดสอบ template) → ล้างฐานกลางแล้ว · ที่เบราว์เซอร์จำไว้ก่อนเวลานี้ก็ทิ้งด้วย ไม่งั้นไฟล์เดิมยังฟ้องว่าเคยออก */
-const HIST_CLEAR=Date.parse('2026-12-25T11:38:43+07:00');
+const HIST_CLEAR=Date.parse('2026-12-25T17:16:30+07:00');
 { const old=Object.keys(PO_HIST).filter(k=>!(PO_HIST[k]&&PO_HIST[k].t>=HIST_CLEAR)); old.forEach(k=>delete PO_HIST[k]); if(old.length) histLocal(); }
 /* 15 ธ.ค. คุณน้อง "เก็บประวัติ PO" → ประวัติกลาง pk_po_xls_hist (Edge pk-po xls_hist_*) ทุกเครื่องเห็นร่วมกัน · localStorage = สำรองตอนเน็ต/เซิร์ฟเวอร์ล่ม
    ถามเซิร์ฟเวอร์เฉพาะเลขที่ยังไม่เคยถาม (H_ASKED) ครั้งละชุด · ไม่ poll */
