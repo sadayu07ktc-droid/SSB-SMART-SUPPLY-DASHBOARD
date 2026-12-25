@@ -61,6 +61,7 @@
   .upc.done{--ucbg:var(--okbg);--uca:#1f8a52;--ucw:#22a35d;--ucw2:#8fe0b3}
   .upc.bad{--ucbg:var(--dangerbg);--uca:var(--danger);--ucw:var(--danger);--ucw2:#f4a6a0}
   @media(prefers-color-scheme:dark){.upc.done{--ucw2:#2c7a52}.upc.bad{--ucw2:#7a3330}}
+  .btn[hidden]{display:none}   /* ปุ่มกลับหน้าแพลนรถ: ซ่อนจนกว่าจะรู้ว่ามีสิทธิ์ */
   .upc[hidden]{display:none}
   .mono{font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--primary2)}
   .upc .cl{position:relative;flex:none;width:156px;height:120px;isolation:isolate}
@@ -382,7 +383,7 @@
     <button class="btn ghost" id="bDc" type="button" hidden title="ชื่อ+ที่อยู่คลังปลายทาง (Ship to) ที่ไฟล์ห้าง TXT/XML/CSV ให้มาแค่รหัส · เพิ่ม/แก้ได้เฉพาะ DEV">🏬 ฐานคลัง</button>
     <button class="btn ghost" id="bCode" type="button" hidden title="รหัสสินค้าที่ใส่ช่อง Barcode ใน Excel รายห้าง (เช่น แม็คโครโปร) + รหัส/ชื่อที่ห้างพิมพ์ในใบ ไว้จับคู่สินค้า">🏷️ ฐานรหัสสินค้า</button>
     <button class="btn ghost" id="bHist" type="button" hidden title="PO ที่ออก Excel ไปแล้วทั้งหมด (ทุกเครื่อง) · ค้นเลข PO ได้">📜 ประวัติ PO</button>
-    <a class="btn ghost" id="bBack" href="pk-daily.html">← แพลนรถ Packing</a>
+    <a class="btn ghost" id="bBack" href="pk-daily.html" hidden>← แพลนรถ Packing</a>
   </div>
   <div class="msg">กำลังเข้าสู่ระบบ…</div>
 </div>
@@ -1912,7 +1913,8 @@ function priceDlg(){
   draw();
 }
 
-function boot(){ shell(); if(window.MY_TYPE==='PO_UPLOAD'){ const bk=$('bBack'); if(bk) bk.remove(); } const b=$('bVen'); if(b){ b.hidden=false; b.onclick=()=>vendorDlg(); } const r=$('bVenR'); if(r){ r.hidden=false; r.onclick=()=>loadVendors(r); } const hb=$('bHist'); if(hb){ hb.hidden=false; hb.onclick=()=>histDlg(); } const cb=$('bCode'); if(cb){ cb.hidden=false; cb.onclick=()=>codeDlg(); } dcBtn(); loadVendors(); prFab(); loadPrices(); }
+function boot(){ shell(); { const bk=$('bBack'); if(bk){ if(window.CAN_PK) bk.hidden=false; else bk.remove(); } }   /* 25 ธ.ค. คุณน้อง: แอดมิน PO ไม่มีสิทธิ์หน้าแพลนรถ → ซ่อนไว้ก่อน โชว์เฉพาะคนที่ยืนยันแล้วว่ามีสิทธิ์ (ตรงกับ VIEW_TYPES ใน Edge pk-daily) */
+  const b=$('bVen'); if(b){ b.hidden=false; b.onclick=()=>vendorDlg(); } const r=$('bVenR'); if(r){ r.hidden=false; r.onclick=()=>loadVendors(r); } const hb=$('bHist'); if(hb){ hb.hidden=false; hb.onclick=()=>histDlg(); } const cb=$('bCode'); if(cb){ cb.hidden=false; cb.onclick=()=>codeDlg(); } dcBtn(); loadVendors(); prFab(); loadPrices(); }
 (async function(){
   try{
     await liff.init({liffId:LIFF_ID});
@@ -1920,7 +1922,7 @@ function boot(){ shell(); if(window.MY_TYPE==='PO_UPLOAD'){ const bk=$('bBack');
     const p=await liff.getProfile(); MY_UID=p.userId||'';
     if(!MY_UID){ $('body').innerHTML='<div class="msg">ไม่พบ LINE UID</div>'; return; }
     let info=null; try{ info=await ssbAdminPinInfo(MY_UID); }catch(e){}
-    window.MY_TYPE=(info&&info.adminType)||'';   // 📤 PO_UPLOAD = แอดมินคลังบางนา (23 ธ.ค. 69) เข้าได้แค่หน้านี้ → ซ่อนลิงก์กลับแพลนรถ
+    window.MY_TYPE=(info&&info.adminType)||''; window.CAN_PK=!!(info&&(info.isDev||['ADMIN_PK','MANAGER','EXECUTIVE'].includes(info.adminType)));   // 📤 PO_UPLOAD = แอดมินคลังบางนา (23 ธ.ค. 69) เข้าได้แค่หน้านี้ → ซ่อนลิงก์กลับแพลนรถ
     const ok=info&&info.isDev?await ssbPinGate(MY_UID):await ssbAdminPin(MY_UID,{info,text:'เข้าหน้า PDF → Excel'});
     if(ok) boot();
     else $('body').innerHTML='<div class="msg">🔐 ต้องใส่ PIN ก่อนเข้าหน้านี้<br><button class="btn" style="margin-top:12px" onclick="location.reload()">ใส่ PIN อีกครั้ง</button></div>';
