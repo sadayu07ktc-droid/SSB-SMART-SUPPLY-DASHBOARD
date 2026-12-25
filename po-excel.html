@@ -379,9 +379,9 @@
     <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13l2.5 3L9 19M15 13l-2.5 3 2.5 3"/></svg></div>
     <div class="grow"><h1>PDF → Excel · ใบสั่งซื้อ (PO)</h1><div class="sub">อัปโหลด PO ของห้าง/บริษัท (PDF / รูป / Excel) → ระบบอ่านให้ → ตรวจแล้วดาวน์โหลด Excel แบบเดียวกันทุกห้าง</div></div>
     <button class="btn ghost" id="bVenR" type="button" hidden title="โหลดฐานลูกค้าล่าสุด แล้วจับรหัสให้ทุก PO บนจอใหม่ · ใช้เมื่อเพิ่ม/แก้ฐานจากเครื่องอื่นหรือแท็บอื่น">🔄 รีเฟรชฐานลูกค้า</button>
-    <button class="btn ghost" id="bVen" type="button" hidden>⚙️ ฐานลูกค้า</button>
+    <button class="btn ghost" id="bVen" type="button" hidden title="รหัสลูกค้า SAP ของแต่ละห้าง · เพิ่ม/แก้ได้เฉพาะ DEV">⚙️ ฐานลูกค้า</button>
     <button class="btn ghost" id="bDc" type="button" hidden title="ชื่อ+ที่อยู่คลังปลายทาง (Ship to) ที่ไฟล์ห้าง TXT/XML/CSV ให้มาแค่รหัส · เพิ่ม/แก้ได้เฉพาะ DEV">🏬 ฐานคลัง</button>
-    <button class="btn ghost" id="bCode" type="button" hidden title="รหัสสินค้าที่ใส่ช่อง Barcode ใน Excel รายห้าง (เช่น แม็คโครโปร) + รหัส/ชื่อที่ห้างพิมพ์ในใบ ไว้จับคู่สินค้า">🏷️ ฐานรหัสสินค้า</button>
+    <button class="btn ghost" id="bCode" type="button" hidden title="รหัสสินค้าที่ใส่ช่อง Barcode ใน Excel รายห้าง (เช่น แม็คโครโปร) + รหัส/ชื่อที่ห้างพิมพ์ในใบ ไว้จับคู่สินค้า · เพิ่ม/แก้ได้เฉพาะ DEV">🏷️ ฐานรหัสสินค้า</button>
     <button class="btn ghost" id="bHist" type="button" hidden title="PO ที่ออก Excel ไปแล้วทั้งหมด (ทุกเครื่อง) · ค้นเลข PO ได้">📜 ประวัติ PO</button>
     <a class="btn ghost" id="bBack" href="pk-daily.html" hidden>← แพลนรถ Packing</a>
   </div>
@@ -1045,6 +1045,8 @@ function ask(msg,o){ o=o||{}; return new Promise(res=>{
   m.onclick=e=>{ if(e.target===m) done(false); }; m.querySelector('[data-n]').onclick=()=>done(false); m.querySelector('[data-y]').onclick=()=>done(true);
   document.body.appendChild(m); m.querySelector('[data-y]').focus(); }); }
 function modal(html){ const m=document.createElement('div'); m.className='mask'; m.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>'; document.body.appendChild(m); m.close=()=>m.remove(); m.onclick=e=>{ if(e.target===m) m.close(); }; m.querySelectorAll('[data-x]').forEach(b=>b.onclick=m.close); return m; }
+/* 25 ธ.ค. 69 คุณน้อง "ล็อคให้หน่อย ดูได้ แต่ยังไม่ให้เพิ่ม หรือแก้ไข DEV เท่านั้น" → ฐานลูกค้า/ฐานคลัง/ฐานรหัสสินค้า คนอื่นเปิดดูได้ ไม่มีช่องกรอก/ปุ่มแก้ · Edge pk-po กันซ้ำอีกชั้น */
+const roNote=()=>'<div class="nt" data-ro style="margin:0 0 12px;padding:9px 12px;border-radius:10px;background:var(--chip,rgba(120,130,140,.12));font-size:13px;color:var(--txt2)">🔒 ดูได้อย่างเดียว · เพิ่มหรือแก้ไขได้เฉพาะ DEV</div>';
 /* 🏷️ ฐานรหัสสินค้า รายห้าง (pk_po_codes) · แก้ในตารางได้เลย แถวละปุ่มบันทึก */
 /* 22 ธ.ค. คุณน้อง: ใช้ "การอ้างอิงของร้านค้า" ในใบเป็นรหัสสินค้าเลย ไม่ต้องสร้างรหัสใหม่ (เทียบ 5 ใบ เลขเดิมทุกใบ: 159234 ถัง 18L · S30487 ถุง 1L×12)
    isRefCode = ตัวเลข/อังกฤษล้วน ไม่ใช่รหัส SAP (F5…) · refCode(row) = เลขตัวแรกในช่อง รหัส/ชื่อในใบ PO */
@@ -1056,17 +1058,18 @@ function codeDlg(pre){
   m.querySelector('.sheet').style.maxWidth='980px';
   const chains=()=>[...new Set(['Makro PRO Online',...CODES.map(r=>r.chain)])].sort((a,b)=>a.localeCompare(b,'th'));
   const draw=()=>{ const rows=CODES.filter(r=>r.chain===ch), used=new Set(rows.map(r=>r.item_code));
-    m.querySelector('#cbd').innerHTML='<p style="margin:0 0 10px;font-size:13px;color:var(--txt2)">ห้างที่มีฐานรหัส ช่อง <b>Barcode</b> ใน Excel จะใช้ <b>รหัสในฐาน</b> แทนรหัสที่ห้างพิมพ์ · ยังไม่ตั้ง = ใช้รหัส SAP ของเรา · ช่อง <b>รหัส/ชื่อในใบ PO</b> ใส่ "การอ้างอิงของร้านค้า" หรือชื่อที่ห้างพิมพ์ (คั่นด้วย ,) ระบบจะจับเป็นสินค้านี้ให้</p>'
+    m.querySelector('#cbd').innerHTML=(IS_DEV?'':roNote())+'<p style="margin:0 0 10px;font-size:13px;color:var(--txt2)">ห้างที่มีฐานรหัส ช่อง <b>Barcode</b> ใน Excel จะใช้ <b>รหัสในฐาน</b> แทนรหัสที่ห้างพิมพ์ · ยังไม่ตั้ง = ใช้รหัส SAP ของเรา · ช่อง <b>รหัส/ชื่อในใบ PO</b> ใส่ "การอ้างอิงของร้านค้า" หรือชื่อที่ห้างพิมพ์ (คั่นด้วย ,) ระบบจะจับเป็นสินค้านี้ให้</p>'
       +'<div class="prchips" style="margin-bottom:10px">'+chains().map(c=>'<button type="button" class="'+(c===ch?'on':'')+'" data-cch="'+esc(c)+'">'+esc(c)+' '+CODES.filter(r=>r.chain===c).length+'</button>').join('')+'</div>'
       +'<div style="font-size:12px;color:var(--txt2);margin:-2px 0 8px">รหัสสินค้า = เลข <b>"การอ้างอิงของร้านค้า"</b> ในใบ (เช่น 159234 · S30487) · ช่องรหัสว่าง = ใช้เลขอ้างอิงในใบ PO ให้อัตโนมัติ · ไม่มีเลขเลย = รหัส SAP</div>'
       +'<table class="vt ct"><thead><tr><th>สินค้า (รหัส SAP)</th><th style="width:22%">รหัสในช่อง Barcode</th><th style="width:30%">รหัส/ชื่อในใบ PO</th><th></th></tr></thead><tbody>'
       +rows.map(r=>'<tr data-cid="'+r.id+'"><td><b style="font-weight:600">'+esc(r.item||r.item_code)+'</b><div style="font-size:11.5px;color:var(--txt2)">SAP '+esc(r.item_code)+'</div></td>'
-        +'<td><input data-cf="code" value="'+esc(r.code)+'" placeholder="'+esc(refCode(r)?'ใช้ '+refCode(r):'ว่าง = เลขในใบ / SAP')+'" aria-label="รหัสในช่อง Barcode"></td>'
+        +(!IS_DEV?'<td class="c">'+esc(r.code||refCode(r)||r.item_code)+'</td><td>'+esc(r.refs||'–')+'</td><td></td></tr>':'<td><input data-cf="code" value="'+esc(r.code)+'" placeholder="'+esc(refCode(r)?'ใช้ '+refCode(r):'ว่าง = เลขในใบ / SAP')+'" aria-label="รหัสในช่อง Barcode"></td>'
         +'<td><input data-cf="refs" value="'+esc(r.refs)+'" placeholder="เช่น S30487, 159234" aria-label="รหัสหรือชื่อในใบ PO"></td>'
-        +'<td style="white-space:nowrap"><button class="btn sm" type="button" data-cs disabled>บันทึก</button> <button class="btn danger sm" type="button" data-cd aria-label="ลบ">ลบ</button></td></tr>').join('')
-      +'<tr class="cadd"><td><select id="cNew" aria-label="เพิ่มสินค้า"><option value="">+ เพิ่มสินค้าในฐานรหัส '+esc(ch)+'</option>'+PPRODS.filter(x=>!used.has(x.item_code)).map(x=>'<option value="'+esc(x.item_code)+'">'+esc(x.name)+' · '+esc(x.item_code)+'</option>').join('')+'</select></td>'
-        +'<td><input id="cNc" placeholder="ว่าง = ใช้เลขอ้างอิง"></td><td><input id="cNr" placeholder="เลขอ้างอิงในใบ เช่น 159234"></td><td><button class="btn sm" type="button" id="cNs">เพิ่ม</button></td></tr></tbody></table>';
+        +'<td style="white-space:nowrap"><button class="btn sm" type="button" data-cs disabled>บันทึก</button> <button class="btn danger sm" type="button" data-cd aria-label="ลบ">ลบ</button></td></tr>')).join('')
+      +(!IS_DEV?'':'<tr class="cadd"><td><select id="cNew" aria-label="เพิ่มสินค้า"><option value="">+ เพิ่มสินค้าในฐานรหัส '+esc(ch)+'</option>'+PPRODS.filter(x=>!used.has(x.item_code)).map(x=>'<option value="'+esc(x.item_code)+'">'+esc(x.name)+' · '+esc(x.item_code)+'</option>').join('')+'</select></td>'
+        +'<td><input id="cNc" placeholder="ว่าง = ใช้เลขอ้างอิง"></td><td><input id="cNr" placeholder="เลขอ้างอิงในใบ เช่น 159234"></td><td><button class="btn sm" type="button" id="cNs">เพิ่ม</button></td></tr>')+'</tbody></table>';
     m.querySelectorAll('[data-cch]').forEach(b=>b.onclick=()=>{ ch=b.dataset.cch; draw(); });
+    if(!IS_DEV) return;
     m.querySelectorAll('tr[data-cid]').forEach(tr=>{ const r=CODES.find(x=>x.id==tr.dataset.cid), sv=tr.querySelector('[data-cs]'), ins=[...tr.querySelectorAll('[data-cf]')];
       ins.forEach(i=>{ i.oninput=()=>{ sv.disabled=ins.every(x=>x.value.trim()===String(r[x.dataset.cf]||'')); }; i.onkeydown=e=>{ if(e.key==='Enter'&&!sv.disabled) sv.click(); }; });
       sv.onclick=async()=>{ sv.disabled=true; sv.innerHTML='<span class="spin"></span>';
@@ -1077,9 +1080,9 @@ function codeDlg(pre){
     q('cNs').onclick=async e=>{ const ic=q('cNew').value; if(!ic) return toast('เลือกสินค้าก่อน',1); const pd=PPRODS.find(x=>x.item_code===ic), pr=PRICES.find(x=>x.chain===ch&&x.item_code===ic), b=e.currentTarget; b.disabled=true;
       try{ await api({action:'xls_code_save',p:{chain:ch,item_code:ic,item:pr?pr.item:pd?pd.name:ic,code:q('cNc').value.trim()||refCode({refs:q('cNr').value}),refs:q('cNr').value}}); await loadPrices(); toast('เพิ่มแล้ว'); draw(); }catch(err){ toast(err.message,1); b.disabled=false; } }; };
   const q=id=>m.querySelector('#'+id);
-  if(!PR_AT) loadPrices().then(draw); draw(); }
-function dcBtn(){ const b=$('bDc'); if(!b) return; b.hidden=!IS_DEV; b.onclick=()=>dcDlg();
-  b.innerHTML='🏬 ฐานคลัง'+(DC_REQ.length?' <span class="chip" style="background:rgba(229,72,77,.14);border-color:transparent;color:#e5484d">'+DC_REQ.length+' ใหม่</span>':''); }
+  if(!PR_AT) loadPrices().then(draw); if(!VEN_AT) loadVendors().then(draw); draw(); }
+function dcBtn(){ const b=$('bDc'); if(!b) return; b.hidden=false; b.onclick=()=>dcDlg();
+  b.innerHTML='🏬 ฐานคลัง'+(IS_DEV&&DC_REQ.length?' <span class="chip" style="background:rgba(229,72,77,.14);border-color:transparent;color:#e5484d">'+DC_REQ.length+' ใหม่</span>':''); }
 function dcDlg(pre){
   let ed=pre||null, ch=(pre&&pre.chain)||'Makro';
   const m=modal('<div class="hd"><b>🏬 ฐานคลังปลายทาง · ชื่อ+ที่อยู่ Ship to / Bill to ตามรหัสคลัง</b><button class="x" type="button" data-x aria-label="ปิด">×</button></div><div class="bd" id="dbd"></div><div class="ft"><button class="btn ghost" type="button" data-x>ปิด</button></div>');
@@ -1087,10 +1090,10 @@ function dcDlg(pre){
   const q=id=>m.querySelector('#'+id);
   const fromPo=(c,k)=>POS.find(p=>p.dcc===c&&dcKey(p)===k&&String(p.ship_to||'').trim()&&!p.dcfill);   /* PO บนจอที่แนบ PDF แล้ว = ได้ชื่อ+ที่อยู่จาก PDF มาให้ */
   const draw=()=>{ const f=ed||{}, rows=(DC_ROWS||[]).filter(r=>r.chain===ch);
-    m.querySelector('#dbd').innerHTML='<p style="margin:0 0 10px;font-size:13px;color:var(--txt2)">ไฟล์ข้อมูลของห้างให้มาแค่ <b>รหัสคลัง</b> → ระบบเติม <b>ชื่อ + ที่อยู่ Ship to</b> จากตารางนี้ · รหัสที่ยังไม่มี ระบบแจ้ง DEV ทาง LINE ให้เอง (ครั้งเดียวต่อรหัส) · ดูชื่อ+ที่อยู่จาก PDF ของ PO นั้น</p>'
+    m.querySelector('#dbd').innerHTML=(IS_DEV?'':roNote())+'<p style="margin:0 0 10px;font-size:13px;color:var(--txt2)">ไฟล์ข้อมูลของห้างให้มาแค่ <b>รหัสคลัง</b> → ระบบเติม <b>ชื่อ + ที่อยู่ Ship to</b> จากตารางนี้ · รหัสที่ยังไม่มี ระบบแจ้ง DEV ทาง LINE ให้เอง (ครั้งเดียวต่อรหัส) · ดูชื่อ+ที่อยู่จาก PDF ของ PO นั้น</p>'
       +(DC_REQ.length?'<div style="border:1px solid rgba(229,72,77,.4);background:rgba(229,72,77,.08);color:var(--txt);border-radius:12px;padding:10px 12px;margin-bottom:12px"><b style="font-size:13px;color:#e5484d">รอเพิ่ม '+DC_REQ.length+' คลัง</b>'
-        +DC_REQ.map((r,i)=>'<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px;font-size:13px"><span>'+esc(DC_TH[r.chain]||r.chain)+' รหัส <b>'+esc(r.code)+'</b>'+(r.po_no?' · PO '+esc(r.po_no):'')+(r.file?' · '+esc(r.file):'')+(fromPo(r.chain,String(r.code).toUpperCase())?' <span class="chip gr">มีที่อยู่จาก PDF บนจอ</span>':'')+'</span><button class="btn sm" type="button" data-dq="'+i+'">เพิ่ม</button></div>').join('')+'</div>':'')
-      +'<div class="vform">'
+        +DC_REQ.map((r,i)=>'<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px;font-size:13px"><span>'+esc(DC_TH[r.chain]||r.chain)+' รหัส <b>'+esc(r.code)+'</b>'+(r.po_no?' · PO '+esc(r.po_no):'')+(r.file?' · '+esc(r.file):'')+(fromPo(r.chain,String(r.code).toUpperCase())?' <span class="chip gr">มีที่อยู่จาก PDF บนจอ</span>':'')+'</span>'+(IS_DEV?'<button class="btn sm" type="button" data-dq="'+i+'">เพิ่ม</button>':'')+'</div>').join('')+'</div>':'')
+      +(!IS_DEV?'':'<div class="vform">'
       +'<div class="f"><label>ห้าง *</label><select id="dch">'+Object.keys(DC_TH).map(c=>'<option value="'+esc(c)+'"'+((f.chain||ch)===c?' selected':'')+'>'+esc(DC_TH[c])+' · '+esc(c)+'</option>').join('')+'</select></div>'
       +'<div class="f"><label>รหัสคลังตามไฟล์ห้าง *</label><input id="dcd" value="'+esc(f.code)+'" placeholder="เซเว่น W101 · แม็คโคร 882 · โลตัส 01902 · บิ๊กซี EAN 13 หลัก · GO 00934 · แฟมิลี่ ALL · ซีเจ D002"></div>'
       +'<div class="f"><label>Ship To Code ใน Excel (บิ๊กซี / แฟมิลี่)</label><input id="dsc" value="'+esc(f.store_code)+'" placeholder="เช่น 91915 · ว่าง = ใช้รหัสตามไฟล์"></div>'
@@ -1098,13 +1101,14 @@ function dcDlg(pre){
       +'<div class="f wide"><label>ที่อยู่ *</label><input id="dad" value="'+esc(f.addr)+'"></div>'
       +'<div class="f wide"><label>ที่อยู่ Bill To ที่ล็อกไว้ (ซีเจ / GO)</label><input id="dba" value="'+esc(f.bill_addr)+'" placeholder="ว่าง = ใช้ที่อยู่ Bill To ตามใบ PO"></div>'
       +'<div class="f wide"><label>หมายเหตุ</label><input id="dno" value="'+esc(f.note)+'" placeholder="เช่น คัดจาก PDF PO 882.3306492"></div>'
-      +'<div class="wide" style="display:flex;gap:8px;justify-content:flex-end">'+(f.id?'<button class="btn ghost" type="button" id="dnew">+ เพิ่มคลังใหม่แทน</button>':'')+'<button class="btn" type="button" id="dsave">'+(f.id?'บันทึกการแก้ไข':'+ เพิ่มลงฐานคลัง')+'</button></div></div>'
+      +'<div class="wide" style="display:flex;gap:8px;justify-content:flex-end">'+(f.id?'<button class="btn ghost" type="button" id="dnew">+ เพิ่มคลังใหม่แทน</button>':'')+'<button class="btn" type="button" id="dsave">'+(f.id?'บันทึกการแก้ไข':'+ เพิ่มลงฐานคลัง')+'</button></div></div>')
       +'<div class="prchips" style="margin:4px 0 10px">'+Object.keys(DC_TH).map(c=>'<button type="button" class="'+(c===ch?'on':'')+'" data-dcch="'+esc(c)+'">'+esc(DC_TH[c])+' '+(DC_ROWS||[]).filter(r=>r.chain===c).length+'</button>').join('')+'</div>'
       +(rows.length?'<table class="vt"><thead><tr><th style="width:14%">รหัสในไฟล์</th><th>ชื่อคลัง / ที่อยู่</th><th></th></tr></thead><tbody>'
         +rows.map(r=>'<tr><td class="c">'+(r.code==='ALL'?'ALL<div style="font-size:11.5px;color:var(--txt2)">ทุกใบ</div>':esc(r.code))+(r.store_code?'<div style="font-size:11.5px;color:var(--txt2)">Excel: '+esc(r.store_code)+'</div>':'')+'</td><td><b style="font-weight:600">'+esc(r.name)+'</b><div style="font-size:12px;color:var(--txt2)">'+esc(r.addr||'')+(r.bill_addr?'<br>Bill To: '+esc(r.bill_addr):'')+(r.note?' · '+esc(r.note):'')+'</div></td>'
-          +'<td style="white-space:nowrap"><button class="btn ghost sm" type="button" data-de="'+r.id+'">แก้</button> <button class="btn danger sm" type="button" data-dd="'+r.id+'">ลบ</button></td></tr>').join('')+'</tbody></table>'
+          +(IS_DEV?'<td style="white-space:nowrap"><button class="btn ghost sm" type="button" data-de="'+r.id+'">แก้</button> <button class="btn danger sm" type="button" data-dd="'+r.id+'">ลบ</button></td>':'<td></td>')+'</tr>').join('')+'</tbody></table>'
         :'<div style="color:var(--txt2);font-size:13px;text-align:center;padding:14px">ยังไม่มีคลังของ'+esc(DC_TH[ch])+'ในฐาน</div>');
     m.querySelectorAll('[data-dcch]').forEach(b=>b.onclick=()=>{ ch=b.dataset.dcch; draw(); });
+    if(!IS_DEV) return;
     m.querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{ const r=DC_REQ[+b.dataset.dq], k=String(r.code).toUpperCase(), p=fromPo(r.chain,k);
       ed={chain:r.chain,code:r.code,store_code:r.chain==='Big C'&&p&&String(p.ship_code)!==k?p.ship_code:'',name:p?p.ship_to:'',addr:p?p.ship_addr:'',note:r.po_no?'คัดจาก PDF PO '+r.po_no:''}; ch=r.chain; draw(); q(p?'dsave':'dnm').focus(); });
     if(q('dnew')) q('dnew').onclick=()=>{ ed=null; draw(); };
@@ -1117,13 +1121,13 @@ function dcDlg(pre){
     m.querySelectorAll('[data-dd]').forEach(b=>b.onclick=async()=>{ const r=(DC_ROWS||[]).find(x=>x.id==b.dataset.dd);
       if(!await ask('ลบคลัง '+DC_TH[r.chain]+' รหัส '+r.code+' ออกจากฐาน?\nใบที่ใช้รหัสนี้จะไม่มีชื่อ+ที่อยู่ Ship to และระบบจะแจ้ง DEV ใหม่')) return; b.disabled=true;
       try{ const j=await api({action:'xls_dc_del',id:r.id}); if(j&&j.ok===false) throw new Error(j.error||'ลบไม่ได้'); await loadVendors(); toast('ลบแล้ว'); if(ed&&ed.id===r.id) ed=null; draw(); }catch(err){ toast(err.message,1); b.disabled=false; } }); };
-  draw(); }
+  if(!VEN_AT) loadVendors().then(draw); draw(); }
 function vendorDlg(pre){
   let ed=pre||null;
   const m=modal('<div class="hd"><b>⚙️ ฐานลูกค้า · รหัสของห้าง/ลูกค้าในระบบ SAP</b><button class="x" type="button" data-x aria-label="ปิด">×</button></div><div class="bd" id="vbd"></div><div class="ft"><button class="btn ghost" type="button" data-x>ปิด</button></div>');
   const draw=()=>{
     const f=ed||{};
-    m.querySelector('#vbd').innerHTML='<div class="vform">'
+    m.querySelector('#vbd').innerHTML=(!IS_DEV?roNote():'<div class="vform">'
       +'<div class="f"><label>ชื่อห้าง / ลูกค้า *</label><input id="vn" value="'+esc(f.name)+'" placeholder="เช่น ซี.เจ. เอ็กซ์เพรส กรุ๊ป"></div>'
       +'<div class="f"><label>รหัสลูกค้า SAP *</label><input id="vc" value="'+esc(f.sap_code)+'"></div>'
       +'<div class="f"><label>เลขผู้เสียภาษี (13 หลัก)</label><input id="vt" inputmode="numeric" value="'+esc(f.tax_id)+'"></div>'
@@ -1131,11 +1135,12 @@ function vendorDlg(pre){
       +'<div class="f"><label>ห้างในตารางราคา (ใช้เติม/เทียบราคา)</label><input id="vch" list="vchL" value="'+esc(f.chain)+'" placeholder="เช่น GO Wholesale"><datalist id="vchL">'+prChains().map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist></div>'
       +'<div class="f wide"><label>หมายเหตุ</label><input id="vo" value="'+esc(f.note)+'"></div>'
       +'<label class="wide vck"><input type="checkbox" id="vb"'+(f.code_as_barcode?' checked':'')+'> ใช้รหัสสินค้าของห้างแทนบาร์โค้ด <small>(SAP ผูกรหัสห้างไว้ที่ช่องบาร์โค้ด เช่น ไทยฟู้ดส์ 2100002245 · ไม่ตรวจเลขบาร์โค้ด)</small></label>'
-      +'<div class="wide" style="display:flex;gap:8px;justify-content:flex-end">'+(f.id?'<button class="btn ghost" type="button" id="vnew">+ เพิ่มรายการใหม่แทน</button>':'')+'<button class="btn" type="button" id="vsave">'+(f.id?'บันทึกการแก้ไข':'+ เพิ่มลงฐาน')+'</button></div></div>'
+      +'<div class="wide" style="display:flex;gap:8px;justify-content:flex-end">'+(f.id?'<button class="btn ghost" type="button" id="vnew">+ เพิ่มรายการใหม่แทน</button>':'')+'<button class="btn" type="button" id="vsave">'+(f.id?'บันทึกการแก้ไข':'+ เพิ่มลงฐาน')+'</button></div></div>')
       +(VENDORS.length?'<table class="vt"><thead><tr><th>ห้าง / ลูกค้า</th><th>รหัสลูกค้า SAP</th><th>เลขผู้เสียภาษี</th><th>คำค้นเพิ่ม</th><th></th></tr></thead><tbody>'
         +VENDORS.map(v=>'<tr><td>'+esc(v.name)+(v.note?'<div class="sub" style="font-size:11.5px;color:var(--txt2)">'+esc(v.note)+'</div>':'')+(v.chain?'<div class="sub" style="font-size:11.5px;color:#2f80ed">💲 ราคา: '+esc(v.chain)+'</div>':'')+'</td><td class="c">'+esc(v.sap_code)+'</td><td>'+esc(v.tax_id||'')+'</td><td>'+esc(v.match||'')+(v.code_as_barcode?' <span class="chip gr">บาร์โค้ด = รหัสห้าง</span>':'')+'</td>'
-          +'<td style="white-space:nowrap"><button class="btn ghost sm" type="button" data-ve="'+v.id+'">แก้</button> <button class="btn danger sm" type="button" data-vd="'+v.id+'">ลบ</button></td></tr>').join('')+'</tbody></table>'
-        :'<div style="color:var(--txt2);font-size:13px;text-align:center;padding:14px">ยังไม่มีห้างในฐาน · เพิ่มด้านบน หรือกด "➕ เพิ่มลงฐานลูกค้า" ในการ์ด PO (ชื่อและเลขผู้เสียภาษีกรอกให้เอง)</div>');
+          +(IS_DEV?'<td style="white-space:nowrap"><button class="btn ghost sm" type="button" data-ve="'+v.id+'">แก้</button> <button class="btn danger sm" type="button" data-vd="'+v.id+'">ลบ</button></td>':'<td></td>')+'</tr>').join('')+'</tbody></table>'
+        :'<div style="color:var(--txt2);font-size:13px;text-align:center;padding:14px">ยังไม่มีห้างในฐาน'+(IS_DEV?' · เพิ่มด้านบน หรือกด "➕ เพิ่มลงฐานลูกค้า" ในการ์ด PO (ชื่อและเลขผู้เสียภาษีกรอกให้เอง)':'')+'</div>');
+    if(!IS_DEV) return;
     const q=id=>m.querySelector('#'+id);
     if(q('vnew')) q('vnew').onclick=()=>{ ed=null; draw(); };
     q('vsave').onclick=async e=>{
@@ -1154,7 +1159,7 @@ function vendorDlg(pre){
       catch(err){ toast(err.message,1); b.disabled=false; }
     });
   };
-  draw(); setTimeout(()=>{ const i=m.querySelector(pre&&pre.name?'#vc':'#vn'); i&&i.focus(); },30);
+  if(!VEN_AT) loadVendors().then(draw); draw(); setTimeout(()=>{ const i=m.querySelector(pre&&pre.name?'#vc':'#vn'); i&&i.focus(); },30);
 }
 
 /* คุณน้อง 14 ธ.ค. "ต้องการดึงมา Excel ทุก PO ที่เราแนบ" → แถบใต้รายการไฟล์: ปุ่มเดียวได้ Excel ไฟล์เดียว รวมทุก PO (เรียงตามลำดับไฟล์ที่แนบ) */
@@ -1255,7 +1260,7 @@ function checks(p){
     if(ms.length) w.push('📋 ข้อมูลสำคัญยังขาด: '+ms.join(' · ')+(p.dcc==='Family'&&!p.pdf&&!p.due_date&&p.ship_to&&p.ship_addr?' · CSV แฟมิลี่ไม่มีวันส่ง ใส่ในช่อง "วันที่ส่ง/รับของ" ได้เลย (หรือแนบ PDF ให้ระบบเติม)':p.src==='xml'&&!p.pdf&&(!p.ship_to||!p.ship_addr||!p.due_date)?' · อัปโหลด PDF ของใบนี้คู่กัน ระบบเติมให้':'')+(!p.vsap?' · ผูกรหัสลูกค้าที่ ⚙️ ฐานลูกค้า':'')); }
   prWarn(p).forEach(x=>w.push(x));
   { const mi=ptaxMiss(p); if(mi.length) w.push('\u0001แม็คโครโปร ขอใบกำกับภาษี · ยังขาด '+mi.join(' / ')+' (กรอกในกล่อง 🧾 ตามที่เซลแจ้งทางเมล)'); }
-  if(!p.vsap) w.push('ยังไม่มี "'+(p.buyer_short||p.buyer||'ห้างนี้')+'" ในฐานลูกค้า · กด "➕ เพิ่มลงฐานลูกค้า" ใส่ครั้งเดียว ใบต่อไปจับให้เอง');
+  if(!p.vsap) w.push('ยังไม่มี "'+(p.buyer_short||p.buyer||'ห้างนี้')+'" ในฐานลูกค้า · '+(IS_DEV?'กด "➕ เพิ่มลงฐานลูกค้า" ใส่ครั้งเดียว ใบต่อไปจับให้เอง':'แจ้ง DEV ให้เพิ่ม · ระหว่างนี้พิมพ์รหัสลูกค้า SAP ในใบเองได้'));
   (p.issues||[]).forEach(s=>w.push('ตัวอ่าน: '+s));
   return {w,bad,sum,bs};
 }
@@ -1269,7 +1274,7 @@ function drawPos(){
     return '<div class="card po'+(dup.length||hs?' dupc':'')+'" data-p="'+p.uid+'">'
       +'<div class="poh"><div class="grow"><h2>'+esc(p.buyer_short||p.buyer||'ไม่ทราบผู้ซื้อ')+(p.po_no?' · '+esc(p.po_no):'')+'</h2>'
       +'<div class="meta">📄 '+esc(p.file)+' · '+p.items.length+' รายการ · มูลค่า '+fmt(ck.sum)+' บาท'+(p.vendor_code?' · รหัสที่ห้างตั้งให้ SSB ใน PO: '+esc(p.vendor_code):'')+'</div></div>'
-      +(p.vid?'<span class="chip gr" title="จับจากฐานลูกค้า'+(p.vpro?' · แม็คโครโปร (สั่งออนไลน์) = รหัสแม็คโคร + -001':'')+'">ลูกค้า: '+esc(p.vname)+' · '+esc(p.vsap)+(p.vpro?' · แม็คโครโปร':'')+'</span>':p.vman&&p.vsap?'<span class="chip wn">รหัสลูกค้าใส่เอง</span>':'<button class="btn ghost sm" type="button" data-addv>➕ เพิ่มลงฐานลูกค้า</button>')
+      +(p.vid?'<span class="chip gr" title="จับจากฐานลูกค้า'+(p.vpro?' · แม็คโครโปร (สั่งออนไลน์) = รหัสแม็คโคร + -001':'')+'">ลูกค้า: '+esc(p.vname)+' · '+esc(p.vsap)+(p.vpro?' · แม็คโครโปร':'')+'</span>':p.vman&&p.vsap?'<span class="chip wn">รหัสลูกค้าใส่เอง</span>':IS_DEV?'<button class="btn ghost sm" type="button" data-addv>➕ เพิ่มลงฐานลูกค้า</button>':'<span class="chip wn">ยังไม่มีในฐานลูกค้า · แจ้ง DEV</span>')
       +(proOf(p)?'<span class="chip '+(p.ptax?'gr':'wn')+'" title="แม็คโครโปร: Ship To Code = DM001 เสมอ · Bill To Code 00000 (ไม่ขอใบกำกับ) / DM001 (ขอใบกำกับ)">🧾 '+(p.ptax?'ขอใบกำกับ · DM001':'ไม่ขอใบกำกับ · 00000')+'</span>':'')
       +(p.src==='xls'?'<span class="chip gr">จากไฟล์ Excel ของห้าง</span>':'')+(p.src==='xml'&&p.dsrc?'<span class="chip gr" title="อ่านจากไฟล์ข้อมูลของห้างในเครื่อง · ตัวเลขตรงตามไฟล์">📑 '+esc(p.dsrc)+(p.pdf?' + PDF':'')+'</span>':'')+(p.src==='xml'&&!p.dsrc?'<span class="chip gr" title="เลข PO บาร์โค้ด จำนวน จาก XML ของห้าง'+(p.pdf?' · ราคา/ที่อยู่จาก '+esc(p.pdf):'')+'">XML'+(p.pdf?' + PDF':'')+'</span>':'')+(p.vbc?'<span class="chip gr" title="ตั้งในฐานลูกค้า · SAP ผูกรหัสสินค้าของห้างไว้ที่ช่องบาร์โค้ด">บาร์โค้ด = รหัสห้าง</span>':'')+((n=>n?'<span class="chip gr" title="จับจากรหัสห้างในไฟล์ Excel คู่ · ช่องสีเขียว">🔗 บาร์โค้ดจาก Excel '+n+' รายการ</span>':'')(p.items.filter(it=>it.bcsrc==='xls'&&it.barcode===it.bcx).length))+(dup.length?'<span class="chip bd">⚠ PO ซ้ำ '+(dup.length+1)+' ใบ</span>':'')+prChip(p)+(hs?'<span class="chip bd" title="'+esc(histTxt(hs))+'">🔁 เคยออก Excel แล้ว'+(hs.n>1?' '+hs.n+' ครั้ง':'')+'</span>':'')
       +'<button class="btn sm" type="button" data-dl>⬇ Excel ใบนี้</button><button class="btn danger sm" type="button" data-rm title="เอาใบนี้ออกจากจอ">ลบ</button></div>'
@@ -1526,7 +1531,7 @@ function prChip(p){ if(!p.prChain||!PR_AT) return ''; const c=prStat(p);
     +(!c.diff&&!c.fill&&!c.wait&&c.ok?'<span class="chip gr" title="ตารางราคา '+esc(p.prChain)+'">💲 ราคาตรงฐาน</span>':''); }
 function prWarn(p){ const w=[]; if(!PR_AT) return w; const ch=p.prChain;
   if(hasCodes(p)){ const nc=p.items.filter(it=>!String(it.barcode||'').trim()&&!ownCode(it,p)); if(nc.length) w.push('🏷️ '+nc.length+' รายการไม่มีเลข "การอ้างอิงของร้านค้า" ทั้งในใบและในฐานรหัส '+ch+' · ช่อง Barcode ใช้รหัส SAP ของเราแทน (กด 🏷️ ฐานรหัสสินค้า ด้านบนเพื่อใส่เลข)'); }
-  if(!ch){ if(p.vsap) w.push('ลูกค้านี้ยังไม่ผูก "ห้างในตารางราคา" (⚙️ ฐานลูกค้า → แก้) · ยังเติม/เทียบราคาให้ไม่ได้'); return w; }
+  if(!ch){ if(p.vsap) w.push('ลูกค้านี้ยังไม่ผูก "ห้างในตารางราคา" (DEV แก้ที่ ⚙️ ฐานลูกค้า) · ยังเติม/เทียบราคาให้ไม่ได้'); return w; }
   const c=prStat(p), its=p.items.filter(it=>it.pr&&it.pr.v), eff=[...new Set(its.filter(it=>it.pr.st==='fill').map(it=>thD(it.pr.v.eff)))].join(', ');
   if(c.fill) w.push('💲 เติมราคาจากตารางราคา '+ch+' '+c.fill+' รายการ (ราคาไม่รวม VAT มีผล '+eff+' · ช่องสีฟ้า) · ห้างไม่ได้ใส่ราคามาใน PO');
   if(c.wait) w.push('\u0001'+c.wait+' รายการยังไม่มีราคาจาก PO · '+(p.src==='xml'&&!p.pdf?'ไฟล์ '+(/\.xls/i.test(p.file||'')?'XLS':'XML')+' ไม่มีราคา แนบ PDF ใบนี้คู่กัน ระบบจะใส่ราคาตาม PO แล้วเทียบกับฐานให้':'อ่านราคาจาก PDF ไม่ได้ ใส่ราคาตามที่พิมพ์ใน PO ในช่องสีแดง ระบบจะเทียบกับฐานให้'));
