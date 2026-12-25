@@ -255,6 +255,8 @@
   td.n input{text-align:right;font-variant-numeric:tabular-nums}
   td.pm{font-size:11px;color:var(--txt2);white-space:nowrap}
   tr.bad td{background:var(--dangerbg)}
+  .f.mis input{border:1.5px solid var(--danger);background:var(--dangerbg)} .f.wrn input,td.wrn input{border:1.5px solid #e08a1e;background:var(--warnbg)}
+  .f .fh{font-size:11.5px;font-weight:600;margin-top:2px;color:var(--warn)} .f.mis .fh,.f.mis label{color:var(--danger)} .f.wrn label{color:var(--warn)} .f .fh:empty{display:none}
   td.bcx input{border-color:var(--danger);background:var(--dangerbg);color:var(--danger);font-weight:600}
   tfoot td{font-weight:600;background:var(--card2)}
   .warn{font-size:12.5px;background:var(--warnbg);color:var(--warn);border-radius:8px;padding:6px 10px;margin-top:8px}
@@ -1288,6 +1290,31 @@ function applyXlsBc(){
     const v=bcFromXls(it); if(v){ it.bc0=it.barcode||''; it.barcode=v; it.bcx=v; it.bcsrc='xls'; }
   }); });
 }
+/* 25 ธ.ค. คุณน้อง: "อยากให้มันไปแดงที่กรอบนั้นๆ ให้ด้วย แอดมินจะได้รู้ว่าคอลัมน์ไหนขาด เตือนก็สีส้ม" → ขาด = กรอบแดง · ให้ตรวจ = กรอบส้ม + คำสั้นๆ ใต้ช่อง
+   เงื่อนไข "ขาด" ใช้รายการเดียวกับข้อความ 📋 (HMISS) ข้อความกับกรอบจึงตรงกันเสมอ */
+const dOk=v=>{ const m=/^(\d{4})-\d{2}-\d{2}/.exec(v||''); return !!m&&+m[1]>=2020&&+m[1]<2100; };   /* พิมพ์ปียังไม่ครบ / ใส่ปี พ.ศ. = ยังไม่ใช่วันที่ที่ใช้ได้ */
+const HMISS=[['po_no','เลข PO'],['po_date','วันที่ PO',1],['due_date','วันส่ง',1],['vsap','รหัสลูกค้า SAP'],['ship_code','Ship To Code'],['ship_to','ชื่อปลายทาง'],['ship_addr','ที่อยู่ปลายทาง']];
+const hMiss=(p,[k,,d])=>d?!dOk(p[k]):!String(p[k]||'').trim();
+function fState(p,k){ const h=HMISS.find(x=>x[0]===k);
+  if(h&&hMiss(p,h)) return ['mis',h[2]&&p[k]?'ใส่ปีเป็น ค.ศ. เช่น '+new Date().getFullYear():'ยังขาด'];
+  if(k==='po_no'){ if(dupOf(p).length) return ['wrn','เลขนี้ซ้ำบนจอ']; if(histOf(p)) return ['wrn','เคยออก Excel แล้ว']; }
+  if(k==='ship_code'&&p.dcmiss) return ['wrn','คลังใหม่ ยังไม่มีในฐาน'];
+  if(k==='ship_addr'&&p.rdS) return ['wrn','ที่อยู่ในใบไม่ตรงฐาน'];
+  if(k==='bill_to'&&p.rdB) return ['wrn','ที่อยู่ Bill to ในใบไม่ตรงฐาน'];
+  return ['','']; }
+const tdNum=(it,k)=>it[k]==null&&/^(qty|price|amount)$/.test(k)?' class="n bcx" title="ยังขาด"':k==='qty'&&csOdd(it)?' class="n wrn" title="สั่งไม่เต็มลัง"':' class="n"';
+const tdWrn=(it,k,bs,p)=>k==='barcode'&&bs==='nodb'?' class="wrn" title="บาร์โค้ดไม่ตรงกับที่เก็บในฐานสินค้า SSB"':k==='pc'&&!it.pc&&!(p.src==='xml'&&!p.pdf)?' class="wrn" title="ไม่ตรงฐานสินค้า SSB (ไว้รีเช็คเท่านั้น)"':'';
+function ckAll(p){ const ck=checks(p), dup=dupOf(p), hs=histOf(p);
+  if(hs) ck.w.unshift('🔁 เลข PO นี้'+histTxt(hs)+' · ระวังส่งเข้า SAP ซ้ำ');
+  if(dup.length) ck.w.unshift('PO เลขนี้ซ้ำกับไฟล์ '+dup.map(x=>x.file).join(', ')+' · ถ้าเป็นใบเดียวกัน (PDF + Excel ของห้าง) ให้ลบใบที่ไม่ใช้ออก ไม่งั้นใน Excel จะซ้ำ');
+  p.flg=flgOf(ck.w); return {ck,dup,hs}; }
+function warnHtml(w){ const rd=w.filter(x=>x[0]==='\u0001').map(x=>x.slice(1)), ot=w.filter(x=>x[0]!=='\u0001');   /* 18 ธ.ค. คุณน้อง: ราคาไม่ตรง = คาดแดง */
+  return (rd.length?'<div class="warn bad">⛔ '+rd.map(esc).join('<br>⛔ ')+'</div>':'')+(ot.length?'<div class="warn">⚠️ '+ot.map(esc).join('<br>⚠️ ')+'</div>':''); }
+/* แก้ช่องหัวใบแล้วปรับกรอบ+ข้อความ+แถบบนทันที โดยไม่วาดการ์ดใหม่ (ช่องวันที่พิมพ์ค้างอยู่จะไม่หลุด · ปุ่มที่กำลังกดไม่หาย) */
+function hSync(){ document.querySelectorAll('#pos .card.po').forEach(card=>{ const p=POS.find(x=>x.uid==card.dataset.p); if(!p) return; const {ck,dup,hs}=ckAll(p);
+    card.classList.toggle('dupc',!!(dup.length||hs)); const b=card.querySelector('.wbox'), h=warnHtml(ck.w); if(b&&b.dataset.w!==h){ b.innerHTML=h; b.dataset.w=h; }
+    card.querySelectorAll('.flds [data-h]').forEach(i=>{ const [c,t]=fState(p,i.dataset.h), f=i.closest('.f'); f.className='f'+(c?' '+c:''); f.querySelector('.fh').textContent=t; i.toggleAttribute('aria-invalid',c==='mis'); }); });
+  drawBar(); }
 function checks(p){
   const w=[], bad=new Set(); applyPrice(p);
   p.items.forEach((it,i)=>{ if(it.qty!=null&&it.price!=null&&it.amount!=null){ const c=r2(it.qty*it.price-(+it.disc||0)); if(Math.abs(c-it.amount)>Math.max(1,it.amount*0.002)) bad.add(i); } });
@@ -1307,9 +1334,9 @@ function checks(p){
   const unk=p.src==='xml'&&!p.pdf?0:p.items.filter(it=>!it.pc).length; if(unk) w.push(unk+' รายการไม่ตรงฐานสินค้า SSB (ช่องรหัสสินค้าไว้รีเช็คเท่านั้น · SAP จับจากบาร์โค้ด)');
   if(p.dcmiss) w.push('🏬 คลัง'+DC_TH[p.dcc]+' รหัส '+dcKey(p)+' ยังไม่มีในฐานคลัง · ระบบแจ้ง DEV ให้เพิ่มชื่อ+ที่อยู่แล้ว'+(IS_DEV?' · กด 🏬 ฐานคลัง เพื่อเพิ่ม':p.dcai?' · ระหว่างรอ ใช้ที่อยู่ที่อ่านจากใบ เทียบกับ PDF ก่อนส่ง':' · ระหว่างรอ แนบ PDF ใบนี้คู่กัน ระบบเติมให้'));
   [['rdS','Ship to'],['rdB','Bill to']].forEach(([k,t])=>{ if(p[k]) w.push('📍 ที่อยู่ '+t+' ในใบไม่ตรงฐาน · ในใบ: "'+p[k]+'" · Excel ใช้ที่อยู่จากฐาน · ถ้าห้างย้ายที่อยู่จริง ให้ DEV แก้ที่ 🏬 ฐานคลัง'); });
-  { const ms=[!String(p.po_no||'').trim()&&'เลข PO',!p.po_date&&'วันที่ PO',!p.due_date&&'วันส่ง',!p.vsap&&'รหัสลูกค้า SAP',!String(p.ship_code||'').trim()&&'Ship To Code',!String(p.ship_to||'').trim()&&'ชื่อปลายทาง',!String(p.ship_addr||'').trim()&&'ที่อยู่ปลายทาง',
+  { const ms=[...HMISS.map(h=>hMiss(p,h)&&h[1]),
       p.items.some(it=>it.qty==null)&&'จำนวน',p.items.some(it=>it.price==null)&&'ราคา',p.items.some(it=>it.amount==null)&&'ยอดเงิน'].filter(Boolean);
-    if(ms.length) w.push('📋 ข้อมูลสำคัญยังขาด: '+ms.join(' · ')+(p.dcc==='Family'&&!p.pdf&&!p.due_date&&p.ship_to&&p.ship_addr?' · CSV แฟมิลี่ไม่มีวันส่ง ใส่ในช่อง "วันที่ส่ง/รับของ" ได้เลย (หรือแนบ PDF ให้ระบบเติม)':p.src==='xml'&&!p.pdf&&(!p.ship_to||!p.ship_addr||!p.due_date)?' · อัปโหลด PDF ของใบนี้คู่กัน ระบบเติมให้':'')+(!p.vsap?' · ผูกรหัสลูกค้าที่ ⚙️ ฐานลูกค้า':'')); }
+    if(ms.length) w.push('\u0001📋 ข้อมูลสำคัญยังขาด: '+ms.join(' · ')+(p.dcc==='Family'&&!p.pdf&&!p.due_date&&p.ship_to&&p.ship_addr?' · CSV แฟมิลี่ไม่มีวันส่ง ใส่ในช่อง "วันที่ส่ง/รับของ" ได้เลย (หรือแนบ PDF ให้ระบบเติม)':p.src==='xml'&&!p.pdf&&(!p.ship_to||!p.ship_addr||!p.due_date)?' · อัปโหลด PDF ของใบนี้คู่กัน ระบบเติมให้':'')+(!p.vsap?' · ผูกรหัสลูกค้าที่ ⚙️ ฐานลูกค้า':'')); }
   prWarn(p).forEach(x=>w.push(x));
   { const mi=ptaxMiss(p); if(mi.length) w.push('\u0001แม็คโครโปร ขอใบกำกับภาษี · ยังขาด '+mi.join(' / ')+' (กรอกในกล่อง 🧾 ตามที่เซลแจ้งทางเมล)'); }
   if(!p.vsap) w.push('ยังไม่มี "'+(p.buyer_short||p.buyer||'ห้างนี้')+'" ในฐานลูกค้า · '+(IS_DEV?'กด "➕ เพิ่มลงฐานลูกค้า" ใส่ครั้งเดียว ใบต่อไปจับให้เอง':'แจ้ง DEV ให้เพิ่ม · ระหว่างนี้พิมพ์รหัสลูกค้า SAP ในใบเองได้'));
@@ -1320,10 +1347,7 @@ function drawPos(){
   const box=$('pos'); if(!box) return;
   if(!POS.length){ box.innerHTML='<div class="card empty">ยังไม่มีใบ PO · อัปโหลดไฟล์ด้านบน</div>'; $('foot').hidden=true; FILT=null; filtApply(); drawBar(); prFabBadge(); return; }
   box.innerHTML=POS.map(p=>{
-    const ck=checks(p), dup=dupOf(p), hs=histOf(p);
-    if(hs) ck.w.unshift('🔁 เลข PO นี้'+histTxt(hs)+' · ระวังส่งเข้า SAP ซ้ำ');
-    if(dup.length) ck.w.unshift('PO เลขนี้ซ้ำกับไฟล์ '+dup.map(x=>x.file).join(', ')+' · ถ้าเป็นใบเดียวกัน (PDF + Excel ของห้าง) ให้ลบใบที่ไม่ใช้ออก ไม่งั้นใน Excel จะซ้ำ');
-    p.flg=flgOf(ck.w);
+    const {ck,dup,hs}=ckAll(p);
     return '<div class="card po'+(dup.length||hs?' dupc':'')+'" data-p="'+p.uid+'">'
       +'<div class="poh"><div class="grow"><h2>'+esc(p.buyer_short||p.buyer||'ไม่ทราบผู้ซื้อ')+(p.po_no?' · '+esc(p.po_no):'')+'</h2>'
       +'<div class="meta">📄 '+esc(p.file)+' · '+p.items.length+' รายการ · มูลค่า '+fmt(ck.sum)+' บาท'+(p.vendor_code?' · รหัสที่ห้างตั้งให้ SSB ใน PO: '+esc(p.vendor_code):'')+'</div></div>'
@@ -1336,14 +1360,13 @@ function drawPos(){
           +(p.ptax?'<div class="g"><div class="f"><label>ชื่อที่ออกใบกำกับ (Bill To) *</label><input data-h="bill_to" data-pt value="'+esc(p.bill_to)+'" placeholder="เช่น บริษัท … จำกัด (สำนักงานใหญ่)"'+(String(p.bill_to||'').trim()?'':' class="bad"')+'></div>'
             +'<div class="f"><label>เลขประจำตัวผู้เสียภาษี 13 หลัก *</label><input data-h="tax_id" data-pt data-tx inputmode="numeric" maxlength="17" value="'+esc(p.tax_id)+'" placeholder="0105xxxxxxxxx"'+(tv?'':' class="bad"')+'><div class="hint'+(tv?' ok':tk?' e':'')+'" data-txh>'+(tv?'✓ เลขถูกต้อง':tk?(tk.length!==13?'ใส่ได้ '+tk.length+' หลัก (ต้อง 13)':'เลขตรวจหลักสุดท้ายไม่ผ่าน — เช็คอีกที'):'13 หลัก ตามที่เซลแจ้ง')+'</div></div>'
             +'<div class="f w"><label>ที่อยู่ออกใบกำกับ (Bill To Address) *</label><textarea data-h="bill_addr" data-pt rows="2" placeholder="เลขที่ ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์"'+(String(p.bill_addr||'').trim()?'':' class="bad"')+'>'+esc(p.bill_addr)+'</textarea></div></div>':'')+'</div>'; })():'')
-      +'<div class="flds">'+HF.filter(([k])=>!(proOf(p)&&p.ptax&&/^(bill_to|tax_id|bill_code)$/.test(k))).map(([k,l,t])=>'<div class="f"><label>'+l+'</label><input data-h="'+k+'"'+(t==='date'?' type="date"':'')+' value="'+esc(p[k])+'"></div>').join('')+'</div>'
+      +'<div class="flds">'+HF.filter(([k])=>!(proOf(p)&&p.ptax&&/^(bill_to|tax_id|bill_code)$/.test(k))).map(([k,l,t])=>{ const [fc,ft]=fState(p,k); return '<div class="f'+(fc?' '+fc:'')+'"><label>'+l+'</label><input data-h="'+k+'" aria-label="'+l+'"'+(fc==='mis'?' aria-invalid':'')+(t==='date'?' type="date"':'')+' value="'+esc(p[k])+'"><div class="fh">'+ft+'</div></div>'; }).join('')+'</div>'
       +'<div class="tw"><table><thead><tr>'+IF.map(c=>'<th'+(c[2]?' style="text-align:right"':'')+'>'+c[1]+'</th>').join('')+'<th>สินค้าในฐาน SSB</th></tr></thead><tbody>'
-      +p.items.map((it,i)=>'<tr'+(ck.bad.has(i)?' class="bad"':'')+'>'+IF.map(c=>'<td'+(c[0]==='price'&&it.pr&&it.pr.st!=='none'?prCls(it):c[2]?' class="n"':c[0]==='barcode'&&(ck.bs[i]==='none'||ck.bs[i]==='bad')?' class="bcx"':c[0]==='barcode'&&ck.bs[i]==='code'?' class="bcf" data-bco="'+esc(altCode(it,p))+'" title="ไม่มีบาร์โค้ด · ช่อง Barcode ใน Excel ใช้'+(hasCodes(p)?(it.cr&&it.cr.code?'รหัสจากฐานรหัสสินค้า ':'รหัส SAP (ยังไม่ตั้งในฐานรหัส) '):'รหัสห้าง ')+esc(altCode(it,p))+' แทน"':c[0]==='barcode'&&it.bcsrc&&it.barcode===it.bcx?' class="bcf" title="'+(it.bcsrc==='code'?'รหัสห้าง (ห้างนี้ SAP จับด้วยรหัสห้าง)':'เติมจากไฟล์ Excel คู่')+'"':'')+'><input data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(c[2]?(it[c[0]]==null?'':it[c[0]]):it[c[0]])+'"'+(c[0]==='line'?' style="min-width:34px;width:40px"':c[0]==='name'?' style="min-width:240px"':c[0]==='barcode'?' style="min-width:138px"':c[0]==='item_code'?' style="min-width:118px"':c[0]==='pc'?' style="min-width:168px"':'')   /* 14 ธ.ค. คุณน้อง "ขยายช่องนี้หน่อย" บาร์โค้ด 13-14 หลักโดนตัด · รหัส SAP 19 ตัวก็ยาว */+' aria-label="'+c[1]+' แถว '+(i+1)+'"></td>').join('')
+      +p.items.map((it,i)=>'<tr'+(ck.bad.has(i)?' class="bad"':'')+'>'+IF.map(c=>'<td'+(c[0]==='price'&&it.pr&&it.pr.st!=='none'?prCls(it):c[2]?tdNum(it,c[0]):c[0]==='barcode'&&(ck.bs[i]==='none'||ck.bs[i]==='bad')?' class="bcx"':c[0]==='barcode'&&ck.bs[i]==='code'?' class="bcf" data-bco="'+esc(altCode(it,p))+'" title="ไม่มีบาร์โค้ด · ช่อง Barcode ใน Excel ใช้'+(hasCodes(p)?(it.cr&&it.cr.code?'รหัสจากฐานรหัสสินค้า ':'รหัส SAP (ยังไม่ตั้งในฐานรหัส) '):'รหัสห้าง ')+esc(altCode(it,p))+' แทน"':c[0]==='barcode'&&it.bcsrc&&it.barcode===it.bcx?' class="bcf" title="'+(it.bcsrc==='code'?'รหัสห้าง (ห้างนี้ SAP จับด้วยรหัสห้าง)':'เติมจากไฟล์ Excel คู่')+'"':tdWrn(it,c[0],ck.bs[i],p))+'><input data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(c[2]?(it[c[0]]==null?'':it[c[0]]):it[c[0]])+'"'+(c[0]==='line'?' style="min-width:34px;width:40px"':c[0]==='name'?' style="min-width:240px"':c[0]==='barcode'?' style="min-width:138px"':c[0]==='item_code'?' style="min-width:118px"':c[0]==='pc'?' style="min-width:168px"':'')   /* 14 ธ.ค. คุณน้อง "ขยายช่องนี้หน่อย" บาร์โค้ด 13-14 หลักโดนตัด · รหัส SAP 19 ตัวก็ยาว */+' aria-label="'+c[1]+' แถว '+(i+1)+'"></td>').join('')
         +'<td class="pm" title="'+esc(it.pm?'จับจาก'+it.pm:'')+'">'+(it.pn?esc(it.pn)+(it.pm&&it.pm!=='บาร์โค้ด'?' <span class="chip wn">'+esc(it.pm)+'</span>':''):'<span class="chip bd">ไม่ตรงฐาน</span>')+prNote(it)+csNote(it)+'</td></tr>').join('')
       +'</tbody><tfoot><tr><td colspan="5" style="text-align:right">รวม</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.qty||0),0))+'</td><td style="text-align:right">'+fmt(p.items.reduce((s,it)=>s+(+it.free||0),0))+'</td><td colspan="2"></td><td style="text-align:right">'+fmt(ck.sum)+'</td><td>'
       +(p.vat!=null?'VAT '+fmt(p.vat)+' · ':'')+(p.total!=null?'สุทธิ '+fmt(p.total):'')+'</td></tr></tfoot></table></div>'
-      +(()=>{ const rd=ck.w.filter(x=>x[0]==='\u0001').map(x=>x.slice(1)), ot=ck.w.filter(x=>x[0]!=='\u0001');   /* 18 ธ.ค. คุณน้อง: ราคาไม่ตรง = คาดแดง */
-        return (rd.length?'<div class="warn bad">⛔ '+rd.map(esc).join('<br>⛔ ')+'</div>':'')+(ot.length?'<div class="warn">⚠️ '+ot.map(esc).join('<br>⚠️ ')+'</div>':''); })()
+      +'<div class="wbox">'+warnHtml(ck.w)+'</div>'
       +'</div>';
   }).join('');
   box.querySelectorAll('.po').forEach(card=>{
@@ -1367,7 +1390,8 @@ function drawPos(){
         else { p.bcman=!!d; if(d) p.bill_code=d.slice(-5).padStart(5,'0'); else { p.bill_code=''; setBill(p); } }
         inp.value=p.bill_code; }
       if(k==='vsap'){ p.vman=!!p.vsap; p.vid=0; p.vname=''; if(!p.vman) applyVendor(p); redraw(); }
-      else if(/^(buyer|bill_to|tax_id)$/.test(k)&&!p.vman){ applyVendor(p); redraw(); } });
+      else if(/^(buyer|bill_to|tax_id)$/.test(k)&&!p.vman){ applyVendor(p); redraw(); } else { if(k==='po_date') inp.dataset.ch=1; hSync(); } });
+    { const d=card.querySelector('[data-h="po_date"]'); if(d) d.onblur=()=>{ if(d.dataset.ch){ delete d.dataset.ch; setTimeout(redraw,200); } }; }   /* วันที่ PO เปลี่ยน = ราคาฐานอาจเป็นคนละช่วง → วาดตารางใหม่ตอนออกจากช่อง */
     const av=card.querySelector('[data-addv]'); if(av) av.onclick=()=>vendorDlg({name:(p.buyer||p.bill_to||'').replace(/^(บริษัท|บจก\.?)\s*|\s*จำกัด.*$/g,'').replace(/\(\s+/g,'(').replace(/\s+\)/g,')').trim(),tax_id:String(p.tax_id||'').replace(/\D/g,''),match:p.buyer_short&&p.buyer_short!==p.buyer?p.buyer_short:''});
     card.querySelectorAll('[data-i]').forEach(inp=>inp.onchange=()=>{
       const it=p.items[+inp.dataset.i], k=inp.dataset.k, num=IF.find(c=>c[0]===k)[2];
