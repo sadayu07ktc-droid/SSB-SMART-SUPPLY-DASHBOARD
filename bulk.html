@@ -603,7 +603,7 @@ input.mini{font:inherit;font-size:13px;width:120px;color:var(--ink);background:v
     <div class="kpis" id="kpis"></div>
     <div class="ptools" id="planTools"></div>
     <div class="tbl"><table class="ptbl"><thead id="thead"></thead><tbody id="rows"></tbody></table></div>
-    <div class="note">1 แถวในตารางแผน = 1 เที่ยว (แบ่ง 60 ตัน เป็น 30+30 ได้) · <b>รถบริษัท</b> = แจกงาน/การ์ดไลน์/ค่าแรง · <b>รถนอก</b> = เก็บไว้คิดค่าขนส่ง · <b>ลูกค้ารับเอง</b> = ใบขนส่งอย่างเดียว · เลขที่ใบขนส่งออกตอนพิมพ์ครั้งแรก (ปปดด + 4 หลัก) <span style="opacity:.6">· build 2026-12-27a</span></div>
+    <div class="note">1 แถวในตารางแผน = 1 เที่ยว (แบ่ง 60 ตัน เป็น 30+30 ได้) · <b>รถบริษัท</b> = แจกงาน/การ์ดไลน์/ค่าแรง · <b>รถนอก</b> = เก็บไว้คิดค่าขนส่ง · <b>ลูกค้ารับเอง</b> = ใบขนส่งอย่างเดียว · เลขที่ใบขนส่งออกตอนพิมพ์ครั้งแรก (ปปดด + 4 หลัก) <span style="opacity:.6">· build 2026-12-27b</span></div>
   </div>
   </div></main>
 </div>
@@ -896,7 +896,7 @@ function plannedHtml(r,x){
   return `<span class="tag okk">✓ ${x.n} เที่ยว</span>`;
 }
 /* 🛢 27 ธ.ค. 69 คุณน้อง "ชนิดน้ำมันให้โชว์เหมือนกันเลย … เรียงเหมือนกันทุกอย่าง" → ชื่อย่อ + ลำดับชนิด = แผนส่งรายวันของ Order Hub
-   ⚠️ 3 ตัวนี้ (plShort / PL_ORD / plRank) คัดลอกจาก D:\Order Inbox\public\line.js ตรงตัว — แก้ที่นั่นต้องแก้ที่นี่ด้วย · แสดงผลอย่างเดียว ชื่อในฐาน/ใบขนส่ง/การ์ดคนขับเป็นชื่อเต็มเหมือนเดิม */
+   ⚠️ 3 ตัวนี้ (plShort / PL_ORD / plRank) คัดลอกจาก D:\Order Inbox\public\line.js ตรงตัว — แก้ที่นั่นต้องแก้ที่นี่ด้วย · แสดงผลอย่างเดียว ใบขนส่ง FM-TR-01 ใช้ตัวย่อด้วย · ชื่อในฐาน/การ์ดคนขับยังเป็นชื่อเต็ม */
 function plShort(p) {
   const s0 = String(p == null ? '' : p).trim();
   if (/ไบโอดีเซล/.test(s0)) return 'B100';
@@ -1231,7 +1231,7 @@ function openTrip(j,pre,opt){
   let lastAuto=dv?dv.plate:'';
   $('tDrv').onchange=()=>{ const x=allDrv().find(y=>y.code===$('tDrv').value); const pl=$('tPlate');
     if(x&&(!pl.value||pl.value===lastAuto)){ pl.value=x.plate||''; lastAuto=pl.value; prevLoad(); } };
-  $('fPrevM').onchange=()=>{ $('fPrevBox').hidden=!$('fPrevM').checked; if($('fPrevM').checked&&PREV_AUTO.length&&![0,1,2].some(i=>$('fPrev'+i).value)) PREV_AUTO.slice(0,3).forEach((x,i)=>$('fPrev'+i).value=x.prod||''); };
+  $('fPrevM').onchange=()=>{ $('fPrevBox').hidden=!$('fPrevM').checked; if($('fPrevM').checked&&PREV_AUTO.length&&![0,1,2].some(i=>$('fPrev'+i).value)) PREV_AUTO.slice(0,3).forEach((x,i)=>$('fPrev'+i).value=pShow(x.prod)); };
   let PREV_AUTO=[], pt=0;
   const prevLoad=()=>{ clearTimeout(pt); pt=setTimeout(async()=>{ const pl=$('tPlate')&&$('tPlate').value.trim(); const box=$('fPrevAuto'); if(!box) return;
     if(!pl){ box.textContent='ใส่ทะเบียนรถก่อน'; PREV_AUTO=[]; return; }
@@ -1239,7 +1239,7 @@ function openTrip(j,pre,opt){
     try{ const r=await fetch(BOARD+'?action=prevCargo&userId='+encodeURIComponent(MY_UID)+'&plate='+encodeURIComponent(pl)+(j&&j.doc_no?'&doc='+j.doc_no:'')).then(x=>x.json());
       if(!$('fPrevAuto')) return;
       PREV_AUTO=r.ok?r.rows||[]:[];
-      box.innerHTML=r.ok?(PREV_AUTO.length?PREV_AUTO.slice(0,3).map((x,i)=>`${i+1}. <b>${esc(x.prod)}</b> <span class="num">${esc(x.doc_no)}</span>${x.ship_date?' · '+thDate(x.ship_date):''}${x.cust?' · '+esc(x.cust):''}`).join('<br>'):'ไม่พบประวัติของทะเบียน '+esc(r.key||pl)+' — ติ๊ก "แก้เอง" แล้วกรอก หรือเว้นว่างให้เขียนมือ'):esc(r.error||'หาไม่สำเร็จ');
+      box.innerHTML=r.ok?(PREV_AUTO.length?PREV_AUTO.slice(0,3).map((x,i)=>`${i+1}. <b>${esc(pShow(x.prod))}</b> <span class="num">${esc(x.doc_no)}</span>${x.ship_date?' · '+thDate(x.ship_date):''}${x.cust?' · '+esc(x.cust):''}`).join('<br>'):'ไม่พบประวัติของทะเบียน '+esc(r.key||pl)+' — ติ๊ก "แก้เอง" แล้วกรอก หรือเว้นว่างให้เขียนมือ'):esc(r.error||'หาไม่สำเร็จ');
     }catch(e){ box.textContent='หาไม่สำเร็จ'; } },350); };
   $('tPlate').addEventListener('input',prevLoad); prevLoad();
   const collect=()=>({ id:j?j.id:undefined, kind, adminKey:t.adminKey, viaSt:!!(aRow&&aRow.st&&custOfSt(aRow.st)===$('tCode').value&&$('tCode').value), custName:$('tCust').value.trim(), custCode:$('tCode').value, dest:$('tDest').value.trim(), prod:$('tProd').value.trim(),
@@ -1774,7 +1774,7 @@ function fmTr01(j,pl,prev,by,cdoc){
   /* 26 พ.ย. คุณน้อง "ให้เหมือนของจริง" → วางทุกช่องตามตำแหน่งในใบจริง (มม. จากขอบกรอบ · y = กึ่งกลางบรรทัด) */
   const f=f5Fill(Object.assign({},F5_DEF,j.form5||{}),cdoc||custDocOf(j.cust_code,j.cust_name)), e=esc, now=new Date(), hm=p2(now.getHours())+':'+p2(now.getMinutes());
   const bagTo=f.bags?(f.bagTo||j.driver_name||''):'';
-  const pv=f.prevManual?(f.prev||[]):prev.map(x=>x.prod), p3=[0,1,2].map(i=>pv[i]||'');
+  const pv=f.prevManual?(f.prev||[]):prev.map(x=>x.prod), p3=[0,1,2].map(i=>pShow(pv[i]));   // 27 ธ.ค. คุณน้อง "ในใบ FM ก็เปลี่ยน ข้อมูลกับใบควบคุมคุณภาพต้องเป็นชุดเดียวกัน" → ตัวย่อชุดเดียวกับ Order Hub
   const qt=String(j.qty_text||'').trim(), isT=tonOf(qt)>0&&!/^\s*[\d.,]+\s*(ถัง|ลิตร|ตู้|กก|kg)/i.test(qt);
   const qv=qt?(isT?qt.replace(/\s*ตัน\s*/,' ').trim():qt):tons((j.qty_kg||0)/1000);
   const FOOT='FM-TR-01 Rev.05 ประกาศใช้วันที่ 21 กุมภาพันธ์ 2569', CO=coOf(j);   // 🗂️ 19 พ.ย. บริษัทตามชนิดสินค้า
@@ -1792,7 +1792,7 @@ function fmTr01(j,pl,prev,by,cdoc){
     ${C(54,5.5,`<b>${e(CO)}</b>`,'f12')}${T(22,22.5,'SSB','flogo')}${T(75,14.4,'ใบขนส่งน้ำมัน','f11')}${T(70,26.6,'ส่วนที่ 1 สำหรับฝ่ายขนส่ง','f9')}
     <div class="fdoc">${T(1.2,5.8,'<b>เลขที่เอกสาร</b>','f12')}<div class="fdno">${e(j.doc_no||(pl&&pl.is_test?'ทดสอบ':''))}</div>
       ${T(1.2,14.7,'ออกจากโรงงานก่อนเวลา')}${V(60,14.7,f.leaveBy,17,'fb')}${T(1.2,24.9,'ส่งถึงลูกค้าก่อนเวลา')}${V(60,24.9,f.arriveBy||noteTime(j.note)||noteTime(j.deliver_time),17,'fb')}</div>
-    ${T(112,38.4,'<b>ชนิดน้ำมัน</b>','f12')}${V(149,38.4,j.prod_name,34,'fb f11')}
+    ${T(112,38.4,'<b>ชนิดน้ำมัน</b>','f12')}${V(149,38.4,pShow(j.prod_name),34,'fb f11')}
     ${T(1.2,49.1,'ชื่อลูกค้า')}${V(16.6,49.1,j.cust_name,32)}${T(50,49.1,`<b><u>${e(billCode(j))}</u></b>`,'f13')}
     ${T(61.8,49.1,'สถานที่จัดส่ง')}${V(87.6,49.1,j.dest,17)}${T(105.8,49.1,'จำนวนที่ต้องเติม')}${V(144.8,49.1,qv,16)}${isT||!qt?T(162,49.1,'ตัน'):''}
     ${T(1.2,59.6,'วันที่ส่งสินค้า')}${V(20.5,59.6,sd(pl.send_date),30)}${T(61.8,61.6,'เอกสารแนบ')}
