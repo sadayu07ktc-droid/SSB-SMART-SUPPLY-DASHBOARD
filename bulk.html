@@ -603,7 +603,7 @@ input.mini{font:inherit;font-size:13px;width:120px;color:var(--ink);background:v
     <div class="kpis" id="kpis"></div>
     <div class="ptools" id="planTools"></div>
     <div class="tbl"><table class="ptbl"><thead id="thead"></thead><tbody id="rows"></tbody></table></div>
-    <div class="note">1 แถวในตารางแผน = 1 เที่ยว (แบ่ง 60 ตัน เป็น 30+30 ได้) · <b>รถบริษัท</b> = แจกงาน/การ์ดไลน์/ค่าแรง · <b>รถนอก</b> = เก็บไว้คิดค่าขนส่ง · <b>ลูกค้ารับเอง</b> = ใบขนส่งอย่างเดียว · เลขที่ใบขนส่งออกตอนพิมพ์ครั้งแรก (ปปดด + 4 หลัก) <span style="opacity:.6">· build 2026-12-27b</span></div>
+    <div class="note">1 แถวในตารางแผน = 1 เที่ยว (แบ่ง 60 ตัน เป็น 30+30 ได้) · <b>รถบริษัท</b> = แจกงาน/การ์ดไลน์/ค่าแรง · <b>รถนอก</b> = เก็บไว้คิดค่าขนส่ง · <b>ลูกค้ารับเอง</b> = ใบขนส่งอย่างเดียว · เลขที่ใบขนส่งออกตอนพิมพ์ครั้งแรก (ปปดด + 4 หลัก) <span style="opacity:.6">· build 2026-12-27c</span></div>
   </div>
   </div></main>
 </div>
@@ -896,7 +896,7 @@ function plannedHtml(r,x){
   return `<span class="tag okk">✓ ${x.n} เที่ยว</span>`;
 }
 /* 🛢 27 ธ.ค. 69 คุณน้อง "ชนิดน้ำมันให้โชว์เหมือนกันเลย … เรียงเหมือนกันทุกอย่าง" → ชื่อย่อ + ลำดับชนิด = แผนส่งรายวันของ Order Hub
-   ⚠️ 3 ตัวนี้ (plShort / PL_ORD / plRank) คัดลอกจาก D:\Order Inbox\public\line.js ตรงตัว — แก้ที่นั่นต้องแก้ที่นี่ด้วย · แสดงผลอย่างเดียว ใบขนส่ง FM-TR-01 ใช้ตัวย่อด้วย · ชื่อในฐาน/การ์ดคนขับยังเป็นชื่อเต็ม */
+   ⚠️ 3 ตัวนี้ (plShort / PL_ORD / plRank) คัดลอกจาก D:\Order Inbox\public\line.js ตรงตัว — แก้ที่นั่นต้องแก้ที่นี่ด้วย · แสดงผลอย่างเดียว ใบขนส่ง FM-TR-01 · การ์ด LINE/เมลแผน (Edge bulk-plan) · Driver_form ใช้ชุดนี้ด้วย · ชื่อในฐานเป็นชื่อเต็ม */
 function plShort(p) {
   const s0 = String(p == null ? '' : p).trim();
   if (/ไบโอดีเซล/.test(s0)) return 'B100';
@@ -913,6 +913,8 @@ function plShort(p) {
 const PL_ORD = [/^(?!PS).*MIX|^RPO-RPS/, /^PO(RSPO)?(?![A-Z])/, /^RPO/, /^RPS|^PS.*MIX/, /^PS(RSPO)?(?![A-Z])/, /^OL(RSPO)?(?![A-Z])/, /^(MFR|MILK|BLENDED)/, /^RPKO/, /^(PFAD|PKFAD)/, /^(RHPKO|HPKO)/, /WAX/, /^CG/, /กาก|ใยปาล์ม/, /^(CPO|CPKO)|ปาล์มดิบ/, /^B100/];
 const plRank = p => { const s = plShort(p).toUpperCase(), i = PL_ORD.findIndex(x => x.test(s)); return i < 0 ? PL_ORD.length : i; };
 const pShow=n=>String(n||'').split(/\s+\+\s+/).map(plShort).join(' + ');   // เที่ยวรวมหลายสินค้า "ก + ข"
+// "สินค้า เดิม → ใหม่" ในรายการที่เปลี่ยน → ชื่อย่อ (ย่อแล้วเท่ากัน = คงชื่อเต็ม)
+const txS=t=>String(t||'').split(' · ').map(x=>{ const m=x.match(/^สินค้า (.+) → (.+)$/); return m&&pShow(m[1])!==pShow(m[2])?'สินค้า '+pShow(m[1])+' → '+pShow(m[2]):x; }).join(' · ');
 const pTitle=n=>pShow(n)===String(n||'').trim()?'':' title="'+esc(n)+'"';
 const oilCmp=(a,b)=>{ const x=String(a||'').split(/\s+\+\s+/)[0], y=String(b||'').split(/\s+\+\s+/)[0]; return plRank(x)-plRank(y)||plShort(x).localeCompare(plShort(y),'th'); };
 const admIx=()=>{ const m={}; ((DATA&&DATA.admin&&DATA.admin.rows)||[]).forEach((r,i)=>m[r.key]=i); return j=>j.admin_key in m?m[j.admin_key]:9999; };   // ลำดับแถวในแผนแอดมิน (= ลำดับใน PENDING)
@@ -922,7 +924,7 @@ function renderAdmin(){
   if(!d.sendDate){ box.innerHTML=`<div class="empty">ยังไม่มีแผน — แผนแอดมินจะมาจาก Order Hub เองเมื่อแอดมินลงแผนส่งรายวัน (แถว BULK)${me.canEdit?' · หรือกด "📅 วันส่งใหม่" เพื่อกรอกเอง':''}</div>`; return; }
   if(!a){ box.innerHTML=`<div class="sechd"><h2>📥 แผนแอดมิน</h2><span class="sub">วันส่งนี้ยังไม่มีแผนจาก Order Hub${me.canEdit?' — กด "+ เพิ่มเที่ยว" กรอกเองในตารางแผนได้':''}</span></div>`; return; }
   const pl=adminPlanned(), rows=a.rows||[], df=a.diff||{}, chg={}, add={};
-  (df.chg||[]).forEach(c=>chg[c.key]=c.txt); if(a.rev) (df.add||[]).forEach(x=>add[x.key]=1);
+  (df.chg||[]).forEach(c=>chg[c.key]=txS(c.txt)); if(a.rev) (df.add||[]).forEach(x=>add[x.key]=1);
   const todo=admSorted(rows).map(x=>x[0]).filter(r=>!pl[r.key]&&!offTag(r.tag)), done=rows.filter(r=>pl[r.key]).length;
   const gone=(df.del||[]).filter(x=>pl[x.key]);
   const ed=me.canEdit&&p&&!VIEWING;
@@ -1031,7 +1033,7 @@ function renderPlan(){
   if($('tPub')) $('tPub').onclick=askPublish;
   if($('tDoc')) $('tDoc').onclick=askDocNext;
   const admin=d.admin, akeys={}; if(admin) (admin.rows||[]).forEach(r=>akeys[r.key]=r);
-  const chgNo={}, addNo={}; if(df&&VIEWING.rev){ (df.chg||[]).forEach(c=>chgNo[c.no]=c.txt); (df.add||[]).forEach(a=>addNo[a.no]=1); }
+  const chgNo={}, addNo={}; if(df&&VIEWING.rev){ (df.chg||[]).forEach(c=>chgNo[c.no]=txS(c.txt)); (df.add||[]).forEach(a=>addNo[a.no]=1); }
   const aIx=admIx(), shown=jobs.filter(j=>j.cancelled?FILT==='all':F[FILT][1](j)).sort((a,b)=>(a.cancelled?1:0)-(b.cancelled?1:0)||oilCmp(a.prod_name,b.prod_name)||aIx(a)-aIx(b)||a.line_no-b.line_no);
   const tg=(j,f,on)=>`<button type="button" class="tgl${on?' on':''}" data-flag="${f}" data-id="${j.id}" aria-pressed="${!!on}"${ed&&!j.cancelled?'':' disabled'} title="${f==='co'?'มีใบขนย้าย':f==='co_closed'?'ปิด CO แล้ว':'โหลดแล้ว'}">${on?'✓':''}</button>`;
   $('rows').innerHTML=shown.map(j=>{
@@ -1053,7 +1055,7 @@ function renderPlan(){
       <td>${isCo(j)?(isBorrow(j.carrier)?'<span class="kd company borrow" title="'+(j.hub?'ฝ่าย'+(j.hub==='FARM'?'ไร่':' Packing')+'จัดรถ + ส่งการ์ดเองจาก Order Hub · ไม่ต้องแจกงาน':'คนขับฝ่ายอื่น · การ์ด + ค่าแรงตามกลุ่มคนขับ')+'">'+(j.hub==='FARM'||/ไร่/.test(carTx(j.carrier))?'🚜 ':'📦 ')+esc(carTx(j.carrier))+'</span> ':'<span class="kd company">บริษัท</span> '):''}${who}${j.hub?'<small class="sub" style="display:block">ฝ่าย'+(j.hub==='FARM'?'ไร่':' Packing')+'จัดรถเอง · ไม่อยู่ในแจกงาน</small>':''}</td>
       <td>${tg(j,'co',j.co)}</td><td>${tg(j,'co_closed',j.co_closed)}</td><td>${tg(j,'loaded',j.loaded)}</td>
       <td class="nt">${esc(j.deliver_time||'')}</td><td>${j.doc_no?`<span class="docno">${esc(j.doc_no)}</span>${j.printed_at?'<small class="sub" style="display:block">พิมพ์ '+thTime(j.printed_at)+'</small>':''}`:'<span class="sub">—</span>'}</td>
-      <td>${st}${j.change_txt&&j.status!=='_snap'?`<span class="chg">${esc(j.change_txt)}</span>`:''}${j.note?`<small class="sub nt" style="display:block">📝 ${esc(j.note)}</small>`:''}</td>
+      <td>${st}${j.change_txt&&j.status!=='_snap'?`<span class="chg">${esc(txS(j.change_txt))}</span>`:''}${j.note?`<small class="sub nt" style="display:block">📝 ${esc(j.note)}</small>`:''}</td>
       <td>${j.status==='_snap'?'':`<button type="button" class="btn sm" data-ed="${j.id}" aria-label="${ed&&!j.cancelled?'แก้':'ดู'}เที่ยว #${j.line_no}">${ed&&!j.cancelled?'✎ แก้':'ดู'}</button>`}</td></tr>`;
   }).join('')||`<tr><td colspan="${PCOLS}" class="empty">${jobs.length?'ไม่มีเที่ยวในตัวกรองนี้':'ยังไม่มีเที่ยว'+(ed?' — กด "🚛 เลือกคนขับ" ที่แผนแอดมิน หรือ "+ เพิ่มเที่ยว"':'')}</td></tr>`;
   const all=shown.filter(j=>!j.cancelled&&j.status!=='_snap');
