@@ -11,6 +11,21 @@
     : { who: 'PK', title: '🚚 ขอรถ PK จาก Order Hub', sub: 'งานถัง / กล่อง / ปี๊บ / ลัง ที่แอดมินขาย Bulk ขอรถ · ยืนยันแล้วแจ้งไลน์คนขับ + แอดมิน Bulk + งานเข้าฟอร์มคนขับ/ค่าแรง Packing และลงหน้าจัดรถ Bulk ให้พิมพ์ใบ 5 ส่วน' };
   const HB = { rows: [], drv: [], canEdit: false, loaded: false, tab: 'wait', open: false, busy: '', edit: '' };
   const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // 🛢 27 ธ.ค. ชื่อย่อชนิดน้ำมันชุดเดียวกับ Order Hub (คัดลอก plShort จาก line.js — แก้พร้อมกันทุกที่)
+  function plShort(p) {
+    const s0 = String(p == null ? '' : p).trim();
+    if (/ไบโอดีเซล/.test(s0)) return 'B100';
+    if (/กลีเซอ/.test(s0)) return 'CG';
+    const mx = s0.match(/\(PO\s*mix\s*(0\d)\)/i); if (mx) return 'POMIX' + mx[1];
+    let pack = '';
+    let s = s0.replace(/\(\s*bulk\s*\)\s*[A-Z]?$/i, '')
+      .replace(/\(?\s*(?:บรรจุ)?\s*(?:ถัง|กล่อง|ปิ๊บ|ปี๊บ|ปี๊ป|ปีบ|ลัง)?\s*(\d+)\s*(?:(ลิตร)|กก\.?\s*\)?\s*[A-Z]?$)/, (_m, n, l) => { pack = n + (l ? ' ลิตร' : ' กก.'); return ' \u0001 '; });
+    if (!/[A-Za-z]{2}/.test(s)) return pack ? s0 : s.trim() || s0;
+    s = s.replace(/[\u0E00-\u0E7F]+/g, ' ').replace(/RBD\.?\s*PS/i, 'PS').replace(/palm oil mix/i, 'PO mix').replace(/milk\s*fat\s*/i, 'MFR#')
+      .replace(/\s+/g, ' ').trim().replace(/^\(([^()]*)\)$/, '$1').replace(/^RPO(?![-A-Za-z])/, 'PO');
+    return s.replace('\u0001', pack).replace(/\s+/g, ' ').trim() || s0;
+  }
+  const pShow = n => String(n == null ? '' : n).split(/\s+\+\s+/).map(plShort).join(' + ');
   const T = m => { try { toast(m); } catch (e) { alert(m); } };
   const uid = () => { try { return MY_UID || ''; } catch (e) { return ''; } };
   const DOW = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -138,8 +153,8 @@
       + '<div class="h"><div><div class="n">' + E(r.company) + '</div><div class="hbp">' + E(r.place || '—')
       + (r.dtc_id ? ' <span class="st" title="รหัสสถานที่ DTC GPS">' + E(r.dtc_id) + '</span>' + (r.dtc_name ? '<small>' + E(r.dtc_name) + '</small>' : '') : ' <span class="st no" title="ยังไม่ได้จับคู่สถานที่ใน DTC">ไม่มี ST</span>') + '</div></div>'
       + '<div style="text-align:right"><div class="q">' + (its(r) ? its(r).length + ' สินค้า' : E(qty(r))) + '</div><span class="ch ' + E(r.status) + '">' + ST[r.status] + '</span></div></div>'
-      + (its(r) ? '<div class="hbi"><em>รวมรถคันเดียว</em>' + its(r).map(x => '<div><span>' + E(x.product || '') + '</span><b>' + E(qty(x)) + '</b></div>').join('') + '</div>' : '')
-      + '<div class="s">' + (its(r) ? (r.ref ? 'อ้างอิง ' + E(r.ref) : '') : E(r.product || '')) + (r.bill ? ' · บิล ' + E(r.bill) : '') + (r.co_no ? ' · CO ' + E(r.co_no) : '') + '</div>'
+      + (its(r) ? '<div class="hbi"><em>รวมรถคันเดียว</em>' + its(r).map(x => '<div><span>' + E(pShow(x.product)) + '</span><b>' + E(qty(x)) + '</b></div>').join('') + '</div>' : '')
+      + '<div class="s">' + (its(r) ? (r.ref ? 'อ้างอิง ' + E(r.ref) : '') : E(pShow(r.product))) + (r.bill ? ' · บิล ' + E(r.bill) : '') + (r.co_no ? ' · CO ' + E(r.co_no) : '') + '</div>'
       + tm.notes.map(t => '<div class="nt">📝 ' + E(t) + '</div>').join('')
       + '<div class="s">ขอโดย ' + E(r.req_by || '-') + ' · ' + at(r.req_at) + '</div>';
     if (r.status === 'ok') h += '<div class="dv">🚚 <b>' + E(r.driver_name) + '</b> · ' + E(r.plate) + (r.pk_note ? ' · ' + E(r.pk_note) : '') + '<br><span class="s">ยืนยันโดย ' + E(r.by_name || '') + ' · ' + at(r.by_at) + (r.bulk_job_id ? ' · ลงหน้าจัดรถ Bulk แล้ว' : ' · ⚠️ ยังไม่ลงหน้าจัดรถ Bulk') + '</span></div>';
