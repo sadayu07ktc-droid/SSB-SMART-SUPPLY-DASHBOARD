@@ -16,6 +16,7 @@
     const s0 = String(p == null ? '' : p).trim();
     if (/ไบโอดีเซล/.test(s0)) return 'B100';
     if (/กลีเซอ/.test(s0)) return 'CG';
+    if (/กาก/.test(s0)) return s0;   // คง (bulk) / (กระสอบ) ไว้ = คนละชนิด
     const mx = s0.match(/\(PO\s*mix\s*(0\d)\)/i); if (mx) return 'POMIX' + mx[1];
     let pack = '';
     let s = s0.replace(/\(\s*bulk\s*\)\s*[A-Z]?$/i, '')
