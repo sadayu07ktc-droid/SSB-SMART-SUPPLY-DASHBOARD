@@ -475,6 +475,32 @@
   .rm-row .t small{display:block;color:var(--ink-faint);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rm-tag{font-size:11px;border-radius:6px;padding:2px 7px;background:var(--surface-3);color:var(--ink-soft);flex:none}
   .rm-tag.dead{background:#FDECEA;color:#B42318}
+  /* 🎉 ริชเมนูตามเทศกาล (29 ธ.ค. 69) */
+  .rm-tabs{display:flex;gap:6px;margin-top:10px}
+  .rm-tabs button{flex:1;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .rm-tabs button.on{background:var(--pine-deep);border-color:var(--pine-deep);color:#fff}
+  .fs-card{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px 14px;margin-top:10px}
+  .fs-card h3{font-size:14px;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .fs-card h3 .st{margin-left:auto;font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 8px}
+  .fs-card select,.fs-card input[type=date],.fs-card input[type=text],.fs-m input[type=text]{width:100%;font:inherit;font-size:13px;border:1px solid var(--line-strong);border-radius:9px;padding:8px 10px;background:var(--surface-2);color:var(--ink)}
+  .fs-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .fs-row label{font-size:12px;color:var(--ink-faint);display:grid;gap:3px}
+  .fs-btn{border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink);border-radius:9px;padding:6px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+  .fs-btn.red{color:#B42318}
+  .fs-btn:disabled{opacity:.5;cursor:not-allowed}
+  .fs-now{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--chip,rgba(10,92,76,.06));margin-top:10px}
+  .fs-now img{width:132px;border-radius:8px;flex:none;display:block;cursor:zoom-in}
+  .fs-now small{display:block;font-size:12px;color:var(--ink-faint)}
+  .fs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:8px}
+  .fs-m{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+  .fs-m img{width:100%;border-radius:8px;display:block;background:#0A3A2C;cursor:zoom-in}
+  .fs-m .tags{display:flex;flex-wrap:wrap;gap:4px;min-height:18px}
+  .fs-m .tags span{font-size:11px;border-radius:6px;padding:1px 7px;font-weight:600}
+  .fs-m .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .fs-h{font-size:12.5px;font-weight:700;color:var(--ink-soft);margin:16px 0 0}
+  .fs-log{font-size:12px;line-height:1.75;color:var(--ink-soft);margin-top:6px}
+  .fs-zoom{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+  .fs-zoom img{max-width:min(1100px,100%);max-height:100%;border-radius:12px}
 </style>
 
 <div class="dash" id="dash">
@@ -1559,7 +1585,8 @@ function rmAct(a){ a=a||{}; if(a.type==='uri') return {kind:'ลิงก์',tx
 async function openRichMenus(){
   $('#dw').classList.add('wide');
   $('#dw').innerHTML=`<div class="dwhead"><div class="top"><h2>📱 ริชเมนูทุกโรล</h2><button class="xbtn" onclick="closeDw()" aria-label="ปิด">✕</button></div>
-    <div class="sub">ข้อมูลสดจาก LINE · กดปุ่มบนรูปเพื่อดูว่าไปหน้าไหน แล้วเปิดลิงก์ได้</div></div><div id="rmBody">${ldr('กำลังโหลดริชเมนูจาก LINE…')}</div>`;
+    <div class="sub">ข้อมูลสดจาก LINE · กดปุ่มบนรูปเพื่อดูว่าไปหน้าไหน แล้วเปิดลิงก์ได้</div>
+    <div class="rm-tabs"><button type="button" class="on" id="rmTabNow" onclick="openRichMenus()">📱 เมนูตอนนี้</button><button type="button" id="rmTabFest" onclick="festOpen()">🎉 ตามเทศกาล</button></div></div><div id="rmBody">${ldr('กำลังโหลดริชเมนูจาก LINE…')}</div>`;
   $('#dw').classList.add('on'); $('#scrim').classList.add('on'); document.body.style.overflow='hidden';
   let r; try{ r=await (await fetch(RM_API+'?op=list&userId='+encodeURIComponent(MY_UID))).json(); }catch(e){ r={ok:false,error:'โหลดไม่สำเร็จ'}; }
   if(!$('#rmBody')) return;
@@ -1591,6 +1618,104 @@ function drawRichMenus(){
     <div class="rm-bar">${W}×${H} · ${m.areas.length} ปุ่ม · ข้อความแถบล่าง “${esc(m.chatBarText||'')}” · ${esc(m.id)}</div>
     ${det}<div class="rm-list">${rows}</div></div>`;
 }
+/* ── 🎉 ริชเมนูตามเทศกาล (29 ธ.ค. 69 คุณน้อง: "มีออริจินอล และตีมตามเทศกาล ให้ DEV เป็นคนเซท ระบุช่วง ทำเหมือนแอพ MySSB")
+   ตั้งทีละกลุ่มเมนู · เมนูวันปกติ + ช่วงเทศกาล (ซ้อน = เริ่มทีหลังชนะ) · ระบบสลับเองทุกวัน 00:05 · บันทึกแล้วสลับทันที
+   Edge richmenu-peek GET ?op=fest · POST festSave/festApply/festCreate/festDel (DEV + PIN) · เก็บที่ app_config RM_FEST */
+let FS=null, FS_G='cust', FS_ED={};
+const FS_HOW={auto:'สลับอัตโนมัติตามวัน',save:'บันทึกแล้วสลับ',manual:'กดใช้ทันที',create:'เพิ่มเมนู',delete:'ลบเมนู'};
+const fsImg=id=>RM_API+'?op=img&id='+encodeURIComponent(id)+'&userId='+encodeURIComponent(MY_UID);
+const fsThD=d=>{ if(!d) return '—'; const t=new Date(d+'T00:00:00'); return t.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'}); };
+function fsM(id){ return ((FS&&FS.menus)||[]).find(m=>m.id===id); }
+function fsNm(id){ const m=fsM(id), e=FS_ED[FS_G]; return m?((e&&e.names[id])||m.name||m.lineName||'(ไม่มีชื่อ)'):'(ไม่พบเมนูใน LINE)'; }
+function fsGrp(){ return FS.groups.find(g=>g.key===FS_G)||FS.groups[0]; }
+function fsEd(){ const g=fsGrp(); if(!FS_ED[g.key]) FS_ED[g.key]={base:g.base||g.cur||'',items:g.items.map(x=>({...x})),names:{}}; return FS_ED[g.key]; }
+async function festOpen(){
+  $('#rmTabNow')&&$('#rmTabNow').classList.remove('on'); $('#rmTabFest')&&$('#rmTabFest').classList.add('on');
+  if(!$('#rmBody')) return; $('#rmBody').innerHTML=ldr('กำลังโหลดริชเมนูทั้งหมดใน LINE…');
+  let r; try{ r=await (await fetch(RM_API+'?op=fest&userId='+encodeURIComponent(MY_UID))).json(); }catch(e){ r={ok:false,error:'โหลดไม่สำเร็จ'}; }
+  if(!$('#rmBody')) return;
+  if(!r||!r.ok){ $('#rmBody').innerHTML=`<div class="empty">${esc((r&&r.error)||'โหลดไม่สำเร็จ')}</div>`; return; }
+  FS=r; FS_ED={}; festDraw();
+}
+function fsPick(k){ FS_G=k; festDraw(); }
+function fsSel(cur,onch){ const g=fsGrp(), curM=fsM(g.cur), own=FS.menus.filter(m=>m.grp===g.key), sz=curM&&curM.size;
+  const oth=FS.menus.filter(m=>m.grp!==g.key&&(!sz||(m.size&&m.size.width===sz.width&&m.size.height===sz.height)));
+  const o=m=>`<option value="${m.id}"${m.id===cur?' selected':''}>${esc(fsNm(m.id))}</option>`;
+  return `<select onchange="${onch}"><option value="">— เลือกริชเมนู —</option>${own.map(o).join('')}${oth.length?`<optgroup label="เมนูกลุ่มอื่น / ยังไม่ระบุกลุ่ม (ขนาดเดียวกัน)">${oth.map(o).join('')}</optgroup>`:''}</select>`; }
+function fsState(x){ const td=FS.today; if(!x.from||!x.to) return ['ยังไม่ครบ','#8a5a0b','#fef0d9'];
+  if(x.from<=td&&td<=x.to) return ['🟢 อยู่ในช่วงนี้','#127a2e','#e7f5ee'];
+  if(td<x.from) return ['รอถึงวัน','#185fa5','#e6f1fb']; return ['ผ่านแล้ว · เลื่อนไปปีหน้าเอง','#5f5e5a','#efefef']; }
+function fsTags(id){ const g=fsGrp(), E=fsEd(), t=[];
+  if(id===g.cur) t.push(['ใช้อยู่ตอนนี้','#127a2e','#e7f5ee']); if(id===E.base) t.push(['วันปกติ','#185fa5','#e6f1fb']);
+  E.items.forEach(x=>{ if(x.id===id) t.push([fsThD(x.from)+' – '+fsThD(x.to),'#8a5a0b','#fef0d9']); });
+  const m=fsM(id); if(m&&m.inUse.some(k=>k!==g.key)) t.push(['กลุ่มอื่นใช้อยู่','#5f5e5a','#efefef']); if(m&&m.isDefault) t.push(['เมนูเริ่มต้น OA','#5f5e5a','#efefef']);
+  return t; }
+function festDraw(){
+  const b=$('#rmBody'); if(!b||!FS) return; const g=fsGrp(), E=fsEd(), cur=fsM(g.cur);
+  let h=`<div class="rm-chips" style="padding:0 0 4px">${FS.groups.map(x=>`<button class="rm-chip${x.key===g.key?' on':''}" type="button" onclick="fsPick('${x.key}')">${x.icon} ${esc(x.label)} <small>${x.users} คน${x.base?'':' · ยังไม่ตั้ง'}</small></button>`).join('')}</div>`;
+  h+=`<div class="fs-now">${cur?`<img src="${fsImg(cur.id)}" alt="" onclick="fsZoom('${cur.id}')">`:''}<div style="min-width:0"><small>ตอนนี้ ${esc(g.label)} เห็นในแชท LINE</small><b>${esc(cur?fsNm(cur.id):'—')}</b>
+    ${g.base&&g.target&&g.target!==g.cur?`<small style="color:#8a5a0b;margin-top:3px">ตามปฏิทินวันนี้ = ${esc(fsNm(g.target))} · ตอนนี้กดใช้เองไว้ จะกลับตามปฏิทินเมื่อถึงรอบเปลี่ยนช่วงถัดไป</small>`:''}
+    ${!g.base?`<small style="color:#8a5a0b;margin-top:3px">กลุ่มนี้ยังไม่ได้ตั้งปฏิทิน → ระบบยังไม่สลับให้ · เลือกเมนูวันปกติแล้วกดบันทึก</small>`:''}</div></div>`;
+  h+=`<div class="fs-card"><h3>📋 เมนูวันปกติ <span class="st" style="color:#185fa5;background:#e6f1fb">ใช้ทุกวันที่ไม่อยู่ในช่วงเทศกาล</span></h3>${fsSel(E.base,'fsEd().base=this.value;festDraw()')}</div>`;
+  E.items.forEach((x,i)=>{ const st=fsState(x);
+    h+=`<div class="fs-card"><h3>🎉 ช่วงเทศกาล ${i+1} <span class="st" style="color:${st[1]};background:${st[2]}">${esc(st[0])}</span></h3>${fsSel(x.id,`fsEd().items[${i}].id=this.value;festDraw()`)}
+      <div class="fs-row"><label>เริ่ม<input type="date" value="${esc(x.from||'')}" onchange="fsEd().items[${i}].from=this.value;festDraw()"></label>
+      <label>ถึง (รวมวันนี้)<input type="date" value="${esc(x.to||'')}" onchange="fsEd().items[${i}].to=this.value;festDraw()"></label></div>
+      <div style="margin-top:8px"><button type="button" class="fs-btn red" onclick="fsEd().items.splice(${i},1);festDraw()">ลบช่วงนี้</button></div></div>`; });
+  h+=`<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="fs-btn" onclick="fsEd().items.push({id:'',from:'',to:''});festDraw()">＋ เพิ่มช่วงเทศกาล</button></div>
+    <button type="button" class="dvs-save" style="width:100%;margin-top:10px" onclick="festSave(this)">💾 บันทึกปฏิทิน (ใส่ PIN)</button><div style="font-size:12px;color:var(--ink-faint);text-align:center;margin-top:5px">บันทึกแล้วสลับตามวันนี้ทันที · ต่อจากนั้นระบบสลับเองทุกวัน 00:05</div>`;
+  const own=FS.menus.filter(m=>m.grp===g.key), unk=FS.menus.filter(m=>!m.grp);
+  const card=m=>{ const t=fsTags(m.id), used=t.length||m.inUse.length||m.isDefault;
+    return `<div class="fs-m"><img src="${fsImg(m.id)}" alt="" loading="lazy" onclick="fsZoom('${m.id}')">
+      <input type="text" value="${esc(fsNm(m.id))}" maxlength="60" title="ชื่อเรียก (บันทึกพร้อมปุ่มบันทึก)" onchange="fsEd().names['${m.id}']=this.value.trim()">
+      <div class="tags">${t.map(x=>`<span style="color:${x[1]};background:${x[2]}">${esc(x[0])}</span>`).join('')}</div>
+      <div style="font-size:11px;color:var(--ink-faint)">${m.size?m.size.width+'×'+m.size.height:''} · ${m.nAreas} ปุ่ม · “${esc(m.chatBarText||'')}”</div>
+      <div class="acts">${m.id!==g.cur?`<button type="button" class="fs-btn" onclick="festApply('${m.id}',this)">ใช้ทันที</button>`:''}${!used?`<button type="button" class="fs-btn red" onclick="festDel('${m.id}',this)">ลบ</button>`:''}</div></div>`; };
+  h+=`<div class="fs-h">คลังริชเมนูของ ${esc(g.label)} · ${own.length} เมนู <span style="font-weight:400;color:var(--ink-faint)">แตะรูปเพื่อดูใหญ่ · แก้ชื่อเรียกได้</span></div><div class="fs-grid">${own.map(card).join('')||'<div class="empty">ยังไม่มี</div>'}</div>`;
+  if(unk.length) h+=`<details class="fs-card" ontoggle="if(this.open&&!this.dataset.l){this.dataset.l=1;this.querySelector('.fs-grid').innerHTML=this.dataset.h}" data-h="${esc(unk.map(card).join(''))}"><summary style="cursor:pointer;font-size:13px;font-weight:600">เมนูอื่นใน LINE ที่ยังไม่ระบุกลุ่ม (${unk.length}) <small style="font-weight:400;color:var(--ink-faint)">กดเปิดถึงจะโหลดรูป</small></summary><div class="fs-grid"></div></details>`;
+  h+=`<div class="fs-card"><h3>＋ เพิ่มริชเมนูใหม่ให้ ${esc(g.label)}</h3>
+    <div style="font-size:12.5px;color:var(--ink-faint);line-height:1.55">รูป JPG/PNG ไม่เกิน 1 MB ขนาดเท่าเมนูต้นแบบ (${cur&&cur.size?cur.size.width+'×'+cur.size.height:'2500×1686'} px) · ปุ่มและพื้นที่กดลอกจากเมนูต้นแบบ · เพิ่มแล้วยังไม่ขึ้นจนกว่าจะตั้งช่วงหรือกดใช้ทันที</div>
+    <div style="display:grid;gap:8px;margin-top:8px"><input type="file" id="fsFile" accept="image/jpeg,image/png">
+      <input type="text" id="fsName" maxlength="60" placeholder="ชื่อเรียก เช่น สงกรานต์">
+      <label style="font-size:12px;color:var(--ink-faint);display:grid;gap:3px">ปุ่มเหมือนเมนู${fsSel(g.cur,'')}</label>
+      <button type="button" class="fs-btn" style="padding:9px" onclick="festCreate(this)">⬆️ อัปโหลดเป็นเมนูใหม่ (ใส่ PIN)</button></div></div>`;
+  const lg=(FS.log||[]).filter(l=>!l.g||l.g===g.key);
+  if(lg.length) h+=`<div class="fs-h">ประวัติล่าสุด</div><div class="fs-log">${lg.map(l=>esc(new Date(l.at).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+' · '+esc(FS_HOW[l.how]||l.how)+' · '+esc(fsNm(l.id))+(l.by?' · '+esc(String(l.by).split(/\s+/)[0]):'')).join('<br>')}</div>`;
+  h+=`<div class="dvs-note" style="margin-top:12px">ชื่อเรียกที่มีปี (เช่น “ปีใหม่ 2570”) = ใช้ปีเดียว · ไม่มีปี = ผ่านช่วงแล้วเลื่อนไปปีหน้าให้เอง · กลุ่มลูกค้า = เจ้าของสวน + ทีมตัด + ลานเท ใช้เมนูเดียวกัน</div>`;
+  b.innerHTML=h;
+}
+function fsZoom(id){ const d=document.createElement('div'); d.className='fs-zoom'; d.onclick=()=>d.remove(); d.innerHTML=`<img src="${fsImg(id)}" alt="">`; document.body.appendChild(d); }
+async function fsPost(body,btn,busy){
+  if(BUSY) return null; if(!(await ensurePin())) return null;
+  BUSY=true; const t=btn&&btn.textContent; if(btn){ btn.disabled=true; btn.textContent=busy||'กำลังบันทึก…'; }
+  let d; try{ d=await (await fetch(RM_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,g:FS_G,userId:MY_UID,pin:PIN})})).json(); }catch(e){ d={ok:false,error:String(e)}; }
+  BUSY=false; if(btn&&btn.isConnected){ btn.disabled=false; btn.textContent=t; }
+  if(d&&(d.pinBad||d.pinRequired||d.pinLocked)) PIN='';
+  if(!d||!d.ok){ await ssbAlert('❌ '+((d&&d.error)||'ไม่สำเร็จ')); return null; }
+  FS=d; return d;
+}
+async function festSave(btn){ const E=fsEd(), g=fsGrp();
+  if(!E.base) return ssbAlert('เลือกเมนูวันปกติก่อน');
+  for(let i=0;i<E.items.length;i++){ const x=E.items[i]; if(!x.id) return ssbAlert('ช่วงเทศกาล '+(i+1)+': ยังไม่ได้เลือกเมนู');
+    if(!x.from||!x.to) return ssbAlert('ช่วงเทศกาล '+(i+1)+': ใส่วันเริ่มและวันสิ้นสุดให้ครบ'); if(x.from>x.to) return ssbAlert('ช่วงเทศกาล '+(i+1)+': วันเริ่มต้องไม่เกินวันสิ้นสุด'); }
+  if(!(await ssbConfirm({icon:'🎉',title:'บันทึกปฏิทินริชเมนู',msg:g.label+' ('+g.users+' คน)\nบันทึกแล้วระบบสลับเมนูตามวันนี้ทันที แล้วสลับเองทุกวัน 00:05',okText:'บันทึก'}))) return;
+  const d=await fsPost({op:'festSave',base:E.base,items:E.items,names:E.names},btn); if(!d) return;
+  FS_ED={}; festDraw(); toast('บันทึกแล้ว · ตอนนี้ใช้ '+fsNm(fsGrp().cur)); }
+async function festApply(id,btn){ const g=fsGrp();
+  if(!(await ssbConfirm({icon:'📱',title:'ใช้ริชเมนูนี้ทันที?',msg:'“'+fsNm(id)+'” จะขึ้นในแชท LINE ของ '+g.label+' ('+g.users+' คน) ทันที\nระบบจะกลับไปตามปฏิทินเองเมื่อถึงรอบเปลี่ยนช่วงถัดไป',okText:'ใช้ทันที'}))) return;
+  const keep=FS_ED[FS_G]; const d=await fsPost({op:'festApply',id},btn,'…'); if(!d) return; if(keep) FS_ED[FS_G]=keep; festDraw(); toast('เปลี่ยนริชเมนูแล้ว · เปิดแชท LINE ใหม่เพื่อดู'); }
+async function festDel(id,btn){
+  if(!(await ssbConfirm({icon:'🗑️',title:'ลบริชเมนูนี้ถาวร?',msg:'“'+fsNm(id)+'” จะถูกลบออกจาก LINE OA และกู้คืนไม่ได้ (ถ้าจะใช้อีกต้องอัปโหลดรูปใหม่)',okText:'ลบถาวร'}))) return;
+  const keep=FS_ED[FS_G]; const d=await fsPost({op:'festDel',id},btn,'…'); if(!d) return; if(keep) FS_ED[FS_G]=keep; festDraw(); toast('ลบแล้ว'); }
+async function festCreate(btn){
+  const fi=$('#fsFile'), f=fi&&fi.files&&fi.files[0], nm=($('#fsName').value||'').trim(), like=btn.parentNode.querySelector('select').value, lm=fsM(like);
+  if(!f) return ssbAlert('เลือกรูปก่อน'); if(!nm) return ssbAlert('ตั้งชื่อเรียกก่อน'); if(!like||!lm) return ssbAlert('เลือกเมนูต้นแบบ (ปุ่มเหมือนเมนู)');
+  if(!/^image\/(jpeg|png)$/.test(f.type)) return ssbAlert('ใช้ได้เฉพาะ JPG หรือ PNG'); if(f.size>1024*1024) return ssbAlert('รูปใหญ่เกิน 1 MB ('+(f.size/1048576).toFixed(2)+' MB) · บีบเป็น JPG ก่อน');
+  const url=await new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=no; r.readAsDataURL(f); });
+  const wh=await new Promise(ok=>{ const im=new Image(); im.onload=()=>ok([im.naturalWidth,im.naturalHeight]); im.onerror=()=>ok([0,0]); im.src=url; });
+  if(lm.size&&(wh[0]!==lm.size.width||wh[1]!==lm.size.height)) return ssbAlert('รูปต้องขนาด '+lm.size.width+'×'+lm.size.height+' px (รูปนี้ '+wh[0]+'×'+wh[1]+')');
+  const keep=FS_ED[FS_G]; const d=await fsPost({op:'festCreate',img:url,like,name:nm},btn,'กำลังอัปโหลดไป LINE…'); if(!d) return;
+  if(keep) FS_ED[FS_G]=keep; festDraw(); toast('เพิ่ม “'+nm+'” แล้ว · ตั้งช่วงเทศกาลหรือกดใช้ทันทีได้เลย'); }
 async function openTestClean(){
   $('#dw').innerHTML=`<div class="dwhead"><div class="top"><h2>🗑️ ล้างงานทดสอบ</h2><button class="xbtn" onclick="closeDw()" aria-label="ปิด">✕</button></div>
     <div class="sub">ลบเฉพาะงานทดสอบ 🧪 · สำรองก่อนลบ · ใส่ PIN</div></div><div id="tcBody">${ldr('กำลังนับงานทดสอบ…')}</div>`;
