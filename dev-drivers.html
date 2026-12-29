@@ -518,6 +518,8 @@
     <span class="ic" aria-hidden="true">🗑️</span><span class="tx"><b>ล้างงานทดสอบ</b><small>ไร่ · Bulk · Packing</small></span></button>
     <button class="rtab" type="button" onclick="openRichMenus()" title="ริชเมนู LINE ของทุกโรล — ดูรูปจริง กดปุ่มบนรูปแล้วเห็น/เปิดลิงก์">
     <span class="ic" aria-hidden="true">📱</span><span class="tx"><b>ริชเมนูทุกโรล</b><small>แต่ละโรลเห็นเมนูแบบไหน</small></span></button>
+    <button class="rtab" type="button" onclick="openRichMenus('fest')" title="ตั้งค่าริชเมนูตามเทศกาล — เมนูวันปกติ + ช่วงเทศกาล ระบบสลับเองตามวัน (เหมือน MySSB)">
+    <span class="ic" aria-hidden="true">🎉</span><span class="tx"><b>ริชเมนูตามเทศกาล</b><small>ตั้งเมนูปกติ + ช่วงเทศกาล</small></span></button>
     <button class="rtab" type="button" onclick="location.href='daily-job.html?tab=tpl'" title="งานประจำวัน — ตั้งค่างาน (ปุ่มใหญ่ที่คนขับเห็น) · ตรวจรายวันอยู่หน้าค่าแรง กลุ่มไร่">
     <span class="ic" aria-hidden="true">🔁</span><span class="tx"><b>งานประจำวัน</b><small>ตั้งค่างาน · ผูกคนขับ</small></span></button></nav>
 </aside>
@@ -1582,14 +1584,15 @@ function rmAct(a){ a=a||{}; if(a.type==='uri') return {kind:'ลิงก์',tx
   if(a.type==='postback') return {kind:'postback',txt:a.data||a.displayText||''};
   if(a.type==='richmenuswitch') return {kind:'สลับเมนู',txt:a.richMenuAliasId||''};
   return {kind:a.type||'?',txt:''}; }
-async function openRichMenus(){
+async function openRichMenus(mode){
   $('#dw').classList.add('wide');
   $('#dw').innerHTML=`<div class="dwhead"><div class="top"><h2>📱 ริชเมนูทุกโรล</h2><button class="xbtn" onclick="closeDw()" aria-label="ปิด">✕</button></div>
     <div class="sub">ข้อมูลสดจาก LINE · กดปุ่มบนรูปเพื่อดูว่าไปหน้าไหน แล้วเปิดลิงก์ได้</div>
-    <div class="rm-tabs"><button type="button" class="on" id="rmTabNow" onclick="openRichMenus()">📱 เมนูตอนนี้</button><button type="button" id="rmTabFest" onclick="festOpen()">🎉 ตามเทศกาล</button></div></div><div id="rmBody">${ldr('กำลังโหลดริชเมนูจาก LINE…')}</div>`;
+    <div class="rm-tabs"><button type="button" class="on" id="rmTabNow" onclick="openRichMenus()">📱 เมนูตอนนี้</button><button type="button" id="rmTabFest" onclick="festOpen()">⚙️ ตั้งค่าตามเทศกาล 🎉</button></div></div><div id="rmBody">${ldr('กำลังโหลดริชเมนูจาก LINE…')}</div>`;
   $('#dw').classList.add('on'); $('#scrim').classList.add('on'); document.body.style.overflow='hidden';
+  if(mode==='fest') return festOpen();
   let r; try{ r=await (await fetch(RM_API+'?op=list&userId='+encodeURIComponent(MY_UID))).json(); }catch(e){ r={ok:false,error:'โหลดไม่สำเร็จ'}; }
-  if(!$('#rmBody')) return;
+  if(!$('#rmBody')||($('#rmTabFest')&&$('#rmTabFest').classList.contains('on'))) return;   // กดไปแท็บเทศกาลระหว่างโหลด → ไม่ทับ
   if(!r||!r.ok){ $('#rmBody').innerHTML=`<div class="empty">${esc((r&&r.error)||'โหลดไม่สำเร็จ')}</div>`; return; }
   const g=new Map();   // รวมเมนู id เดียวกัน
   (r.menus||[]).filter(m=>m.ok&&m.size).forEach(m=>{ const x=g.get(m.id); if(x){ x.whos.push([m.icon,m.who,m.whoNote,m.users]); x.users+=(m.users||0); }
