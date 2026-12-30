@@ -603,7 +603,7 @@ input.mini{font:inherit;font-size:13px;width:120px;color:var(--ink);background:v
     <div class="kpis" id="kpis"></div>
     <div class="ptools" id="planTools"></div>
     <div class="tbl"><table class="ptbl"><thead id="thead"></thead><tbody id="rows"></tbody></table></div>
-    <div class="note">1 แถวในตารางแผน = 1 เที่ยว (แบ่ง 60 ตัน เป็น 30+30 ได้) · <b>รถบริษัท</b> = แจกงาน/การ์ดไลน์/ค่าแรง · <b>รถนอก</b> = เก็บไว้คิดค่าขนส่ง · <b>ลูกค้ารับเอง</b> = ใบขนส่งอย่างเดียว · เลขที่ใบขนส่งออกตอนพิมพ์ครั้งแรก (ปปดด + 4 หลัก) <span style="opacity:.6">· build 2026-12-28a</span></div>
+    <div class="note">1 แถวในตารางแผน = 1 เที่ยว (แบ่ง 60 ตัน เป็น 30+30 ได้) · <b>รถบริษัท</b> = แจกงาน/การ์ดไลน์/ค่าแรง · <b>รถนอก</b> = เก็บไว้คิดค่าขนส่ง · <b>ลูกค้ารับเอง</b> = ใบขนส่งอย่างเดียว · เลขที่ใบขนส่งออกตอนพิมพ์ครั้งแรก (ปปดด + 4 หลัก) <span style="opacity:.6">· build 2026-12-30a</span></div>
   </div>
   </div></main>
 </div>
@@ -772,6 +772,7 @@ function setTest(on){ TEST=!!on; try{ const u=new URL(location.href); if(TEST) u
   load(); }
 try{ ADM_OPEN=localStorage.getItem('bulk_adm_open')!=='0'; }catch(e){}
 const isCo=j=>(j&&j.kind||'company')==='company';
+const isTF=j=>/^TF:/.test(String(j&&j.admin_key||''));   // 🛢️ 30 ธ.ค. เที่ยวโอนถังในโรงงาน (คำขอจากเว็บสต็อก · tank-hub.js)
 // จำนวน: "30" = ตัน · "10 ถัง" / "40,000 ลิตร" / "4 ตู้" = ตามที่เขียน (= Edge qtyT)
 const qtyTx=j=>{ const t=String(j&&j.qty_text||'').trim(); if(!t) return fmt(j&&j.qty_kg)+' กก.'; const m=t.match(/^\s*[\d.,]+/); if(!m) return t;
   const rest=t.slice(m[0].length).trim(); return /^(ถัง|ลิตร|ตู้|กก|ตัน|kg|ton)/i.test(rest)?t:m[0].trim()+' ตัน'+(rest?' '+rest:''); };
@@ -1044,7 +1045,7 @@ function renderPlan(){
       :!j.driver_name?'<span class="chip s-new">รอจัดรถ</span>'
       :(j.needs_ack&&j.status==='sent'?'<span class="chip s-accepted">แก้ไข · รอรับใหม่</span>':`<span class="chip s-${j.status}">${ST[j.status]||j.status}</span>`);
     const ak=j.admin_key&&admin?akeys[j.admin_key]:null;
-    const warn=j.status==='_snap'||j.cancelled?'':(j.admin_key&&admin&&!ak?'<span class="ina">ไม่อยู่ในแผนแอดมินล่าสุด</span>':ak&&offTag(ak.tag)?'<span class="ina">แอดมิน: '+esc(ak.tag)+'</span>':'');
+    const warn=j.status==='_snap'||j.cancelled?'':(isTF(j)?'<small class="sub" style="display:block">🛢️ คำขอ '+esc(j.admin_key.slice(3))+'</small>':j.admin_key&&admin&&!ak?'<span class="ina">ไม่อยู่ในแผนแอดมินล่าสุด</span>':ak&&offTag(ak.tag)?'<span class="ina">แอดมิน: '+esc(ak.tag)+'</span>':'');
     const who=isCo(j)?(j.driver_name?`${esc(j.driver_name)} · <span class="num">${esc(j.plate||'—')}</span>`:'<span class="sub">ยังไม่เลือกคนขับ</span>')
       :`<span class="kd ${j.kind}${isBorrow(j.carrier)?' borrow':''}">${esc(carTx(j.carrier)||KIND[j.kind])}</span> ${esc(j.driver_name||'')}${j.plate?' · <span class="num">'+esc(j.plate)+'</span>':''}`;
     return `<tr class="${j.cancelled?'cx':''}${SEL.has(j.id)?' picked':''}">
@@ -1118,7 +1119,7 @@ function openTrip(j,pre,opt){
   const dis=ro?' disabled':'';
   m.innerHTML=`<div class="dlgbox wide" role="dialog" aria-modal="true" aria-labelledby="tT">
     <div class="dlghd"><div><div class="sub">ส่ง ${thDate(p.send_date)} · โหลด ${thDate(p.load_date)}${j?' · เที่ยว #'+j.line_no:''}${j&&j.doc_no?' · ใบขนส่ง '+esc(j.doc_no):''}</div>
-      <h2 id="tT" style="color:#fff">${opt&&opt.drv&&!ro?'🚛 เลือกคนขับ':j?(ro?'ดูเที่ยว':'แก้เที่ยว'):'เพิ่มเที่ยว'}${t.adminKey?' <span style="font-size:12px;font-weight:500;opacity:.85">· จากแผนแอดมิน</span>':''}</h2></div>
+      <h2 id="tT" style="color:#fff">${opt&&opt.drv&&!ro?'🚛 เลือกคนขับ':j?(ro?'ดูเที่ยว':'แก้เที่ยว'):'เพิ่มเที่ยว'}${t.adminKey?' <span style="font-size:12px;font-weight:500;opacity:.85">· '+(/^TF:/.test(t.adminKey)?'คำขอโอนถัง '+esc(t.adminKey.slice(3)):'จากแผนแอดมิน')+'</span>':''}</h2></div>
       <button type="button" class="dlgx" aria-label="ปิด" id="tX">✕</button></div>
     <div class="dlgbd">
       <div class="seg" role="radiogroup" aria-label="ประเภทรถ" id="tKind">${Object.keys(KIND).map(k=>`<button type="button" role="radio" data-k="${k}" aria-checked="${t.kind===k}" class="${t.kind===k?'on':''}"${dis}>${KIND[k]}</button>`).join('')}</div>
@@ -1212,7 +1213,7 @@ function openTrip(j,pre,opt){
   if($('tCodeQ')){ const Q=$('tCodeQ'); Q.oninput=drawCodeList; Q.onfocus=drawCodeList; Q.onblur=()=>setTimeout(()=>{ const L=$('tCodeList'); if(L) L.hidden=true; },150);
     Q.onkeydown=e=>{ if(e.key==='Escape'){ const L=$('tCodeList'); if(L) L.hidden=true; } }; }
   if(!$('tCode').value&&!ro&&t.kind!=='pickup'&&aRow&&aRow.st) $('tCode').value=custOfSt(aRow.st);
-  else if(!$('tCode').value&&!ro&&t.kind!=='pickup'){ const g=custGuess(t.custName); if(g){ $('tCode').value=g.cust_code; codeGuess=true; } }
+  else if(!$('tCode').value&&!ro&&t.kind!=='pickup'&&!/^TF:/.test(t.adminKey)){ const g=custGuess(t.custName); if(g){ $('tCode').value=g.cust_code; codeGuess=true; } }
   drawCode();
   /* 🧾 25 พ.ย. คุณน้อง "รหัสบิลใบ 5 ส่วนต้องขึ้น 2 หลัก" — ช่องบิลโชว์/บันทึกเป็น อักษรบริษัท(ตามชนิดน้ำมัน) + A/B เช่น VA
      เปลี่ยนชนิดน้ำมัน = เปลี่ยนอักษรบริษัทตาม (คงชนิด A/B) · ชนิดน้ำมันไม่อยู่ในฐาน = เหลือตัวเดียว + เตือนส้ม */
@@ -2988,6 +2989,7 @@ async function docReportImage(spec,kind){
 })();
 </script>
 <div id="printArea" aria-hidden="true"></div>
+<script src="tank-hub.js?v=20261230a"></script>
 <script>
 /* ===== กันหน้าต่างปิดเมื่อกด/ลากเมาส์ไปโดนพื้นหลัง (static backdrop) — 2026-12-01 =====
    ปิดได้ด้วยปุ่ม ✕ / ปิด / ยกเลิก เท่านั้น. ทำงานแบบ capture ที่ document → ไม่ต้องแก้หน้าต่างทีละอัน
