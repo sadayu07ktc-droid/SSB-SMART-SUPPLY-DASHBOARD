@@ -1750,8 +1750,15 @@ function fxMsg(msg){ const c=msg&&msg.contents; if(!c) return '<div class="sub">
   return c.type==='carousel'?'<div style="display:flex;gap:8px;overflow-x:auto">'+(c.contents||[]).map(fxBubble).join('')+'</div>':fxBubble(c); }
 
 /* ── 🖨️ ใบขนส่งน้ำมัน FM-TR-01 Rev.05 (ใบ 5 ส่วน · A4 ตั้ง 2 หน้า/เที่ยว) ──
-   หน้า 1: ส่วนที่ 1 ฝ่ายขนส่ง (ระบบกรอก) · ส่วนที่ 2 ป้อมยาม · ส่วนที่ 3 ห้องชั่ง (เขียนมือ)
-   หน้า 2: ส่วนที่ 4 ผลิต/โหลด · 5 QC · 6 บัญชี · 7 ผู้บันทึก (เขียนมือ) */
+   หน้า 1: ส่วนที่ 1 ฝ่ายขนส่ง (ระบบกรอก) · ส่วนที่ 2 ป้อมยาม · ส่วนที่ 3 ห้องชั่ง
+   หน้า 2: ส่วนที่ 4 ผลิต/โหลด · 5 QC · 6 บัญชี · 7 ผู้บันทึก (เขียนมือ)
+   2 ม.ค. 70 คุณน้อง "ข้อมูลมันต้องวิ่งมาที่ใบ 5 ส่วนด้วยนะ" → ส่วนที่ 2–6 เติมจากใบขายของเว็บสต็อก (r.slips) · ช่องที่ยังไม่มีข้อมูล = เส้นว่างให้เขียนมือเหมือนเดิม ไม่เดา */
+function slipNote(r){ const no=id=>{ const j=(r.jobs||[]).find(x=>x.id===+id)||{}; return j.doc_no||j.plate||id; }, a=[];
+  if(r.slipErr) a.push('ดึงข้อมูลใบขายจากเว็บสต็อกไม่ได้ ส่วนที่ 2–6 เว้นให้เขียนมือ');
+  if((r.slipPlate||[]).length) a.push('ทะเบียนในใบขายไม่ตรงกับเที่ยว ไม่ได้เติมส่วนที่ 2–6: ใบ '+r.slipPlate.map(no).join(', '));
+  const bad=Object.entries(r.slips||{}).filter(([,s])=>s.status==='rej'||s.status==='ret'||(s.lab&&s.lab.ok===false)).map(([id])=>no(id));
+  if(bad.length) a.push('ใบขายนี้ตัวอย่างน้ำมันไม่ผ่านหรือลงคืนถัง ตรวจก่อนใช้ใบ: '+bad.join(', '));
+  return a.join(' · '); }
 async function printTrips(ids){
   ids=(ids||[]).filter(Boolean); if(!ids.length){ toast('ติ๊กเลือกเที่ยวที่จะพิมพ์ก่อน',true); return; }
   const js=DATA.jobs.filter(j=>ids.indexOf(j.id)>=0&&!j.cancelled), noDoc=js.filter(j=>!j.doc_no).length;
@@ -1763,10 +1770,12 @@ async function printTrips(ids){
   try{
     const r=await postB({action:'printData',ids});
     if(!r.ok){ toast(r.error||'เตรียมใบขนส่งไม่สำเร็จ',true); return; }
-    $('printArea').innerHTML=r.jobs.map(j=>fmTr01(j,r.plan||DATA.plan,(r.prev||{})[j.id]||[],r.by,(r.custDoc||{})[j.cust_code])).join('');
+    $('printArea').innerHTML=r.jobs.map(j=>fmTr01(j,r.plan||DATA.plan,(r.prev||{})[j.id]||[],r.by,(r.custDoc||{})[j.cust_code],(r.slips||{})[j.id])).join('');
+    const sn=slipNote(r);
     if(r.issued&&r.issued.length) toast('ออกเลขที่ใบ '+r.issued.join(', '));
     await (document.fonts&&document.fonts.ready||Promise.resolve());
-    setTimeout(()=>{ window.print(); load(DATA.sendDate); },250);
+    fitSale($('printArea'));
+    setTimeout(()=>{ window.print(); if(sn) toast(sn,true); load(DATA.sendDate); },250);
   }catch(e){ toast('ไม่แน่ใจว่าออกเลขสำเร็จ — โหลดข้อมูลใหม่ให้ตรวจ',true); load(DATA.sendDate); }
 }
 /* 26 พ.ย. คุณน้อง: "ส่งถึงลูกค้าก่อนเวลา" ดึงจากหมายเหตุ ถ้าไม่ระบุก็ว่าง · "ออกจากโรงงานก่อนเวลา" ว่าง (คนขับรู้เอง)
@@ -1774,7 +1783,13 @@ async function printTrips(ids){
 function noteTime(t){ t=String(t||''); let m=t.match(/(?<![\d/])(\d{1,2})\s*[.:]\s*(\d{2})(?![\d/])/), h, mi='00';
   if(m){ h=+m[1]; mi=m[2]; } else if((m=t.match(/(?<![\d/])(\d{1,2})\s*(โมง|น\.|นาฬิกา|ทุ่ม)/))){ h=+m[1]; if(m[2]==='ทุ่ม'&&h<12) h+=18; else if(/บ่าย|เย็น/.test(t)&&h<12) h+=12; } else return '';
   return h>23||+mi>59?'':('0'+h).slice(-2)+'.'+mi+' น.'; }
-function fmTr01(j,pl,prev,by,cdoc){
+/* ช่องที่เติมจากใบขาย (data-s): วัดความกว้างจริง → ย่อถึง 7pt · ยังเกิน = ขึ้นบรรทัดใหม่ในช่อง · ไม่ให้เลข/ชื่อโดนตัด */
+function fitSale(box){ const css=box.style.cssText; box.style.cssText='display:block;position:absolute;left:-9999px;top:0;width:190mm';
+  const fits=(el,p)=>el.scrollWidth<=el.clientWidth&&p.scrollWidth<=p.clientWidth;
+  box.querySelectorAll('[data-s]').forEach(el=>{ const p=el.parentNode; let z=10; while(!fits(el,p)&&z>7){ z-=.5; el.style.fontSize=z+'pt'; }
+    if(!fits(el,p)){ el.style.cssText+=';white-space:normal;overflow-wrap:anywhere;line-height:1;text-align:left'; while(el.getBoundingClientRect().height>24&&z>5){ z-=.5; el.style.fontSize=z+'pt'; } } });
+  box.style.cssText=css; }
+function fmTr01(j,pl,prev,by,cdoc,sale){
   /* 26 พ.ย. คุณน้อง "ให้เหมือนของจริง" → วางทุกช่องตามตำแหน่งในใบจริง (มม. จากขอบกรอบ · y = กึ่งกลางบรรทัด) */
   const f=f5Fill(Object.assign({},F5_DEF,j.form5||{}),cdoc||custDocOf(j.cust_code,j.cust_name)), e=esc, now=new Date(), hm=p2(now.getHours())+':'+p2(now.getMinutes());
   const bagTo=f.bags?(f.bagTo||j.driver_name||''):'';
@@ -1788,8 +1803,18 @@ function fmTr01(j,pl,prev,by,cdoc){
   const C=(x,y,h,c)=>`<div class="fa fcx ${c||''}" style="left:${x}mm;top:${y}mm">${h}</div>`;
   const V=(x,y,v,mm,c)=>v?`<div class="fa ${c||''}" style="left:${x}mm;top:${y}mm;${mm?`max-width:${mm}mm;white-space:normal;line-height:1.1;`+fit(v,mm,c&&/f1[1-3]/.test(c)?+c.match(/f(1[1-3])/)[1]:10):''}"><u>${e(v)}</u></div>`:'';
   const L=(x,y,x2,lab,v,suf)=>`<div class="fa fd" style="left:${x}mm;top:${y}mm;width:${(x2-x).toFixed(1)}mm">${lab}<i${v?` style="${fit(v,x2-x-12)}"`:''}>${v?e(v):''}</i>${suf||''}</div>`;
-  const B=(x,y,on,w,h)=>{ w=w||6; h=h||5; return `<div class="fx" style="left:${x}mm;top:${(y-h/2).toFixed(1)}mm;width:${w}mm;height:${h}mm">${on?'✓':''}</div>`; };
-  const DT=(x,y,x2)=>`<div class="fa fd" style="left:${x}mm;top:${y}mm;width:${x2-x}mm">วันที่<i></i>/<i></i>/<i></i></div>`;
+  const B=(x,y,on,w,h)=>{ w=w||6; h=h||5; return `<div class="fx" style="left:${x}mm;top:${(y-h/2).toFixed(1)}mm;width:${w}mm;height:${h}mm">${on==='✗'?'✗':on?'✓':''}</div>`; };
+  const DT=(x,y,x2,at)=>{ const d=sDay(at).split('/'); return `<div class="fa fd" style="left:${x}mm;top:${y}mm;width:${x2-x}mm">วันที่${[0,1,2].map(i=>d[i]?`<i data-s>${d[i]}</i>`:'<i></i>').join('/')}</div>`; };
+  const LS=(x,y,x2,lab,v,suf)=>{ const h=L(x,y,x2,lab,v,suf); return v?h.replace(/<i( style="[^"]*")?>/,'<i data-s>'):h; };
+  /* ค่าจากใบขาย (เวลาไทย YYYY-MM-DDTHH:MM · กก.) · null = ยังไม่ถึงขั้นนั้น → '' = เส้นว่าง */
+  const sl=sale||{}, SG=sl.gate||{}, SC=sl.scale||{}, SO=sl.load||{}, SB=sl.lab||{}, SI=sl.bill||{};
+  const sDay=v=>sd(v), sTm=v=>{ const m=String(v||'').match(/T(\d\d:\d\d)/); return m?m[1]:''; }, sKg=v=>v==null||v===''||!isFinite(+v)?'':(+v).toLocaleString('en-US'), sMin=v=>v==null||!(+v>=0)?'':(v>=60?Math.floor(v/60)+' ชม. ':'')+(v%60||v<60?(v%60)+' นาที':'');
+  const W=s=>String(s||'').replace(/[ัิ-ฺ็-๎]/g,'').length;
+  const two=(t,a,b)=>{ t=String(t||'').replace(/\s+/g,' ').trim(); if(W(t)<=a) return [t,'']; let i=0,k=0; for(;i<t.length&&W(t.slice(0,i+1))<=a;i++) if(/\s/.test(t[i])) k=i; if(!k) k=i; while(k>0&&/[ัิ-ฺ็-๎]/.test(t[k])) k--;
+    let r=t.slice(k).trim(); if(W(r)>b){ while(W(r)>b-1) r=r.slice(0,-1); r+='…'; } return [t.slice(0,k).trim(),r]; };   /* หมายเหตุยาว → ต่อบรรทัดล่าง · ยาวเกิน 2 บรรทัด = … */
+  const S1=v=>v?`<i data-s>${e(v)}</i>`:'<i></i>';
+  const nt=two(SO.note,13,90), done=!!SO.t2, TK=['RPO','PO (MIX)','RPS','ROL','PFAD','อื่นๆ'];
+  const KC=i=>{ const v=Array.isArray(SO.chk)?SO.chk[i]:null; return v===true?'✓':v===false?'✗':''; };
   const CK=['ความสะอาดรถภายนอก','ความสะอาดภายใน TANK','สภาพและความสะอาดซีลฝาปิด','สภาพและความสะอาดหม้อกรอง','ความสะอาดสายยางโหลดน้ำมัน','ความสะอาดท่อโหลดน้ำมัน','สภาพและความสะอาดของวาล์ว','ปราศจากสัตว์พาหะ','ตรวจสอบเศษลวดซีลบนTANK'], CKY=[0,1,2,3,4,5,6,7,8].map(i=>+(32.7+i*6.725).toFixed(2))   /* ระยะเท่ากันทุกแถว */;
   return `<section class="fm"><div class="fbox">
   <div class="fq" style="height:90.1mm">
@@ -1819,13 +1844,13 @@ function fmTr01(j,pl,prev,by,cdoc){
     ${B(26.2,31.7,false,6.4,4.7)}${T(33.4,31.7,'ไม่มีถังน้ำทั้งภายในและภายนอกรถขนส่ง')}${B(93.6,31.7,false,6.4,4.7)}${T(105.5,31.7,'ไม่มีผู้ติดตาม')}
     ${L(1.2,38.4,48.3,'ผู้ตรวจสอบ')}${L(58.1,38.4,97.4,'วันที่')}${L(105.2,38.4,144.8,'เวลา')}
     ${L(1.2,45.4,48.3,'วันที่เรียกรถเข้าเติมน้ำมัน')}${L(58.1,45.4,97.4,'เวลา')}${L(105.2,45.4,144.8,'ผู้แจ้ง')}
-    ${L(1.2,51.7,48.3,'วันที่รถออกจากป้อมยาม')}${L(58.1,51.7,97.4,'เวลา')}${L(105.2,51.7,144.8,'ผู้รับคืนเอกสาร')}
+    ${LS(1.2,51.7,48.3,'วันที่รถออกจากป้อมยาม',sDay(SG.out_at))}${LS(58.1,51.7,97.4,'เวลา',sTm(SG.out_at))}${L(105.2,51.7,144.8,'ผู้รับคืนเอกสาร')}
   </div>
   <div class="fq" style="height:32.2mm">
     ${C(92,3.6,'<b>ส่วนที่ 3 สำหรับห้องชั่ง</b>')}
-    ${L(22.9,9.8,72,'เวลารถเข้า')}${L(73.2,9.8,122.8,'เวลารถออก')}${L(124,9.8,160.4,'รวมเวลา')}
-    ${L(9,16.4,56.5,'น้ำหนักรถเข้า','','กก.')}${L(57.6,16.4,111.8,'น้ำหนักรถออก','','กก.')}${L(113.5,16.4,173.3,'น้ำหนักสุทธิ','','กก.')}
-    ${L(1.2,23.7,38,'เลขที่ใบชั่ง')}${L(40.1,23.7,78.7,'ชื่อผู้ชั่ง')}${L(81.8,23.7,116.5,'ซีลทั้งหมด','','ตัว')}${L(119.4,23.7,164.3,'เลขที่ตีซีล')}
+    ${LS(22.9,9.8,72,'เวลารถเข้า',sTm(SC.in_at))}${LS(73.2,9.8,122.8,'เวลารถออก',sTm(SC.out_at))}${LS(124,9.8,160.4,'รวมเวลา',sMin(SC.min))}
+    ${LS(9,16.4,56.5,'น้ำหนักรถเข้า',sKg(SC.in_kg),'กก.')}${LS(57.6,16.4,111.8,'น้ำหนักรถออก',sKg(SC.out_kg),'กก.')}${LS(113.5,16.4,173.3,'น้ำหนักสุทธิ',sKg(SC.net_kg),'กก.')}
+    ${LS(1.2,23.7,38,'เลขที่ใบชั่ง',SC.slip)}${LS(40.1,23.7,78.7,'ชื่อผู้ชั่ง',SC.by)}${LS(81.8,23.7,116.5,'ซีลทั้งหมด',SC.seal_n,'ตัว')}${LS(119.4,23.7,SC.seals?183:164.3,'เลขที่ตีซีล',SC.seals)}
   </div>
   </div><div class="ffoot"><b>มีต่อด้านหลัง</b><span>${FOOT}</span></div></section>
   <section class="fm"><div class="fbox">
@@ -1835,25 +1860,25 @@ function fmTr01(j,pl,prev,by,cdoc){
     ${T(132.6,12,'ชื่อลูกค้า')}${V(146,9.6,j.cust_name||'',37,'fb fdn')}
     ${T(15.6,26.1,'<b><u>ตรวจเช็ครถน้ำมัน</u></b>')}${C(99.4,26.1,'<b><u>โหลดน้ำมันจาก TANK</u></b>')}
     <table class="ftk" style="top:29.3mm;width:103.3mm"><colgroup><col style="width:16.6%"><col style="width:16.6%"><col style="width:16.6%"><col style="width:16.6%"><col style="width:16.6%"><col></colgroup>
-      <tr><th>RPO</th><th>PO (MIX)</th><th>RPS</th><th>ROL</th><th>PFAD</th><th>อื่นๆ</th></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr></table>
-    ${CK.map((x,i)=>B(10.2,CKY[i],false,7.3,3.7)+T(20,CKY[i],x)).join('')}
-    <div class="fa fd" style="left:59.6mm;top:${CKY[5]}mm;width:43.4mm">เดนหน้าท่อ<i style="flex:none;width:9mm"></i>ถัง<i></i>kg.</div>
-    ${L(67,CKY[6],110,'เลขที่ซีล')}
-    ${L(1.2,95.3,41.8,'ลงชื่อผู้ตรวจสอบ')}${L(59.6,95.3,106,'เวลาเรียกเก็บแล็ป')}${L(106.5,95.3,159.2,'ผู้รับแจ้ง')}
-    ${L(1.2,101.9,41.8,'หมายเหตุ')}${T(49.1,101.9,'ตรวจเช็คการติดซีลที่ฝาถังและวาล์วน้ำมัน')}${L(108.9,101.9,157.5,'เวลาตีซีล')}
-    <div class="fa fd" style="left:1.2mm;top:108.9mm;width:51mm"><i></i></div>${B(59.6,108.9,false,6,4.5)}${T(70.3,108.9,'เรียบร้อย')}${B(83.3,108.9,false,6,4.5)}${T(91.8,108.9,'ไม่เรียบร้อย')}${L(108.9,108.9,157.5,'เวลาปล่อยรถ')}
-    ${L(1.2,115.7,58.1,'ผู้ถ่ายน้ำมัน')}${DT(106.7,115.7,157)}
+      <tr><th>RPO</th><th>PO (MIX)</th><th>RPS</th><th>ROL</th><th>PFAD</th><th>อื่นๆ</th></tr><tr>${TK.map(k=>`<td>${SO.col===k&&SO.tanks?`<div data-s style="white-space:normal;line-height:1.1;${fit(SO.tanks,15)}">${e(SO.tanks)}</div>`:''}</td>`).join('')}</tr></table>
+    ${CK.map((x,i)=>B(10.2,CKY[i],KC(i),7.3,3.7)+T(20,CKY[i],x)).join('')}
+    <div class="fa fd" style="left:59.6mm;top:${CKY[5]}mm;width:43.4mm">เดนหน้าท่อ<i style="flex:none;width:9mm"></i>ถัง${S1(sKg(SO.drain_kg))}kg.</div>
+    ${LS(67,CKY[6],110,'เลขที่ซีล',SO.valve_seal)}
+    ${LS(1.2,95.3,41.8,'ลงชื่อผู้ตรวจสอบ',SO.chk_by)}${L(59.6,95.3,106,'เวลาเรียกเก็บแล็ป')}${L(106.5,95.3,159.2,'ผู้รับแจ้ง')}
+    ${LS(1.2,101.9,41.8,'หมายเหตุ',nt[0])}${T(49.1,101.9,'ตรวจเช็คการติดซีลที่ฝาถังและวาล์วน้ำมัน')}${LS(108.9,101.9,157.5,'เวลาตีซีล',sTm(SO.seal_at))}
+    <div class="fa fd" style="left:1.2mm;top:108.9mm;width:51mm">${S1(nt[1])}</div>${B(59.6,108.9,SO.seal_ok===true,6,4.5)}${T(70.3,108.9,'เรียบร้อย')}${B(83.3,108.9,SO.seal_ok===false,6,4.5)}${T(91.8,108.9,'ไม่เรียบร้อย')}${L(108.9,108.9,157.5,'เวลาปล่อยรถ')}
+    ${LS(1.2,115.7,58.1,'ผู้ถ่ายน้ำมัน',done?SO.by:'')}${DT(106.7,115.7,157,done?SO.t2:'')}
   </div>
   <div class="fq" style="height:36.4mm">
     ${C(53.3,3.4,'<b>ส่วนที่ 5 สำหรับฝ่ายตรวจสอบคุณภาพ</b>')}<div class="fbx1" style="left:106mm;height:6.4mm">เวลาทำแลปไม่เกิน 15 นาที</div>
     ${L(1.2,11,52.2,'เวลาเก็บตัวอย่าง')}${L(59.6,11,106,'ผู้เก็บตัวอย่าง')}${L(106.7,11,150,'เดรนหน้าท่อ','','กก.')}
-    ${T(1.2,18.5,'ผลทดสอบคุณภาพ')}${L(34.2,18.5,89.8,'<b>Test report no.</b>')}${T(91.4,18.5,'<b>อ้างอิง : ตารางบันทึกผลวิเคราะห์น้ำมันขายออก FM-QC-27</b>')}
-    ${L(1.2,26.2,50.5,'ผู้ตรวจสอบ')}${DT(59.6,26.2,101.3)}${L(106.7,26.2,156.6,'เวลาบันทึก')}
+    ${T(1.2,18.5,'ผลทดสอบคุณภาพ')}${LS(34.2,18.5,89.8,'<b>Test report no.</b>',SB.report)}${T(91.4,18.5,'<b>อ้างอิง : ตารางบันทึกผลวิเคราะห์น้ำมันขายออก FM-QC-27</b>')}
+    ${LS(1.2,26.2,50.5,'ผู้ตรวจสอบ',SB.by)}${DT(59.6,26.2,101.3,SB.at)}${LS(106.7,26.2,156.6,'เวลาบันทึก',sTm(SB.rec))}
   </div>
   <div class="fq" style="height:34.7mm">
     ${T(1.2,4.2,'<b>ส่วนที่ 6 สำหรับฝ่ายบัญชี</b>')}
     ${L(48.8,11.3,100.8,'เวลารับเอกสาร')}${L(104.7,11.3,162.6,'ผู้รับเอกสาร')}
-    ${L(1.2,18.1,47.4,'เลขที่ใบส่งของ')}${L(48.8,18.1,100.8,'เลขที่ใบชั่ง')}${L(104.7,18.1,162.6,'ผู้จัดทำ')}
+    ${LS(1.2,18.1,47.4,'เลขที่ใบส่งของ',SI.no)}${LS(48.8,18.1,100.8,'เลขที่ใบชั่ง',SI.slip)}${LS(104.7,18.1,162.6,'ผู้จัดทำ',SI.by)}
     ${L(48.8,24.9,100.8,'ผู้รับใบส่งของ')}${L(104.7,24.9,162.6,'เวลารับใบส่งของ')}
   </div>
   <div class="fq" style="height:20.3mm">
